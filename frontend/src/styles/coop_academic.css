@@ -1,0 +1,18 @@
+.coop-academic, .coop-academic-summary { min-width: 0; overflow-wrap: anywhere; }
+.coop-academic-summary { margin-block: 1rem; }
+.coop-academic-summary p, .coop-academic-course p { margin-block: .5rem; }
+.coop-academic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.coop-academic-course { min-width: 0; border: 1px solid var(--border-color, #e2e8f0); border-radius: .75rem; padding: 1rem; }
+.coop-academic-course h5 { font-size: 1em; margin: 0 0 .75rem; }
+.coop-academic-course form { display: grid; gap: .75rem; }
+.coop-academic-course label { display: grid; gap: .25rem; }
+.coop-academic-course select, .coop-academic-course button { font: inherit; min-width: 0; max-width: 100%; }
+.coop-academic-course select { width: 100%; padding: .5rem; }
+.coop-academic ol { padding-inline-start: 1.5rem; }
+.coop-academic li { margin-block: .5rem; }
+
+/* Derived qualification state, separate from the request's approval stage. */
+.coop-academic > .coop-academic-summary[data-status] { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); font-size: 15px; }
+.coop-academic > .coop-academic-summary[data-status="eligible"] { border-color: var(--color-success); background: var(--color-success-soft); }
+.coop-academic > .coop-academic-summary[data-status="pending_grades"] { border-color: var(--color-warning); background: var(--color-warning-soft); }
+.coop-academic > .coop-academic-summary[data-status="ineligible"] { border-color: var(--color-danger); background: var(--color-danger-soft); }

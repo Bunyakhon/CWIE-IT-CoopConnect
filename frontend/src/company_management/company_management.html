@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+  <title>จัดการสถานประกอบการ | CWIE-IT CoopConnect</title>
+  <link rel="stylesheet" href="/src/styles/main.css"><link rel="stylesheet" href="/src/styles/recruit.css">
+  <link rel="stylesheet" href="/src/styles/company_management.css">
+</head>
+<body class="recruit-page company-management-page organization-page" data-screen="loading">
+  <header class="navbar"><div class="nav-container">
+    <a href="/index.html" class="brand"><img src="/images/logo_kiwi.png" alt="โลโก้ CWIE-IT CoopConnect" class="brand-logo"><div class="brand-text"><strong>CWIE-IT CoopConnect</strong><span>ระบบจัดการสหกิจศึกษา</span></div></a>
+    <nav aria-label="เมนูสถานประกอบการ"><a href="/src/recruit_student/recruit_student.html">ลงประกาศรับสมัคร</a></nav>
+    <button id="logoutButton" class="company-button" type="button" hidden><span data-org-icon="logout"></span>ออกจากพื้นที่จัดการ</button>
+  </div></header>
+  <main class="recruit-main">
+    <h1 id="companyHeading" class="company-page-heading" tabindex="-1">จัดการสถานประกอบการ</h1>
+    <p id="pageMessage" class="company-page-message" role="status" aria-live="polite">กำลังตรวจสอบสิทธิ์...</p>
+    <section id="companyAccess" class="company-panel org-access-card" hidden aria-labelledby="accessHeading">
+      <div id="accessIcon" class="org-access-icon" data-org-icon="mail" aria-hidden="true"></div>
+      <p class="org-eyebrow">COMPANY MANAGEMENT</p>
+      <h2 id="accessHeading" tabindex="-1">จัดการสถานประกอบการ</h2>
+      <p id="accessDescription" class="org-card-description">เข้าสู่พื้นที่จัดการด้วยอีเมล โดยไม่ใช้รหัสผ่าน</p>
+      <form id="linkForm">
+        <div class="company-input-group"><label for="managementEmail">อีเมลสถานประกอบการ <span class="org-required" aria-hidden="true">*</span></label><input id="managementEmail" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="managementEmailHelp"><p id="managementEmailHelp" class="org-field-help">ใช้อีเมลที่ยืนยันไว้กับบริษัท</p></div>
+        <section class="company-captcha-section" aria-labelledby="linkCaptchaHeading"><h3 id="linkCaptchaHeading">การยืนยันความปลอดภัย</h3><div id="linkCaptcha"></div><p id="linkCaptchaMessage" role="status"></p></section>
+        <button class="company-button company-button--primary" type="submit" disabled aria-disabled="true">ส่งลิงก์จัดการทางอีเมล</button>
+      </form>
+      <p id="linkMessage" role="status" aria-live="polite"></p>
+      <div id="linkRequestInfo" class="org-info-card"><span data-org-icon="info"></span><p>หากมีหลายบริษัทในอีเมลเดียว จะได้รับลิงก์ที่ระบุแต่ละบริษัททางอีเมล หากยังไม่ยืนยันอีเมล ให้เปิดลิงก์ยืนยันจากประกาศเดิมก่อน</p></div>
+      <button id="requestAnotherLink" class="company-button" type="button" hidden><span data-org-icon="refresh"></span>ขอลิงก์อีกครั้ง</button>
+      <p class="org-card-help">ยังไม่เคยลงประกาศ? <a href="/src/recruit_student/recruit_student.html">ลงประกาศรับสมัคร <span data-org-icon="arrowRight"></span></a></p>
+    </section>
+    <section id="companyExchange" class="company-panel org-access-card" hidden aria-labelledby="exchangeHeading">
+      <div class="org-access-icon" data-org-icon="shieldCheck" aria-hidden="true"></div>
+      <p class="org-eyebrow">SECURE ACCESS</p>
+      <h2 id="exchangeHeading" tabindex="-1">ยืนยันเข้าพื้นที่จัดการ</h2>
+      <p class="org-card-description">คุณกำลังเข้าสู่พื้นที่จัดการผ่านลิงก์ที่ได้รับทางอีเมล</p>
+      <ul class="company-security-facts"><li><span data-org-icon="key"></span><span>ลิงก์ใช้ครั้งเดียว ภายใน 15 นาที</span></li><li><span data-org-icon="clock"></span><span>สิทธิ์จัดการ 8 ชั่วโมง นับจากยืนยันลิงก์</span></li><li><span data-org-icon="device"></span><span>เปิดสิทธิ์บนเบราว์เซอร์ของอุปกรณ์นี้</span></li></ul>
+      <p id="exchangeMessage" class="org-inline-error" role="status" aria-live="polite" hidden></p>
+      <div class="org-card-actions"><button id="exchangeButton" class="company-button company-button--primary" type="button">ยืนยันใช้ลิงก์จัดการ <span data-org-icon="arrowRight"></span></button><button id="exchangeLogout" class="company-button" type="button" hidden>ออกจากบริษัทปัจจุบัน</button><button id="newLinkButton" class="company-button" type="button">ขอลิงก์ใหม่</button></div>
+      <p class="org-card-help">หากไม่ได้ขอลิงก์ สามารถปิดหน้านี้ได้</p>
+    </section>
+    <section id="companyDashboard" hidden aria-label="พื้นที่จัดการบริษัท">
+      <section class="company-hero" aria-labelledby="dashboardHeading"><div><p class="org-eyebrow">COMPANY MANAGEMENT</p><h2 id="dashboardHeading">จัดการสถานประกอบการ</h2><h3 id="companyName"></h3><p class="company-verified"><span data-org-icon="circleCheck"></span><span id="companyVerification"></span></p><button id="addSubmissionButton" class="company-button company-button--hero" type="button"><span data-org-icon="plus"></span>เพิ่มประกาศ</button></div>
+        <svg class="company-hero-illustration" viewBox="0 0 240 210" fill="none" aria-hidden="true" focusable="false"><circle cx="120" cy="105" r="94" fill="currentColor" opacity=".08"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="42" y="32" width="108" height="150" rx="10" fill="currentColor" fill-opacity=".08"/><path d="M62 56h12m24 0h12m-48 24h12m24 0h12m-48 24h12m24 0h12m-48 24h12m24 0h12M82 182v-30h28v30M28 182h186"/><rect x="126" y="116" width="88" height="66" rx="9" fill="var(--primary)"/><path d="M154 116v-10a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v10m-60 24a110 110 0 0 0 88 0"/><rect x="164" y="139" width="12" height="16" rx="3" fill="var(--primary)"/></g></svg>
+      </section>
+      <div class="company-session-info"><span data-org-icon="clock"></span><p id="companySession"></p></div>
+      <section id="submissionNotice" class="company-submission-feedback" role="status" aria-live="polite" aria-atomic="true" hidden><span id="submissionNoticeIcon" data-org-icon="mailCheck" aria-hidden="true"></span><div class="company-submission-feedback__content"><h3 id="submissionNoticeTitle"></h3><p id="submissionMessage"></p></div><button id="resendLast" class="company-button" type="button" hidden><span data-org-icon="refresh"></span><span id="resendLastLabel">ส่งอีเมลยืนยันอีกครั้ง</span></button></section>
+      <section class="company-panel" aria-labelledby="summaryHeading"><div class="company-section-heading"><span data-org-icon="layoutDashboard"></span><h3 id="summaryHeading">ภาพรวมประกาศรับสมัคร</h3></div><p id="summaryMessage" role="status"></p><div id="jobSummary" class="company-summary"></div><button id="summaryRetry" class="company-button" type="button" hidden>ลองโหลดสรุปอีกครั้ง</button><p class="org-field-help">จำนวนตามสถานะที่บันทึก ประกาศที่พ้นวันหมดอายุจะไม่แสดงในหน้าค้นหางาน</p></section>
+      <div class="company-workspace">
+        <aside class="company-panel company-profile-panel" aria-labelledby="profileHeading"><div class="company-section-heading company-profile-heading"><span data-org-icon="building"></span><h3 id="profileHeading">ข้อมูลสถานประกอบการ</h3></div><dl id="companyProfile" class="company-detail-grid"></dl><p class="org-field-help">อีเมลใช้ยืนยันสิทธิ์และยังเปลี่ยนจากหน้านี้ไม่ได้</p><button id="editProfileButton" class="company-button" type="button"><span data-org-icon="squarePen"></span>แก้ไขข้อมูล</button></aside>
+        <section class="company-panel company-jobs-panel" aria-labelledby="jobsHeading"><div class="company-toolbar"><h3 id="jobsHeading">รายการประกาศรับสมัคร</h3><button id="addSubmissionSecondary" class="company-button company-button--primary" type="button"><span data-org-icon="plus"></span>เพิ่มประกาศ</button></div>
+          <form id="jobFilters" class="company-filters"><label>ค้นหาตำแหน่ง<input name="q" type="search" maxlength="100" placeholder="ชื่อตำแหน่งงาน"></label><label>สถานะ<select name="status"><option value="">ทุกสถานะ</option><option value="pending_email_verification">รอยืนยันอีเมล</option><option value="pending_review">รอพิจารณา</option><option value="published">เผยแพร่แล้ว</option><option value="rejected">ปฏิเสธ</option><option value="withdrawn">ถอนแล้ว</option><option value="expired">หมดอายุ</option></select></label><button class="company-button" type="submit"><span data-org-icon="search"></span>ค้นหา</button></form>
+          <p id="jobsMessage" role="status" aria-live="polite"></p><div id="companyJobs" class="company-jobs" aria-busy="false"></div>
+          <div class="company-pagination"><p id="paginationText" role="status" aria-live="polite"></p><nav class="company-pagination-controls" aria-label="หน้ารายการประกาศ"><button id="previousPage" class="company-button" type="button" aria-label="หน้าก่อนหน้า">ก่อนหน้า</button><div id="pageNumbers" class="company-page-numbers"></div><button id="nextPage" class="company-button" type="button" aria-label="หน้าถัดไป">ถัดไป</button></nav></div><button id="jobsRetry" class="company-button" type="button" hidden>ลองโหลดรายการอีกครั้ง</button>
+        </section>
+      </div>
+    </section>
+    <button id="sessionRetry" class="company-button" type="button" hidden>ลองตรวจสอบสิทธิ์อีกครั้ง</button>
+  </main>
+  <div id="companyModalOverlay" class="company-modal-overlay" hidden><section id="companyModal" class="company-modal" role="dialog" aria-labelledby="companyModalTitle" tabindex="-1" hidden>
+    <div class="company-modal-header"><div class="company-section-heading"><span id="companyModalIcon" data-org-icon="briefcase"></span><h2 id="companyModalTitle"></h2></div><button id="companyModalClose" class="company-button" type="button" aria-label="ปิดหน้าต่าง">ปิด</button></div>
+    <div id="companyModalScroll" class="company-modal-scroll"><p id="companyModalMessage" role="status" aria-live="polite"></p><div id="companyModalBody"></div></div>
+    <footer id="companyModalFooter" class="company-modal-footer" hidden></footer>
+  </section></div>
+  <footer class="footer"><div class="footer-copyright"><p>© CWIE-IT CoopConnect — Co-operative Education Management System</p></div></footer>
+  <script type="module" src="/src/pages/companyManagement.js"></script>
+</body></html>

@@ -1,0 +1,146 @@
+/* Scoped workspace styles; Classic v1 PDF geometry and typography are unchanged. */
+.dashboard-content > #panel-resume-builder { max-width: none; min-width: 0; }
+#panel-resume-builder > .panel-header { padding: 16px 20px; margin: 12px 0 16px; background: var(--surface); box-shadow: none; }
+#panel-resume-builder > .panel-header h2 { font-size: clamp(30px,2vw,32px); line-height: 1.4; }
+#panel-resume-builder > .panel-header p { font-size: 14px; margin: 4px 0 0; }
+#panel-resume-builder:has(.rb-editor:not([hidden])) > #resumeBuilderReturn { display: none; }
+#panel-resume-builder > #resumeBuilderReturn { min-height: 44px; font-size: 15px; }
+#resumeBuilder { --rb-radius: 12px; --rb-sticky-top: 12px; min-width: 0; color: var(--text); font-size: 16px; line-height: 1.5; }
+#resumeBuilder [hidden] { display: none !important; }
+#resumeBuilder button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; min-width: 44px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; font: inherit; font-size: 15px; line-height: 1.5; white-space: nowrap; word-break: normal; cursor: pointer; touch-action: manipulation; transition: background-color .15s,border-color .15s,box-shadow .15s; }
+#resumeBuilder button span { white-space: nowrap; }
+#resumeBuilder .btn-primary { color: var(--white); background: var(--primary); border-color: var(--primary); }
+#resumeBuilder .btn-secondary { color: var(--primary-dark); background: var(--surface); }
+#resumeBuilder button:hover:not(:disabled) { background: var(--hover-surface); border-color: var(--primary); }
+#resumeBuilder .btn-primary:hover:not(:disabled) { background: var(--primary-dark); color: var(--white); }
+#resumeBuilder button:disabled { cursor: not-allowed; opacity: .5; }
+#resumeBuilder :is(input,select,textarea,button,summary):focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+#resumeBuilder :is(input,select,textarea,button,summary) { scroll-margin-block: calc(var(--rb-sticky-top) + var(--rb-toolbar-height,140px) + 32px) 32px; }
+#resumeBuilder :is(input,select,textarea) { width: 100%; min-width: 0; max-width: 100%; padding: 10px 12px; min-height: 46px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; line-height: 1.5; box-sizing: border-box; }
+#resumeBuilder :is(input,select,textarea):disabled { background: var(--color-disabled-surface); color: var(--muted); cursor: not-allowed; }
+#resumeBuilder textarea { min-height: 112px; resize: vertical; }
+#resumeBuilder .rb-dashboard-toolbar, #resumeBuilder .rb-dashboard-toolbar form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+#resumeBuilder .rb-dashboard-toolbar { justify-content: space-between; margin-bottom: 16px; }
+#resumeBuilder .rb-dashboard-toolbar form { flex: 1 1 260px; max-width: 560px; }
+#resumeBuilder .rb-dashboard-toolbar input { flex: 1 1 180px; width: auto; }
+#resumeBuilder .rb-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr)); gap: 16px; }
+#resumeBuilder .rb-list-card { display: grid; grid-template-columns: 72px minmax(0,1fr); gap: 16px; padding: 20px; border: 1px solid var(--border); border-radius: var(--rb-radius); background: var(--surface); box-shadow: var(--shadow-sm); min-width: 0; }
+#resumeBuilder .rb-list-card :is(h3,p) { margin: 0 0 8px; overflow-wrap: anywhere; }
+#resumeBuilder .rb-list-card h3 { font-size: 20px; }
+#resumeBuilder :is(small,.rb-state) { font-size: 14px; }
+#resumeBuilder .rb-list-card small { color: var(--muted); }
+#resumeBuilder .rb-template-thumb { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; aspect-ratio: 210/297; border: 1px solid var(--border); background: var(--white); color: var(--muted); border-radius: 6px; }
+#resumeBuilder .rb-template-thumb i { font-size: 28px; }
+#resumeBuilder .rb-template-thumb span { font-size: 12px; }
+#resumeBuilder .rb-state { color: var(--primary-dark); margin-top: 8px; }
+#resumeBuilder .rb-card-actions { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1/-1; margin-top: auto; }
+#resumeBuilder .rb-card-actions button { flex: 1 0 auto; }
+#resumeBuilder .rb-pagination { grid-column: 1/-1; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; }
+#resumeBuilder .rb-empty { grid-column: 1/-1; text-align: center; padding: 40px 24px; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--rb-radius); }
+#resumeBuilder .rb-empty i { color: var(--primary); font-size: 36px; margin-bottom: 16px; }
+#resumeBuilder .rb-empty p { color: var(--muted); font-size: 15px; }
+#resumeBuilder .message:empty { display: none; }
+#resumeBuilder .message { font-size: 15px; overflow-wrap: anywhere; margin-bottom: 12px; }
+#resumeBuilder .rb-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 14px; color: var(--muted); }
+#resumeBuilder .rb-editor-toolbar { position: sticky; top: var(--rb-sticky-top); z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; margin-bottom: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--rb-radius); box-shadow: var(--shadow-sm); }
+#resumeBuilder .rb-action-group { display: flex; flex-wrap: wrap; gap: 8px; }
+#resumeBuilder .rb-save-state { flex-basis: 100%; font-size: 14px; color: var(--muted); }
+#resumeBuilder .rb-unsaved { color: var(--color-warning); }
+#resumeBuilder .rb-unsaved::before { content: '● '; }
+#resumeBuilder .rb-panes { display: grid; grid-template-columns: minmax(0,45fr) minmax(0,55fr); align-items: start; gap: 16px; }
+#resumeBuilder .rb-form { min-width: 0; display: grid; gap: 16px; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--rb-radius); container-type: inline-size; }
+#resumeBuilder .rb-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; align-items: end; }
+#resumeBuilder label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 15px; font-weight: 500; min-width: 0; }
+#resumeBuilder label :is(input,select,textarea) { flex-basis: 100%; }
+#resumeBuilder .rb-required { color: var(--color-danger); }
+#resumeBuilder .rb-full { grid-column: 1/-1; }
+#resumeBuilder .rb-field-error { flex-basis: 100%; color: var(--color-danger); line-height: 1.5; }
+#resumeBuilder .rb-field-error:empty { display: none; }
+#resumeBuilder [aria-invalid=true] { border-color: var(--color-danger); }
+#resumeBuilder .rb-completeness { color: var(--primary-dark); font-size: 14px; margin: 0; padding: 12px; border-radius: 10px; background: var(--primary-soft); overflow-wrap: anywhere; }
+#resumeBuilder .rb-profile-source { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 14px; color: var(--muted); }
+#resumeBuilder .rb-profile-source span { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+#resumeBuilder .rb-profile-source small { flex-basis: 100%; }
+#resumeBuilder .rb-profile-error { color: var(--color-danger); }
+#resumeBuilder .rb-profile-success { color: var(--color-success); }
+#resumeBuilder .rb-section { border: 1px solid var(--border); border-radius: 10px; min-width: 0; }
+#resumeBuilder .rb-section > summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; background: var(--bg); border-radius: 10px; cursor: pointer; font-size: 18px; font-weight: 600; color: var(--primary-dark); }
+#resumeBuilder .rb-section > summary::-webkit-details-marker { display: none; }
+#resumeBuilder .rb-section > summary > span:first-of-type { flex: 1 1 130px; }
+#resumeBuilder .rb-section-status { font-size: 14px; font-weight: 400; color: var(--muted); }
+#resumeBuilder .rb-section > summary > i:last-child { font-size: 14px; }
+#resumeBuilder .rb-section[open] > summary > i:last-child { transform: rotate(180deg); }
+#resumeBuilder .rb-section-body { padding: 20px; display: grid; gap: 16px; }
+#resumeBuilder .rb-rows { display: grid; gap: 16px; min-width: 0; }
+#resumeBuilder .rb-section-body > p { margin: 0; color: var(--muted); font-size: 14px; }
+#resumeBuilder .rb-entry { display: grid; gap: 12px; min-width: 0; padding: 20px; border: 1px solid var(--border); border-radius: 10px; }
+#resumeBuilder .rb-entry > button { justify-self: start; }
+#resumeBuilder .rb-entry h4, #resumeBuilder .rb-tags-area h4 { margin: 0 0 8px; font-size: 18px; }
+#resumeBuilder .rb-tags { display: flex; flex-wrap: wrap; gap: 12px; }
+#resumeBuilder .rb-tag { display: flex; flex-wrap: wrap; flex: 1 1 240px; min-width: 0; max-width: 100%; gap: 4px; align-items: center; border: 1px solid var(--border); border-radius: 10px; padding: 6px; background: var(--bg); }
+#resumeBuilder .rb-tag input { flex: 1 1 140px; width: auto; border-color: transparent; background: transparent; }
+#resumeBuilder .rb-tag button { width: 44px; padding: 4px; min-height: 44px; }
+#resumeBuilder .rb-tag button span:empty { display: none; }
+#resumeBuilder .rb-tag-add { display: flex; flex-wrap: wrap; align-items: start; gap: 8px; margin-top: 12px; }
+#resumeBuilder .rb-tag-add input { flex: 1 1 130px; width: auto; }
+#resumeBuilder .rb-tag-add button { flex: 0 0 auto; min-width: 80px; white-space: nowrap; }
+#resumeBuilder .rb-photo-card { display: flex; flex-wrap: wrap; align-items: start; gap: 16px; padding: 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+#resumeBuilder .rb-photo-frame { flex: 0 0 96px; aspect-ratio: 4/5; display: grid; place-items: center; border: 1px dashed var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); color: var(--muted); font-size: 32px; }
+#resumeBuilder .rb-photo-frame img { width: 96px; height: 120px; object-fit: contain; }
+#resumeBuilder .rb-photo-actions { display: flex; flex-wrap: wrap; flex: 1 1 160px; min-width: 0; gap: 8px; }
+#resumeBuilder .rb-photo-actions label, #resumeBuilder .rb-photo-actions input, #resumeBuilder .rb-photo-actions small, #resumeBuilder .rb-photo-status { flex-basis: 100%; }
+#resumeBuilder .rb-photo-input { font-size: 14px; padding: 8px; }
+#resumeBuilder .rb-photo-input::file-selector-button { min-height: 36px; border: 1px solid var(--border); border-radius: 6px; color: var(--primary-dark); background: var(--surface); font: inherit; cursor: pointer; }
+#resumeBuilder .rb-photo-status { margin: 0; color: var(--muted); font-size: 14px; }
+#resumeBuilder .rb-photo-actions small { color: var(--muted); }
+#resumeBuilder .rb-preview { min-width: 0; position: sticky; top: calc(var(--rb-sticky-top) + var(--rb-toolbar-height,140px) + 16px); border: 1px solid var(--border); border-radius: var(--rb-radius); background: var(--bg); }
+#resumeBuilder .rb-preview-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 16px; background: var(--surface); border-bottom: 1px solid var(--border); border-radius: 12px 12px 0 0; }
+#resumeBuilder .rb-preview-toolbar button { padding: 8px 12px; }
+#resumeBuilder .rb-preview-toolbar > span { flex-basis: 100%; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+#resumeBuilder .rb-preview-scroll { padding: 16px; max-height: min(72dvh,calc(100dvh - var(--rb-sticky-top) - var(--rb-toolbar-height,140px) - 180px)); min-height: 240px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+#resumeBuilder .rb-preview-scroll canvas { display: block; max-width: none; margin-inline: auto; background: var(--white); box-shadow: var(--shadow-md); }
+#resumeBuilder .rb-a4-empty { aspect-ratio: 210/297; width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; padding: 24px; background: var(--white); color: var(--muted); text-align: center; box-shadow: var(--shadow-sm); }
+#resumeBuilder .rb-a4-empty > i { font-size: 36px; color: var(--primary); }
+#resumeBuilder .rb-a4-empty h3 { font-size: 18px; color: var(--text); }
+#resumeBuilder .rb-a4-empty p { font-size: 14px; }
+#resumeBuilder .rb-preview-scroll[data-state=error] .rb-a4-empty > i { color: var(--color-danger); }
+#resumeBuilder .rb-preview-text { padding: 16px; color: var(--text); background: var(--surface); border-radius: 0 0 12px 12px; }
+#resumeBuilder .rb-preview-text summary { cursor: pointer; font-size: 14px; min-height: 44px; }
+#resumeBuilder .rb-preview-text p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; }
+#resumeBuilder .rb-mobile-tabs { display: none; }
+.rb-import-modal label { display: flex; gap: 12px; min-height: 44px; padding-block: 8px; align-items: flex-start; overflow-wrap: anywhere; font-size: 15px; }
+.rb-import-modal input[type=checkbox] { width: 20px; height: 20px; flex: 0 0 20px; accent-color: var(--primary); }
+.rb-import-modal fieldset { border: 1px solid var(--border); border-radius: 10px; margin: 16px 0; padding: 20px; }
+@container (max-width:440px) {
+  #resumeBuilder .rb-fields { grid-template-columns: minmax(0,1fr); }
+}
+@media(max-width:900px) {
+  #resumeBuilder .rb-panes { grid-template-columns: minmax(0,1fr); }
+  #resumeBuilder .rb-preview { position: static; display: none; }
+  #resumeBuilder .rb-mobile-preview .rb-preview { display: block; }
+  #resumeBuilder .rb-mobile-preview .rb-form { display: none; }
+  #resumeBuilder .rb-mobile-tabs { display: flex; gap: 12px; margin: 12px 0 16px; }
+  #resumeBuilder .rb-mobile-tabs button { flex: 1; }
+  #resumeBuilder .rb-mobile-tabs button[aria-pressed=true] { color: var(--primary-dark); background: var(--primary-soft); border-color: var(--primary); }
+  #resumeBuilder .rb-preview-scroll { max-height: 70dvh; }
+}
+@media(max-width:540px) {
+  #panel-resume-builder > .panel-header { padding: 12px 16px; }
+  #resumeBuilder .rb-editor-toolbar { padding: 12px; gap: 8px; }
+  #resumeBuilder .rb-action-group { width: 100%; }
+  #resumeBuilder .rb-action-group button { flex: 1; }
+  #resumeBuilder .rb-editor-toolbar > button { width: 100%; white-space: normal; }
+  #resumeBuilder .rb-editor-toolbar > button span { white-space: normal; }
+  #resumeBuilder .rb-fields { grid-template-columns: minmax(0,1fr); }
+  #resumeBuilder .rb-section > summary { padding: 12px; }
+  #resumeBuilder .rb-tag input { flex-basis: 100%; }
+  #resumeBuilder .rb-preview-toolbar { gap: 8px; padding: 12px; }
+  #resumeBuilder .rb-preview-toolbar button { flex: 1 1 90px; }
+}
+@media(max-height:600px) {
+  #resumeBuilder .rb-editor-toolbar, #resumeBuilder .rb-preview { position: static; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #resumeBuilder button { transition: none; }
+  #resumeBuilder .fa-spin { animation: none; }
+}

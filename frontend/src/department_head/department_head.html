@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>พื้นที่หัวหน้าภาควิชา | CWIE-IT CoopConnect</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="/src/styles/student_coop.css" />
+    <link rel="stylesheet" href="/src/styles/teacher_coop.css" />
+    <link rel="stylesheet" href="/src/styles/department_head.css" />
+  </head>
+  <body class="teacher-page" data-workflow-role="department_head">
+    <a class="head-skip-link" href="#headWorkspace">ข้ามไปเนื้อหา</a>
+    <header class="navbar"><div class="nav-container">
+      <a href="/index.html" class="brand"><img src="/images/logo_kiwi.png" alt="โลโก้ CWIE-IT CoopConnect" class="brand-logo" /><div class="brand-text"><strong>CWIE-IT CoopConnect</strong><span>ระบบจัดการสหกิจศึกษา</span></div></a>
+      <div class="nav-right"><div class="nav-user-info"><small>พื้นที่หัวหน้าภาควิชา</small><span id="headName">กำลังตรวจสอบผู้ใช้งาน...</span></div><button class="btn-logout" id="headLogout" type="button">ออกจากระบบ</button></div>
+    </div></header>
+    <div class="dashboard-layout">
+      <aside id="headSidebar" class="dashboard-sidebar" aria-labelledby="headSidebarTitle"><div class="sidebar-header"><div class="head-sidebar-brand"><span class="sidebar-title" id="headSidebarTitle">พื้นที่หัวหน้าภาค</span><small>สหกิจศึกษา · CWIE-IT CoopConnect</small></div><button id="headSidebarToggle" class="head-nav-button" type="button" aria-label="ย่อแถบเมนู" title="ย่อแถบเมนู" aria-controls="headSidebarMenu" aria-expanded="true" hidden><span data-head-icon="panelLeft" aria-hidden="true"></span></button><button id="headSidebarClose" class="head-nav-button" type="button" aria-label="ปิดเมนูหัวหน้าภาค" hidden><span data-head-icon="close" aria-hidden="true"></span></button></div>
+        <nav id="headSidebarMenu" class="sidebar-menu" aria-label="เมนูหัวหน้าภาควิชา">
+          <div class="teacher-menu-group" role="group" aria-labelledby="headWorkMenu"><p class="teacher-menu-label" id="headWorkMenu">พื้นที่ทำงาน</p><a class="sidebar-item active" href="#headOverview" data-head-view aria-current="page" aria-label="ภาพรวม" title="ภาพรวม"><span class="head-menu-icon" data-head-icon="layoutDashboard" aria-hidden="true"></span><span class="head-sidebar-item-label">ภาพรวม</span></a><a class="sidebar-item" href="#coopApprovals" data-head-view aria-label="อนุมัติคำร้องสหกิจ" title="อนุมัติคำร้องสหกิจ"><span class="head-menu-icon" data-head-icon="clipboardCheck" aria-hidden="true"></span><span class="head-sidebar-item-label">อนุมัติคำร้องสหกิจ</span></a></div>
+          <div class="teacher-menu-group" role="group" aria-labelledby="headTeacherMenu"><p class="teacher-menu-label" id="headTeacherMenu">จัดการข้อมูล</p><a class="sidebar-item" href="#headTeachers" data-head-view aria-label="จัดการข้อมูลอาจารย์" title="จัดการข้อมูลอาจารย์"><span class="head-menu-icon" data-head-icon="usersRound" aria-hidden="true"></span><span class="head-sidebar-item-label">จัดการข้อมูลอาจารย์</span></a></div>
+          <div class="teacher-menu-group head-workspace-group" role="group" aria-labelledby="headSwitchMenu"><p class="teacher-menu-label" id="headSwitchMenu">สลับพื้นที่ทำงาน</p><a class="sidebar-item head-workspace-link" href="/src/teacher_coop/teacher_coop.html" aria-label="งานอาจารย์" title="งานอาจารย์"><span class="head-menu-icon" data-head-icon="presentation" aria-hidden="true"></span><span class="head-sidebar-item-label">งานอาจารย์</span><span class="head-nav-external" data-head-icon="arrowUpRight" aria-hidden="true"></span></a></div>
+          <div class="teacher-menu-group" role="group" aria-labelledby="headAccountMenu"><p class="teacher-menu-label" id="headAccountMenu">บัญชีผู้ใช้</p><a class="sidebar-item" href="#own-account" data-head-view aria-label="ข้อมูลส่วนตัว" title="ข้อมูลส่วนตัว"><span class="head-menu-icon" data-head-icon="person" aria-hidden="true"></span><span class="head-sidebar-item-label">ข้อมูลส่วนตัว</span></a></div>
+          <a class="sidebar-item" href="#headAdvising" data-head-view aria-label="ค้นหาและจัดสรรอาจารย์" title="ค้นหาและจัดสรรอาจารย์"><span class="head-menu-icon" aria-hidden="true"><i class="fa-solid fa-user-check"></i></span><span class="head-sidebar-item-label">ค้นหาและจัดสรรอาจารย์</span></a>
+        </nav>
+      </aside>
+      <main class="dashboard-content" id="headWorkspace" tabindex="-1">
+        <div class="head-sidebar-mobile-toolbar"><button id="headSidebarOpen" class="head-nav-button" type="button" aria-label="เปิดเมนูหัวหน้าภาค" aria-haspopup="dialog" aria-controls="headSidebar" aria-expanded="false" hidden><span data-head-icon="menu" aria-hidden="true"></span><span>เมนูหัวหน้าภาค</span></button></div>
+        <nav class="head-breadcrumb" aria-label="ตำแหน่งปัจจุบัน"><a href="#headOverview" data-head-view>พื้นที่หัวหน้าภาค</a><span aria-hidden="true">/</span><span id="headPageContext" aria-current="page">ภาพรวม</span></nav>
+        <section id="headAdvising" data-coop-advising-role="department_head" hidden aria-label="ค้นหานักศึกษาและกำหนดอาจารย์สหกิจศึกษา"></section>
+        <section id="headOverview" aria-labelledby="headOverviewHeading">
+          <div class="head-hero"><div><p class="head-eyebrow">DEPARTMENT HEAD WORKSPACE</p><h1 id="headOverviewHeading" tabindex="-1">ภาพรวมงานหัวหน้าภาควิชา</h1><p>สวัสดี, <span id="headWelcomeName">กำลังโหลดข้อมูลบัญชี...</span></p><p id="headDepartment">ติดตามคำร้องสหกิจศึกษาในภาควิชาของคุณ</p></div><a class="teacher-button teacher-button--primary" href="#coopApprovals" data-head-view data-head-status="department_head_review">พิจารณาคำร้อง <span aria-hidden="true">→</span></a></div>
+          <div class="head-section-heading"><div><h2>สรุปคำร้องในภาควิชา</h2><p>แยกตามสถานะปัจจุบันของคำร้อง</p></div><button class="teacher-button teacher-button--primary" id="headDashboardRefresh" type="button" hidden disabled>ลองโหลดภาพรวมอีกครั้ง</button></div>
+          <p id="headDashboardMessage" class="head-notice" role="status" aria-live="polite">กำลังตรวจสอบบัญชี...</p><a id="headDashboardSignIn" class="teacher-button" href="/login.html" hidden>เข้าสู่ระบบอีกครั้ง</a>
+          <div class="head-metrics" aria-label="สรุปคำร้อง">
+            <a class="head-metric" href="#coopApprovals" data-head-view data-head-status="department_head_review" data-tone="warning"><span class="head-metric-symbol" aria-hidden="true">◷</span><h3>คำร้องรอพิจารณา</h3><strong id="headPendingCount">—</strong><p>ผ่านขั้นอาจารย์ที่ปรึกษาประจำชั้นแล้ว</p><span class="head-card-link">เปิดรายการรอพิจารณา →</span></a>
+            <a class="head-metric" href="#coopApprovals" data-head-view data-head-status="approved" data-tone="success"><span class="head-metric-symbol" aria-hidden="true">✓</span><h3>อนุมัติแล้ว</h3><strong id="headApprovedCount">—</strong><p>คำร้องที่มีสถานะอนุมัติแล้วในขณะนี้</p><span class="head-card-link">ดูคำร้องที่อนุมัติ →</span></a>
+            <a class="head-metric" href="#coopApprovals" data-head-view data-head-status="rejected" data-tone="danger"><span class="head-metric-symbol" aria-hidden="true">×</span><h3>ไม่ได้รับการอนุมัติ</h3><strong id="headRejectedCount">—</strong><p>คำร้องที่มีสถานะไม่อนุมัติในขณะนี้</p><span class="head-card-link">ดูรายการและเหตุผล →</span></a>
+          </div>
+          <p class="head-count-note">จำนวนจากรายการที่โหลดล่าสุดต่อสถานะ หากเกิน 25 รายการจะแสดง “อย่างน้อย 26” ไม่ใช่ยอดรวมทั้งภาค</p>
+          <div class="head-dashboard-columns">
+            <section class="head-card" aria-labelledby="headTasksHeading"><div class="head-section-heading"><div><h2 id="headTasksHeading">รายการที่ต้องดำเนินการ</h2><p>คำร้องรอหัวหน้าภาค · เรียงวันที่ยื่นเก่าสุดก่อน</p></div><span class="teacher-status" data-tone="warning">รอพิจารณา</span></div><div id="headDashboardTasks" class="head-tasks" aria-busy="true"><p class="head-empty">กำลังโหลดคำร้อง...</p></div><a class="teacher-button teacher-button--primary" href="#coopApprovals" data-head-view data-head-status="department_head_review">ดูรายการรอพิจารณาทั้งหมด</a></section>
+            <aside class="head-shortcuts" aria-label="ทางลัดงานสำคัญ"><section class="head-card"><h2>ทางลัดงานสหกิจ</h2><a class="teacher-button teacher-button--primary" href="#coopApprovals" data-head-view data-head-status="department_head_review">อนุมัติคำร้องสหกิจ</a><a class="teacher-button" href="/src/teacher_coop/teacher_coop.html#advisorRequests">คำขอเป็นที่ปรึกษาของฉัน ↗</a><a class="teacher-button" href="/src/teacher_coop/teacher_coop.html#teacherStudents">นักศึกษาในความดูแลของฉัน ↗</a><p>งานที่ปรึกษาและนักศึกษาในความดูแล เปิดในพื้นที่อาจารย์ตามสิทธิ์เดิมของคุณ</p></section><section class="head-card"><h2>บัญชีหัวหน้าภาค</h2><p>ตรวจสอบข้อมูลบัญชีและภาควิชาที่ได้รับสิทธิ์</p><a class="teacher-button" href="#own-account" data-head-view>ดูข้อมูลส่วนตัว →</a></section></aside>
+          </div>
+        </section>
+        <section id="coopApprovals" aria-labelledby="coopApprovalHeading" hidden>
+          <div class="teacher-heading"><div><h1 id="coopApprovalHeading" tabindex="-1">อนุมัติคำร้องสหกิจ</h1><p>พิจารณาคำร้องในภาควิชาที่ผ่านการอนุมัติจากอาจารย์ที่ปรึกษาประจำชั้นแล้ว</p></div><button class="teacher-button teacher-button--primary" id="teacherCoopRefresh" type="button" disabled>รีเฟรช</button></div>
+          <div class="head-card">
+          <div class="teacher-toolbar"><label for="teacherCoopStatus">สถานะคำร้อง</label><select id="teacherCoopStatus" disabled><option value="department_head_review">รอหัวหน้าภาควิชาพิจารณา</option><option value="approved">อนุมัติแล้ว</option><option value="rejected">ไม่ได้รับการอนุมัติ</option><option value="cancelled">ยกเลิกแล้ว</option><option value="document_issued">ออกเอกสารแล้ว</option><option value="in_progress">กำลังปฏิบัติงาน</option><option value="advisor_review">รออาจารย์ที่ปรึกษาพิจารณา</option><option value="submitted">สถานะเดิม: ยื่นคำร้อง</option><option value="staff_review">สถานะเดิม: รอเจ้าหน้าที่</option></select></div>
+          <p id="teacherCoopMessage" class="teacher-message" role="status" aria-live="polite"></p>
+          <a id="teacherCoopSignIn" class="teacher-button" href="/login.html" hidden>เข้าสู่ระบบหัวหน้าภาควิชาอีกครั้ง</a>
+          <div id="teacherCoopList" class="teacher-request-list" aria-busy="true"></div>
+          <div class="teacher-pagination"><button class="teacher-button" id="teacherCoopPrevious" type="button" disabled>ก่อนหน้า</button><span id="teacherCoopPage"></span><button class="teacher-button" id="teacherCoopNext" type="button" disabled>ถัดไป</button></div>
+          </div>
+          <section id="teacherCoopDetail" class="teacher-request-card teacher-coop-detail" aria-labelledby="teacherCoopDetailHeading" hidden tabindex="-1"><div class="teacher-heading"><h2 id="teacherCoopDetailHeading">รายละเอียดคำร้อง</h2><button id="teacherCoopCloseDetail" class="teacher-button" type="button">ปิดรายละเอียด</button></div><p id="teacherCoopDetailMessage" role="status" aria-live="polite"></p><div id="teacherCoopDetailBody"></div></section>
+        </section>
+        <section id="headTeachers" class="head-teachers" aria-labelledby="headTeachersHeading" hidden>
+          <div class="teacher-heading"><div><p class="head-eyebrow">ข้อมูลบุคลากร</p><h1 id="headTeachersHeading" tabindex="-1">จัดการข้อมูลอาจารย์</h1><p id="headTeachersScope">กำลังตรวจสอบภาควิชา...</p></div></div>
+          <div id="headTeachersSummary" class="head-teachers-summary" aria-label="จำนวนอาจารย์ทั้งภาควิชา" aria-busy="true">
+            <article class="head-teacher-metric"><span class="head-teacher-metric-icon" aria-hidden="true">◎</span><div><h2>อาจารย์ทั้งหมด</h2><p><strong id="headTeachersTotal">—</strong><span>คน</span></p></div></article>
+            <article class="head-teacher-metric" data-tone="active"><span class="head-teacher-metric-icon" aria-hidden="true">✓</span><div><h2>อาจารย์ที่ใช้งานอยู่</h2><p><strong id="headTeachersActive">—</strong><span>คน</span></p></div></article>
+            <article class="head-teacher-metric" data-tone="inactive"><span class="head-teacher-metric-icon" aria-hidden="true">⊘</span><div><h2>อาจารย์ที่ปิดใช้งาน</h2><p><strong id="headTeachersInactive">—</strong><span>คน</span></p></div></article>
+          </div>
+          <div class="head-summary-feedback"><p id="headTeachersSummaryMessage" class="head-count-note" role="status" aria-live="polite"></p><button id="headTeachersSummaryRetry" class="teacher-button" type="button" hidden>โหลดจำนวนอีกครั้ง</button></div>
+          <div class="head-card head-teachers-directory">
+            <form id="headTeachersFilters" class="head-teachers-filters" role="search" aria-label="ค้นหาอาจารย์">
+              <div class="head-teachers-query-field"><label for="headTeachersQuery">ค้นหาอาจารย์</label><div class="head-teachers-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="headTeachersQuery" name="q" type="search" maxlength="100" autocomplete="off" placeholder="ค้นหาชื่อ นามสกุล หรืออีเมล" /><button id="headTeachersClearQuery" type="button" aria-label="ล้างคำค้นหา" title="ล้างคำค้นหา" hidden>×</button></div></div>
+              <label for="headTeachersMajor">สาขาวิชา<select id="headTeachersMajor" name="major" aria-describedby="headTeachersMajorHint"><option value="">ทุกสาขาวิชา</option><option value="unassigned">ยังไม่ได้กำหนดสาขา</option></select><small id="headTeachersMajorHint" class="head-teachers-visually-hidden">ข้อมูลสาขาจาก Catalog ของระบบ</small></label>
+              <label for="headTeachersStatus">สถานะบัญชี<select id="headTeachersStatus" name="status"><option value="">ทุกสถานะ</option><option value="active">ใช้งานอยู่</option><option value="inactive">ปิดใช้งาน</option></select></label>
+              <div class="head-teachers-actions"><button id="headTeachersClear" class="teacher-button" type="button">ล้างตัวกรองทั้งหมด</button></div>
+            </form>
+            <div class="head-summary-feedback"><p id="headTeachersCatalogMessage" class="head-count-note" role="status" aria-live="polite"></p><button id="headTeachersCatalogRetry" class="teacher-button" type="button" hidden>โหลดสาขาอีกครั้ง</button></div>
+            <p id="headTeachersMessage" class="teacher-message" role="status" aria-live="polite"></p>
+            <a id="headTeachersSignIn" class="teacher-button" href="/login.html" hidden>เข้าสู่ระบบหัวหน้าภาควิชาอีกครั้ง</a>
+            <button id="headTeachersRetry" class="teacher-button" type="button" hidden>ลองโหลดรายชื่ออีกครั้ง</button>
+            <div id="headTeachersList" class="head-teachers-list" aria-busy="false"></div>
+            <div class="teacher-pagination head-teachers-pagination"><div class="head-teachers-page-info"><label for="headTeachersPageSize">รายการต่อหน้า<select id="headTeachersPageSize"><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="25">25</option><option value="50">50</option></select></label><span id="headTeachersPage" role="status" aria-live="polite"></span></div><nav class="head-teachers-page-controls" aria-label="หน้ารายชื่ออาจารย์"><button id="headTeachersPrevious" class="teacher-button" type="button" disabled>ก่อนหน้า</button><div id="headTeachersPageNumbers" class="head-teachers-page-numbers"></div><button id="headTeachersNext" class="teacher-button" type="button" disabled>ถัดไป</button></nav></div>
+          </div>
+          <div id="headTeacherOverlay" class="head-teachers head-teacher-overlay" hidden>
+          <div id="headTeacherDialog" role="dialog" aria-labelledby="headTeacherDetailHeading" tabindex="-1" hidden>
+            <section id="headTeacherDetail" hidden>
+              <header class="staff-teacher-modal-header"><div><h2 id="headTeacherDetailHeading" tabindex="-1">รายละเอียดอาจารย์</h2><p>ข้อมูลประจำตัวและสถานะบัญชี</p></div><button id="headTeacherClose" class="teacher-button staff-teacher-modal-x" type="button" aria-label="ปิดรายละเอียดอาจารย์">×</button></header>
+              <div class="staff-teacher-modal-body">
+                <p id="headTeacherMessage" role="status" aria-live="polite"></p>
+                <button id="headTeacherRetry" class="teacher-button" type="button" hidden>ลองโหลดรายละเอียดอีกครั้ง</button>
+                <div id="headTeacherIdentity" class="staff-teacher-profile-card"></div>
+                <section class="staff-teacher-section"><h3>ข้อมูลอาจารย์</h3><dl id="headTeacherInfo" class="staff-teacher-info"></dl></section>
+                <section class="staff-teacher-section"><h3>ข้อมูลบัญชีและสิทธิ์</h3><dl id="headTeacherAccessInfo" class="staff-teacher-info"></dl></section>
+                <p id="headTeacherProtection" class="staff-teachers-note"></p>
+              </div>
+              <footer class="staff-teacher-modal-footer"><button id="headTeacherDismiss" class="teacher-button" type="button">ปิด</button><button id="headTeacherEdit" class="teacher-button teacher-button--primary" type="button">แก้ไขข้อมูล</button></footer>
+            </section>
+            <section id="headTeacherEditor" hidden>
+              <header class="staff-teacher-modal-header"><h2 id="headTeacherEditorHeading" tabindex="-1">แก้ไขข้อมูลอาจารย์</h2><button id="headTeacherEditorClose" class="teacher-button staff-teacher-modal-x" type="button" aria-label="ปิดหน้าต่างแก้ไข">×</button></header>
+              <form id="headTeacherForm" novalidate>
+                <div class="staff-teacher-modal-body">
+                  <div id="headTeacherEditorSummary" class="staff-teacher-profile-card"></div>
+                  <fieldset id="headTeacherFields" class="staff-teacher-fieldset"><legend class="head-teachers-visually-hidden">ข้อมูลอาจารย์</legend>
+                    <section class="staff-teacher-field-group"><h3>ข้อมูลภาษาไทย</h3><div class="staff-teacher-fields">
+                      <label for="headTeacherFirstName">ชื่อจริง *<input id="headTeacherFirstName" name="first_name" type="text" maxlength="255" required autocomplete="off" aria-describedby="headTeacherFirstNameError"><span id="headTeacherFirstNameError" class="staff-teacher-field-error" aria-live="polite"></span></label>
+                      <label for="headTeacherLastName">นามสกุล *<input id="headTeacherLastName" name="last_name" type="text" maxlength="255" required autocomplete="off" aria-describedby="headTeacherLastNameError"><span id="headTeacherLastNameError" class="staff-teacher-field-error" aria-live="polite"></span></label>
+                    </div></section>
+                    <section class="staff-teacher-field-group"><h3>ข้อมูลภาษาอังกฤษ</h3><div class="staff-teacher-fields">
+                      <label for="headTeacherFirstNameEn">First Name<input id="headTeacherFirstNameEn" name="first_name_en" type="text" maxlength="255" autocomplete="off" spellcheck="false" lang="en" aria-describedby="headTeacherEnglishHint headTeacherFirstNameEnError"><span id="headTeacherFirstNameEnError" class="staff-teacher-field-error" aria-live="polite"></span></label>
+                      <label for="headTeacherLastNameEn">Last Name<input id="headTeacherLastNameEn" name="last_name_en" type="text" maxlength="255" autocomplete="off" spellcheck="false" lang="en" aria-describedby="headTeacherEnglishHint headTeacherLastNameEnError"><span id="headTeacherLastNameEnError" class="staff-teacher-field-error" aria-live="polite"></span></label>
+                    </div><p id="headTeacherEnglishHint" class="staff-teachers-note">เว้นว่างได้ ใช้ A–Z คั่นด้วยช่องว่าง apostrophe หรือขีดกลาง ระบบแปลงเป็นตัวพิมพ์ใหญ่ก่อนบันทึก</p></section>
+                    <section class="staff-teacher-field-group"><h3>ข้อมูลทางวิชาการ</h3><div class="staff-teacher-fields">
+                      <label for="headTeacherTitle">คำนำหน้าทางวิชาการ<input id="headTeacherTitle" name="academic_title" type="text" maxlength="255" placeholder="เช่น ผศ.ดร." autocomplete="off" aria-describedby="headTeacherTitleError"><span id="headTeacherTitleError" class="staff-teacher-field-error" aria-live="polite"></span></label>
+                      <label for="headTeacherMajorValue">สาขาวิชา<select id="headTeacherMajorValue" name="major" aria-describedby="headTeacherMajorError headTeacherCatalogNote"><option value="">ยังไม่ระบุ</option></select><span id="headTeacherMajorError" class="staff-teacher-field-error" aria-live="polite"></span></label>
+                    </div></section>
+                  </fieldset>
+                  <p id="headTeacherCatalogNote" class="staff-teachers-note" role="status" aria-live="polite"></p><button id="headTeacherCatalogRetry" class="teacher-button" type="button" hidden>โหลดสาขาอีกครั้ง</button>
+                  <section class="staff-teacher-compact"><h3>ข้อมูลบัญชี · อ่านอย่างเดียว</h3><dl id="headTeacherEditorAccess" class="staff-teacher-info staff-teacher-compact-info"></dl></section>
+                  <details class="staff-teacher-compact"><summary>ตรวจสอบข้อมูลที่บันทึกล่าสุด</summary><div id="headTeacherCurrentInfo"></div></details>
+                  <p id="headTeacherSaveMessage" role="status" aria-live="polite"></p><button id="headTeacherReload" class="teacher-button" type="button" hidden>โหลดข้อมูลล่าสุดโดยเก็บร่าง</button>
+                </div>
+                <footer class="staff-teacher-modal-footer"><p id="headTeacherDraft" role="status" aria-live="polite"></p><div class="staff-teachers-actions"><button id="headTeacherCancel" class="teacher-button" type="button">ยกเลิก</button><button id="headTeacherSave" class="teacher-button teacher-button--primary" type="submit">บันทึกข้อมูล</button></div></footer>
+              </form>
+            </section>
+          </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div id="headSidebarOverlay" class="head-sidebar-overlay" hidden></div>
+    <script type="module" src="/src/pages/departmentHead.js"></script>
+    <script type="module" src="/src/pages/coopAdvisingEntry.js"></script>
+  </body>
+</html>

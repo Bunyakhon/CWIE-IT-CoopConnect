@@ -1,0 +1,58 @@
+.coop-workspace { min-width:0; color:var(--text-color,#263449); }
+.coop-workspace .teacher-button { display:inline-flex; justify-content:center; align-items:center; gap:.4rem; max-width:100%; padding:10px 16px; border:1px solid var(--border,#dce4ed); border-radius:8px; background:var(--white,#fff); color:var(--primary,#12385b); font:inherit; text-decoration:none; cursor:pointer; overflow-wrap:anywhere; }
+.coop-workspace .teacher-button--primary { background:var(--action-primary,var(--primary,#12385b)); border-color:var(--action-primary,var(--primary,#12385b)); color:var(--white,#fff); }
+.coop-workspace .teacher-button:disabled { cursor:not-allowed; opacity:.6; }
+.coop-workspace [hidden],.coop-workspace-overlay[hidden] { display:none!important; }
+.coop-workspace h1,.coop-workspace h2,.coop-workspace-modal h2 { color:var(--primary-color,#12385b); }
+.coop-workspace-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1rem; margin:1rem 0; }
+.coop-workspace-summary article { background:#fff; border:1px solid #dce4ed; border-radius:12px; padding:1rem; }
+.coop-workspace-summary strong { display:block; font-size:1.6rem; color:#12385b; }
+.coop-workspace-tabs,.coop-workspace-filters,.coop-workspace-pager,.coop-workspace-pager nav { display:flex; flex-wrap:wrap; align-items:end; gap:.6rem; margin:1rem 0; }
+.coop-workspace-tabs [aria-selected=true],.coop-workspace-pager [aria-current=page] { background:#12385b; color:#fff; }
+.coop-workspace-filters label { display:grid; gap:.4rem; flex:1 1 160px; min-width:0; }
+.coop-workspace input,.coop-workspace select,.coop-workspace-modal input { width:100%; min-width:0; box-sizing:border-box; border:1px solid #b8c6d7; border-radius:7px; padding:.65rem; font:inherit; background:#fff; color:inherit; }
+.coop-workspace .teacher-table-scroll { max-width:100%; overflow-x:auto; background:#fff; border:1px solid #dce4ed; border-radius:10px; }
+.coop-workspace .teacher-data-table { width:100%; border-collapse:collapse; }
+.coop-workspace .teacher-data-table :is(th,td) { padding:.75rem; text-align:left; border-bottom:1px solid #e6ebf1; overflow-wrap:anywhere; }
+.coop-workspace .teacher-table-caption { padding:.75rem; text-align:left; }
+.coop-workspace-grid { display:grid; grid-template-columns:minmax(130px,1fr) 3fr; gap:.6rem 1rem; }
+.coop-workspace-grid dt { color:#53667b; } .coop-workspace-grid dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.coop-workspace-overlay { position:fixed; inset:0; display:flex; justify-content:center; align-items:center; background:#0f172a80; pointer-events:auto; z-index:0; padding:1rem; }
+.coop-workspace-modal { display:flex; flex-direction:column; width:min(960px,100%); max-height:90dvh; min-height:0; background:white; border-radius:14px; box-shadow:0 20px 70px #172e4a33; overflow:hidden; }
+.coop-workspace-modal>header,.coop-workspace-modal>footer { display:flex; flex-shrink:0; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.7rem; padding:1rem 1.3rem; background:white; }
+.coop-workspace-modal>header { border-bottom:1px solid #dce4ed; } .coop-workspace-modal>footer { border-top:1px solid #dce4ed; justify-content:flex-end; }
+.coop-workspace-modal-body { overflow:auto; overscroll-behavior:contain; min-height:0; padding:1.3rem; }
+.coop-workspace-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.coop-workspace-form label { display:grid; gap:.35rem; min-width:0; }
+.coop-workspace-form .recruit-field__error { color:var(--color-danger,#b42318); }
+.coop-workspace-modal :is(input,select,textarea,button):focus-visible,.coop-workspace :is(input,select,button,a):focus-visible { outline:3px solid #4a8ac9; outline-offset:2px; }
+.coop-workspace-status { display:inline-block; border-radius:20px; background:#eef1f5; padding:.2rem .6rem; font-size:.85rem; }
+.coop-workspace-status[data-status=pending_email_verification] { background:#e8f1ff; color:#1754a0; }
+.coop-workspace-status[data-status=pending_review] { background:#fff1d6; color:#8a5500; }
+.coop-workspace-status[data-status=published] { background:#e7f6ed; color:#17653c; }
+.coop-workspace-status[data-status=rejected] { background:#fdecec; color:#a12222; }
+.coop-action-menu { position:fixed; z-index:1390; padding:.4rem; width:min(280px,calc(100vw - 16px)); background:#fff; border:1px solid #dce4ed; border-radius:10px; box-shadow:0 10px 32px #172e4a33; }
+.coop-action-menu[hidden] { display:none; }
+.coop-action-menu button { display:flex; align-items:center; gap:.5rem; width:100%; padding:.6rem; border:0; background:white; text-align:left; font:inherit; cursor:pointer; }
+.coop-action-menu svg { width:20px; height:20px; flex-shrink:0; }
+.coop-action-menu button:hover,.coop-action-menu button:focus { background:#edf3fa; }
+.coop-workspace-note { color:#5b6e83; overflow-wrap:anywhere; }
+.coop-workspace-modal .recruit-province-combobox { position:relative; }
+.coop-workspace-modal .recruit-province-combobox input { padding-right:44px; }
+.coop-workspace-modal .recruit-province-combobox button { position:absolute; right:1px; top:1px; width:42px; height:42px; border:0; background:transparent; }
+.coop-workspace-modal .recruit-province-popup { pointer-events:auto; position:fixed; z-index:2; overflow:auto; overscroll-behavior:contain; border:1px solid #b8c6d7; border-radius:8px; background:white; box-shadow:0 10px 32px #172e4a33; }
+.coop-workspace-modal .recruit-province-popup ul { list-style:none; padding:.25rem; margin:0; }
+.coop-workspace-modal .recruit-province-popup [role=option] { padding:.6rem; cursor:pointer; }
+.coop-workspace-modal .recruit-province-popup [role=option]:is([aria-selected=true],[data-active=true],:hover) { background:#e6effa; color:#12385b; }
+.coop-workspace-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:1rem; }
+.coop-workspace-cards article { padding:1rem; background:#fff; border:1px solid #dce4ed; border-radius:10px; overflow-wrap:anywhere; }
+@media(max-width:640px) {
+  .coop-workspace-form { grid-template-columns:1fr; }
+  .coop-workspace-grid { grid-template-columns:1fr; gap:.3rem; }
+  .coop-workspace-grid dd { margin-bottom:.6rem; }
+  .coop-workspace-overlay { padding:.4rem; } .coop-workspace-modal-body { padding:.8rem; }
+  .coop-workspace .teacher-data-table,.coop-workspace .teacher-data-table tbody,.coop-workspace .teacher-data-table tr,.coop-workspace .teacher-data-table td,.coop-workspace .teacher-data-table th { display:block; width:auto; }
+  .coop-workspace .teacher-data-table thead { display:none; }
+  .coop-workspace .teacher-data-table tr { border-bottom:2px solid #dce4ed; }
+  .coop-workspace .teacher-data-table tbody :is(th,td)::before { content:attr(data-label); display:block; font-size:.8rem; color:#53667b; margin-bottom:.25rem; }
+}

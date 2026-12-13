@@ -1,0 +1,71 @@
+.coop-document-tracking { min-width: 0; margin-block: 16px; color: var(--text, #17335c); }
+.coop-document-tracking h3 { font-size: 1.05rem; margin-block: 0 12px; }
+.coop-document-tracking button { min-height: 44px; font-family: inherit; }
+.coop-document-steps { display: flex; gap: 8px; padding: 0; margin: 12px 0; list-style: none; counter-reset: document-step; }
+.coop-document-steps li { flex: 1; min-width: 0; border-bottom: 3px solid var(--border, #cbd5e1); padding: 8px 4px; font-size: .85rem; color: var(--muted, #475569); }
+.coop-document-steps li::before { counter-increment: document-step; content: counter(document-step) '. '; font-weight: 700; }
+.coop-document-steps .is-complete, .coop-document-steps .is-current { border-color: var(--primary, #17335c); color: var(--primary, #17335c); }
+.coop-document-steps .is-current { font-weight: 700; }
+.coop-document-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.coop-document-card { display: flex; flex-direction: column; align-items: start; gap: 8px; min-width: 0; padding: 14px; border: 1px solid var(--border, #cbd5e1); border-radius: 10px; background: var(--white, #fff); }
+.coop-document-card h4 { font-size: .95rem; margin: 0; }
+.coop-document-card small, .coop-document-note, .coop-document-timeline small { color: var(--muted, #475569); line-height: 1.6; }
+.coop-document-badge { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: .85rem; font-weight: 600; background: var(--primary-soft, #eff6ff); color: var(--primary-dark, #17335c); }
+.coop-document-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.coop-document-actions button { min-height: 40px; font-size: .85rem; }
+.coop-document-note { font-size: .85rem; margin-block: 10px; }
+.coop-document-preview iframe { display: block; width: 100%; min-height: 420px; margin-top: 8px; border: 1px solid var(--border, #cbd5e1); background: white; }
+.coop-document-tracking details > summary { cursor: pointer; padding-block: 10px; font-weight: 600; }
+.coop-document-timeline { padding-left: 24px; }
+.coop-document-timeline li { padding: 8px 0 12px 8px; border-left: 2px solid var(--border, #cbd5e1); }
+.coop-document-timeline p { margin: 0 0 4px; }
+.coop-document-timeline button { margin: 6px 6px 0 0; }
+.coop-tracking-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-block: 16px; }
+.coop-tracking-summary article { padding: 12px; background: var(--white, #fff); border: 1px solid var(--border, #cbd5e1); border-radius: 10px; }
+.coop-tracking-summary strong { display: block; font-size: 1.5rem; color: var(--primary-dark, #17335c); }
+.coop-tracking-summary span { font-size: .85rem; color: var(--muted, #475569); }
+.coop-tracking-table-wrap { overflow-x: auto; width: 100%; border: 1px solid var(--border, #cbd5e1); border-radius: 10px; }
+.coop-tracking-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9rem; }
+.coop-tracking-table caption { text-align: left; padding: 12px; font-weight: 600; }
+.coop-tracking-table :is(th, td) { padding: 12px; vertical-align: top; border-bottom: 1px solid var(--border, #cbd5e1); }
+.coop-tracking-table th { background: var(--primary-soft, #eff6ff); color: var(--primary-dark, #17335c); white-space: nowrap; }
+.coop-tracking-table td small { display: block; color: var(--muted, #475569); margin-top: 5px; }
+.coop-tracking-table tr:last-child td { border-bottom: 0; }
+.coop-document-tracking :is(button, summary):focus-visible, .coop-tracking-table-wrap:focus-visible { outline: 3px solid var(--primary, #17335c); outline-offset: 3px; }
+@media (max-width: 1000px) { .coop-tracking-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); } .coop-document-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .coop-tracking-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .coop-document-steps { flex-wrap: wrap; } .coop-document-steps li { flex-basis: 40%; } .coop-tracking-table { min-width: 740px; } }
+
+/* Week 4 status components: labels carry meaning alongside semantic colors. */
+.coop-document-badge[data-tone="neutral"] { color: var(--muted); background: var(--color-disabled-surface); }
+.coop-document-badge[data-tone="warning"] { color: var(--color-warning); background: var(--color-warning-soft); }
+.coop-document-badge[data-tone="danger"] { color: var(--color-danger); background: var(--color-danger-soft); }
+.coop-document-badge[data-tone="success"] { color: var(--color-success); background: var(--color-success-soft); }
+.coop-tracking-summary article { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-3); align-content: start; padding: var(--space-4); min-width: 0; }
+.coop-tracking-summary article i { grid-row: span 2; align-self: start; padding: var(--space-2); background: var(--primary-soft); color: var(--primary); border-radius: var(--radius-sm); }
+.coop-tracking-summary article strong { font-size: 1.75rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.coop-tracking-summary article span { overflow-wrap: anywhere; line-height: 1.5; }
+.coop-tracking-summary article[data-tone="warning"] i { color: var(--color-warning); background: var(--color-warning-soft); }
+.coop-tracking-summary article[data-tone="danger"] i { color: var(--color-danger); background: var(--color-danger-soft); }
+.coop-tracking-summary article[data-tone="success"] i { color: var(--color-success); background: var(--color-success-soft); }
+.coop-document-tracking :is(h3, h4, p, small, li, button) { overflow-wrap: anywhere; }
+.coop-document-tracking .coop-document-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.coop-document-tracking .coop-request-status { grid-column: 1 / -1; background: var(--bg); }
+.coop-document-tracking .coop-document-actions { gap: var(--space-2); }
+.coop-document-tracking .coop-document-actions button { min-height: 44px; }
+.coop-document-tracking .coop-document-preview { min-width: 0; margin-block: var(--space-3); }
+.coop-document-tracking .coop-document-timeline li { overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .coop-tracking-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .coop-document-tracking .coop-document-grid { grid-template-columns: minmax(0, 1fr); } .coop-tracking-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .coop-tracking-summary article { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); } }
+
+/* S06 student cards only; other workspaces keep their existing presentation. */
+.coop-document-tracking--student .coop-document-grid { gap: var(--space-4); }
+.coop-document-tracking--student .coop-letter-card { padding: var(--space-4); gap: var(--space-3); border-color: var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.coop-document-tracking--student .coop-document-card-heading { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.coop-document-tracking--student .coop-document-icon { display: grid; place-items: center; flex: 0 0 44px; height: 44px; border-radius: var(--radius-sm); color: var(--primary); background: var(--primary-soft); font-size: var(--font-size-lg); }
+.coop-document-tracking--student .coop-letter-card[data-state="missing"] .coop-document-icon { color: var(--muted); background: var(--color-disabled-surface); }
+.coop-document-tracking--student .coop-document-card-help { margin: 0; color: var(--muted); font-size: var(--font-size-sm); line-height: 1.6; }
+.coop-document-tracking--student .coop-document-actions { padding-top: var(--space-1); max-width: 100%; }
+:is(#coopCurrentDocuments, #coopDetailDocuments).coop-document-tracking--student :is(.btn-primary, .btn-secondary) { min-height: 44px; max-width: 100%; padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); font-size: var(--font-size-sm); line-height: 1.5; white-space: normal; }
+.coop-document-tracking--student .btn-secondary { border-color: var(--primary); color: var(--primary); background: var(--surface); }
+.coop-document-tracking--student .btn-secondary:hover:enabled { background: var(--primary-soft); }
+.coop-document-tracking.coop-document-tracking--student button:disabled { color: var(--color-disabled); background: var(--color-disabled-surface); border: 1px solid var(--border); opacity: 1; cursor: not-allowed; }

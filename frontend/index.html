@@ -1,0 +1,346 @@
+<!doctype html>
+
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>หน้าแรก | CWIE-IT CoopConnect</title>
+
+    <link rel="stylesheet" href="/src/styles/main.css" />
+
+    <link rel="stylesheet" href="/src/styles/index.css" />
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+  </head>
+
+  <body class="landing-page index-page">
+    <!-- Navbar -->
+    <header class="navbar">
+      <div class="nav-container">
+        <a href="/index.html" class="brand">
+          <img
+            src="/images/logo_kiwi.png"
+            alt="โลโก้ CWIE-IT CoopConnect"
+            class="brand-logo"
+          />
+
+          <div class="brand-text"><strong>CWIE-IT CoopConnect</strong><span>ระบบจัดการสหกิจศึกษา</span></div>
+        </a>
+
+        <ul class="nav-links">
+          <li class="active">
+            <a href="index.html">หน้าแรก</a>
+          </li>
+
+          <li>
+            <a href="/jobs.html">
+              ค้นหาสถานประกอบการ
+            </a>
+          </li>
+
+          <li>
+            <a href="/src/recruit_student/recruit_student.html">
+              ลงประกาศรับนักศึกษาสหกิจศึกษา
+            </a>
+          </li>
+
+          <li>
+            <a
+              href="https://sites.google.com/fitm.kmutnb.ac.th/it-coop"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              คู่มือ
+            </a>
+          </li>
+
+          <li>
+            <a href="#" id="navChatbotBtn">
+              แชทบอท
+            </a>
+          </li>
+        </ul>
+
+        <!-- index.js จะสร้าง Login/Register
+             หรือ ชื่อผู้ใช้/Logout ในส่วนนี้ -->
+        <div class="auth-buttons" id="navAuth" aria-live="polite" aria-busy="true"><span class="nav-session-status">กำลังตรวจสอบสถานะเข้าสู่ระบบ…</span></div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="main-content" id="mainContent">
+      <!-- Hero -->
+      <section class="hero-section" aria-labelledby="heroTitle">
+        <h1 id="heroTitle">CWIE-IT CoopConnect จัดการสหกิจศึกษาในระบบเดียว</h1>
+
+        <p>
+          ค้นหาสถานประกอบการ ยื่นคำร้อง ติดตามสถานะเอกสาร
+          และจัดการโครงการสหกิจศึกษา
+        </p>
+
+        <div class="search-filter-wrapper">
+          <div class="search-input-group">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+
+            <input
+              type="text"
+              id="searchInput"
+              aria-label="ค้นหาตำแหน่งงานหรือชื่อสถานประกอบการ"
+              maxlength="255"
+              placeholder="ค้นหาตำแหน่งงานหรือชื่อสถานประกอบการ (พิมพ์แล้วกด Enter)"
+            />
+          </div>
+
+          <button
+            class="btn-search-icon"
+            id="btnSearch"
+            type="button"
+            aria-label="ค้นหา"
+          >
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+
+          <button
+            class="btn-filter-toggle"
+            id="btnOpenFilter"
+            type="button"
+          >
+            <i class="fa-solid fa-sliders"></i>
+            <span>ตัวกรอง</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Job Recommend -->
+      <section class="job-recommend-section" id="jobListings" aria-labelledby="jobsTitle" aria-busy="true">
+        <div class="section-header">
+          <h2 id="jobsTitle">ตำแหน่งสหกิจศึกษาแนะนำ</h2>
+
+          <p>
+            คัดเลือกจากสถานประกอบการที่เปิดรับนักศึกษาสหกิจศึกษาในระบบ
+
+            <a href="/jobs.html" class="link-all-jobs">
+              ดูตำแหน่งงานทั้งหมด
+            </a>
+          </p>
+        </div>
+
+        <p id="jobsStatus" class="index-jobs-status" role="status" aria-live="polite">กำลังโหลดตำแหน่งงาน…</p>
+        <button id="retryJobs" class="btn-login" type="button" hidden>ลองโหลดอีกครั้ง</button>
+
+        <div class="carousel-wrapper">
+          <button
+            class="nav-btn prev-btn"
+            id="prevBtn"
+            hidden
+            type="button"
+            aria-label="เลื่อนชุดตำแหน่งงานก่อนหน้าในหน้านี้"
+            aria-controls="cardsContainer"
+          >
+            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+          </button>
+
+          <div
+            class="job-cards-container"
+            id="cardsContainer"
+            tabindex="0"
+            role="region"
+            aria-label="ตำแหน่งงาน ใช้ปุ่มลูกศรซ้ายและขวาเพื่อเลื่อน"
+          ></div>
+
+          <button
+            class="nav-btn next-btn"
+            id="nextBtn"
+            hidden
+            type="button"
+            aria-label="เลื่อนชุดตำแหน่งงานถัดไปในหน้านี้"
+            aria-controls="cardsContainer"
+          >
+            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div
+          class="slider-dots"
+          id="dotsContainer"
+          role="group"
+          aria-label="เลือกชุดตำแหน่งงานในหน้าปัจจุบัน"
+        ></div>
+      </section>
+      <section id="publicAnnualSchedule" class="annual-schedule-widget" aria-label="ปฏิทินกิจกรรมสหกิจศึกษา"></section>
+    </main>
+
+    <!-- Filter Modal -->
+    <div class="modal-overlay hidden" id="filterModal" aria-hidden="true">
+      <div class="filter-modal-card" role="dialog" aria-modal="true" aria-labelledby="filterModalTitle">
+        <div class="filter-modal-header">
+          <h3 id="filterModalTitle">ค้นหาสถานประกอบการ</h3>
+
+          <button
+            class="btn-close-modal"
+            id="btnCloseFilter"
+            type="button"
+            aria-label="ปิดตัวกรอง"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="filter-modal-body">
+          <p id="filterOptionsStatus" role="status">กำลังโหลดตัวเลือก…</p>
+          <button id="retryOptions" type="button" class="btn-login" hidden>ลองโหลดตัวเลือกอีกครั้ง</button>
+          <div class="filter-field">
+            <label for="filterCompany">
+              ชื่อสถานประกอบการ
+            </label>
+
+            <input
+              id="filterCompany"
+              maxlength="255"
+              type="text"
+              class="filter-input"
+              placeholder="เช่น เทค โซลูชันส์"
+            />
+          </div>
+
+          <div class="filter-field">
+            <label for="filterPosition">
+              ตำแหน่งงาน
+            </label>
+
+            <input
+              id="filterPosition"
+              maxlength="255"
+              type="text"
+              class="filter-input"
+              placeholder="เช่น Frontend Developer"
+            />
+          </div>
+
+          <div class="filter-field">
+            <label for="filterCategory">ประเภทงาน</label>
+            <select id="filterCategory" class="filter-select" disabled><option value="">ทั้งหมด</option></select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filterProvince">
+              จังหวัดที่ตั้ง
+            </label>
+
+            <select
+              id="filterProvince"
+              class="filter-select"
+              disabled
+            >
+              <option value="">ทั้งหมด</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filterOrganization">
+              รูปแบบองค์กร
+            </label>
+
+            <select
+              id="filterOrganization"
+              class="filter-select"
+              disabled
+              aria-describedby="organizationNotice"
+            >
+              <option value="">ยังไม่รองรับตัวกรองนี้</option>
+            </select>
+            <small id="organizationNotice">ยังไม่มีข้อมูลรูปแบบองค์กรสำหรับค้นหา</small>
+          </div>
+
+          <div class="filter-field">
+            <label for="filterWorkType">
+              สถานที่ปฏิบัติงาน
+            </label>
+
+            <select
+              id="filterWorkType"
+              class="filter-select"
+              disabled
+            >
+              <option value="">ทั้งหมด</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filterWorkDays">
+              จำนวนวันการปฏิบัติงาน
+            </label>
+
+            <select
+              id="filterWorkDays"
+              class="filter-select"
+            >
+              <option value="">ทั้งหมด</option>
+              <option value="1">1 วัน/สัปดาห์</option>
+              <option value="2">2 วัน/สัปดาห์</option>
+              <option value="3">3 วัน/สัปดาห์</option>
+              <option value="4">4 วัน/สัปดาห์</option>
+              <option value="5">5 วัน/สัปดาห์</option>
+              <option value="6">6 วัน/สัปดาห์</option>
+              <option value="7">7 วัน/สัปดาห์</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filterSalary">
+              ค่าตอบแทน (ค้นจากข้อความประกาศ)
+            </label>
+
+            <input
+              id="filterSalary"
+              class="filter-input"
+              type="text"
+              maxlength="255"
+              placeholder="ระบุคำค้นค่าตอบแทน"
+            />
+          </div>
+        </div>
+
+        <div class="filter-modal-footer">
+          <button
+            class="btn-reset-filter"
+            id="btnResetFilter"
+            type="button"
+          >
+            รีเซ็ต
+          </button>
+
+          <button
+            class="btn-apply-filter"
+            id="btnApplyFilter"
+            type="button"
+          >
+            ค้นหา
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shared FITM Coop Assistant -->
+    <div data-coop-assistant-role="guest"></div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer-copyright">
+        <p>
+          © CWIE-IT CoopConnect — Co-operative Education Management System
+        </p>
+      </div>
+    </footer>
+
+    <script
+      type="module"
+      src="/src/pages/index.js"
+    ></script>
+  </body>
+</html>

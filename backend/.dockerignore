@@ -1,0 +1,23 @@
+node_modules
+npm-debug.log
+.env*
+.git
+.gitignore
+storage
+uploads
+logs
+*.log
+*.zip
+*.dump
+*.backup
+.selective-reset-private
+private
+resources/resume-templates/*.pdf
+# Private operator-owned local seed input; never COPY into an image.
+src/seeders/data/*.local.json
+src/seeders/ACCOUNT_PREPARATION.md
+**/.env*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx

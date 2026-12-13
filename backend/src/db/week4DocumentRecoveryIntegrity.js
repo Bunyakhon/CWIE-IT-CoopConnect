@@ -1,0 +1,9 @@
+// Forward-compatible recovery states; existing generated revisions remain immutable evidence.
+const payload = "(rendered_html IS NULL AND content_sha256 IS NULL) OR (rendered_html IS NOT NULL AND length(rendered_html)>0 AND content_sha256 IS NOT NULL AND content_sha256 ~ '^[0-9a-f]{64}$')";
+const constraints = [
+  { table_name: 'coop_documents', name: 'coop_documents_state_check', type: 'c', definition: "CHECK ((status='draft' AND generated_at IS NULL AND rendered_html IS NULL AND content_sha256 IS NULL) OR (status='generated' AND generated_at IS NOT NULL AND rendered_html IS NOT NULL AND length(rendered_html)>0 AND content_sha256 IS NOT NULL AND content_sha256 ~ '^[0-9a-f]{64}$') OR (status='cancelled' AND ((generated_at IS NULL AND rendered_html IS NULL AND content_sha256 IS NULL) OR (generated_at IS NOT NULL AND rendered_html IS NOT NULL AND length(rendered_html)>0 AND content_sha256 IS NOT NULL AND content_sha256 ~ '^[0-9a-f]{64}$'))))" },
+  { table_name: 'coop_document_revisions', name: 'coop_document_revisions_state_check', type: 'c', definition: "CHECK ((status='draft' AND action IN ('create','edit') AND rendered_html IS NULL AND content_sha256 IS NULL) OR (status='generated' AND action IN ('generate','regenerate') AND rendered_html IS NOT NULL AND length(rendered_html)>0 AND content_sha256 IS NOT NULL AND content_sha256 ~ '^[0-9a-f]{64}$') OR (status='cancelled' AND action='cancel' AND (" + payload + ")))" },
+  { table_name: 'coop_document_revisions', name: 'coop_document_revisions_action_check', type: 'c', definition: "CHECK (version >= 1 AND action IN ('create','edit','generate','regenerate','cancel'))" },
+  { table_name: 'coop_document_revisions', name: 'coop_document_revisions_recovery_reason_check', type: 'c', definition: "CHECK ((action='cancel' AND status='cancelled' AND reason IS NOT NULL AND length(btrim(reason)) BETWEEN 1 AND 2000) OR (action<>'cancel' AND reason IS NULL))" },
+];
+module.exports = { constraints };

@@ -1,0 +1,52 @@
+.week5-workspace { color:var(--text); min-width:0; }
+.week5-workspace .week5-heading { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:var(--space-4); margin-bottom:var(--space-4); }
+.week5-workspace h1 { font-size:clamp(1.35rem,2.5vw,1.8rem); margin:.25rem 0 .5rem; }
+.week5-workspace h2 { font-size:1.25rem; } .week5-workspace h3 { font-size:1.05rem; margin:1rem 0; }
+.week5-workspace .week5-eyebrow { color:var(--primary); font-weight:600; font-size:var(--font-size-sm); }
+.week5-workspace .week5-muted { color:var(--muted); display:block; font-size:var(--font-size-sm); overflow-wrap:anywhere; }
+.week5-message { margin-bottom:1rem; color:var(--muted); } .week5-message[data-error=true] { color:var(--color-danger); }
+.week5-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem; margin-bottom:1.25rem; }
+.week5-metric { border:1px solid var(--border); border-radius:var(--radius-md); padding:1rem; background:var(--surface); display:grid; grid-template-columns:1fr auto; gap:.5rem; box-shadow:var(--shadow-sm); }
+.week5-metric i { color:var(--primary); background:var(--primary-soft); border-radius:var(--radius-sm); padding:.65rem; grid-column:2; grid-row:1 / 3; align-self:center; }
+.week5-metric span { color:var(--muted); font-size:var(--font-size-sm); } .week5-metric strong { font-size:1.7rem; color:var(--primary); }
+.week5-tabs,.week5-row-actions,.week5-pager,.week5-pager nav,.week5-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.week5-tabs { margin:1rem 0; padding-bottom:1rem; border-bottom:1px solid var(--border); }
+.week5-workspace .week5-tabs [aria-pressed=true],.week5-workspace .week5-pager [aria-current=page] { background:var(--primary-soft); border-color:var(--primary); color:var(--primary); opacity:1; }
+.week5-toolbar { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; gap:.85rem; padding:1rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); margin-bottom:1rem; }
+.week5-toolbar label,.week5-form label { display:grid; gap:.4rem; min-width:0; color:var(--text); font-size:var(--font-size-sm); }
+.week5-tools { margin-bottom:.75rem; } .week5-pager { justify-content:space-between; margin:1rem 0; font-size:var(--font-size-sm); }
+.week5-workspace .week5-action-warning { color:var(--color-danger); border-color:var(--border); }
+.week5-workspace .teacher-button { min-height:42px; font-size:var(--font-size-sm); transition:background .15s; }
+.week5-workspace .teacher-button:hover:not(:disabled) { box-shadow:var(--shadow-sm); }
+.week5-workspace :is(button,input,select,textarea,summary):focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
+.week5-state { padding:1.5rem; color:var(--muted); background:var(--surface); border:1px dashed var(--border); border-radius:var(--radius-md); text-align:center; }
+.week5-badge { display:inline-block; padding:.25rem .65rem; font-size:var(--font-size-sm); border-radius:99px; color:var(--muted); background:var(--bg); }
+.week5-badge[data-status=pending] { color:var(--color-warning); background:var(--color-warning-soft); }
+.week5-badge[data-status=confirmed],.week5-badge[data-status=active] { color:var(--color-success); background:var(--color-success-soft); }
+.week5-badge[data-status=rejected],.week5-badge[data-status=cancelled] { color:var(--color-danger); background:var(--color-danger-soft); }
+.week5-detail { margin-top:1.5rem; padding:1.25rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); }
+.week5-advisors { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.85rem; margin:1.25rem 0; }
+.week5-advisor { border:1px solid var(--border); border-radius:var(--radius-md); padding:1rem; display:flex; flex-direction:column; align-items:flex-start; gap:.65rem; min-width:0; overflow-wrap:anywhere; }
+.week5-advisor>.week5-row-actions { margin-top:auto; }
+.week5-form { display:grid; gap:1rem; } .week5-form fieldset { display:grid; gap:1rem; border:0; min-width:0; }
+.week5-form textarea { width:100%; padding:.75rem; font:inherit; resize:vertical; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--text); }
+.week5-teacher-picker { display:grid; gap:.75rem; border:1px solid var(--border); padding:1rem; border-radius:var(--radius-md); min-width:0; }
+.week5-picker-search { display:flex; flex-wrap:wrap; gap:.5rem; align-items:end; } .week5-picker-search label { flex:1 1 180px; }
+.week5-timeline { list-style:none; padding:0 0 0 .85rem; margin:1rem 0; border-left:2px solid var(--border); }
+.week5-timeline li { padding:0 0 1.25rem 1rem; overflow-wrap:anywhere; } .week5-timeline time { display:block; color:var(--muted); font-size:var(--font-size-sm); margin:.3rem 0; }
+.week5-timeline summary { color:var(--primary); cursor:pointer; margin-top:.35rem; }
+@media(max-width:1000px) { .week5-toolbar,.week5-advisors { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) {
+  .week5-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+  .week5-metric { padding:.7rem; } .week5-metric i { display:none; } .week5-metric span,.week5-metric strong { grid-column:1 / -1; }
+  .week5-toolbar,.week5-advisors { grid-template-columns:1fr; } .week5-detail { padding:.8rem; }
+  .week5-workspace .teacher-table-scroll { overflow:visible; border:0; background:transparent; }
+  .week5-workspace .teacher-data-table,.week5-workspace .teacher-data-table :is(tbody,tr,td,th[scope=row]) { display:block; width:100%; }
+  .week5-workspace .teacher-data-table thead { display:none; }
+  .week5-workspace .teacher-data-table tr { border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface); margin-bottom:.8rem; padding:.5rem; }
+  .week5-workspace .teacher-data-table :is(td,th[scope=row]) { border:0; padding:.5rem; }
+  .week5-workspace .teacher-data-table :is(td,th[scope=row])::before { content:attr(data-label); display:block; color:var(--muted); font-size:.8rem; margin-bottom:.3rem; }
+  .week5-workspace .week5-pager nav { max-width:100%; } .week5-workspace .week5-pager button { padding:.5rem .65rem; }
+  .week5-workspace .coop-workspace-grid { grid-template-columns:1fr; gap:.25rem; } .week5-workspace .coop-workspace-grid dd { margin-bottom:.6rem; }
+}
+@media(prefers-reduced-motion:reduce) { .week5-workspace * { transition:none!important; } }

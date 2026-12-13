@@ -1,0 +1,32 @@
+.annual-schedule-widget { min-width: 0; margin-block: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.annual-schedule { min-width: 0; color: var(--text); --annual-yellow: #fff2a6; --annual-blue: #dceefc; --annual-exam: #e5f0d9; --annual-practice: #fff5ce; --annual-empty: #f1f2f4; }
+.annual-schedule :is(h2,h3,p) { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.annual-schedule h2 { color: var(--primary-dark); font-size: var(--font-size-lg); }
+.annual-schedule .annual-document-heading { padding-block: var(--space-3); text-align: center; }
+.annual-schedule-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--muted); }
+.annual-schedule table { border-collapse: collapse; width: 100%; min-width: 600px; table-layout: fixed; }
+.annual-schedule caption { padding: var(--space-2); text-align: center; color: var(--muted); }
+.annual-schedule .annual-date-column { width: 20%; }
+.annual-schedule :is(th,td) { padding: var(--space-3); border: 1px solid var(--muted); vertical-align: top; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.6; }
+.annual-schedule thead th { color: var(--primary-dark); background: var(--surface); text-align: center; }
+.annual-schedule thead th[data-header-tone="yellow"] { background: var(--annual-yellow); color: var(--text); }
+.annual-schedule thead th[data-header-tone="blue"] { background: var(--annual-blue); color: var(--text); }
+.annual-schedule tbody th { text-align: center; font-weight: 500; }
+.annual-schedule .annual-empty-cell { background: var(--annual-empty); color: var(--muted); text-align: center; }
+.annual-schedule td[data-tone="exam"] { background: var(--annual-exam); }
+.annual-schedule td[data-tone="practice"] { background: var(--annual-practice); }
+.annual-schedule .activity-important { color: var(--color-danger); font-weight: 600; }
+.annual-schedule .annual-cell-date { font-weight: 600; }
+.annual-schedule article { min-width: 0; }
+.annual-schedule :is(h3,.annual-detail-button) { font-size: var(--font-size-base); font-weight: 600; }
+.annual-schedule .annual-status { display: inline-block; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); font-size: var(--font-size-sm); background: var(--color-warning-soft); color: var(--color-warning); }
+.annual-schedule .annual-status[data-status="published"] { color: var(--color-success); background: var(--color-success-soft); }
+.annual-schedule .annual-status[data-status="canceled"] { color: var(--color-danger); background: var(--color-danger-soft); }
+.annual-schedule-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; margin-bottom: var(--space-3); }
+.annual-schedule-toolbar label { display: grid; gap: var(--space-2); }
+.annual-schedule-toolbar select { min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); background: var(--surface); color: var(--text); font: inherit; }
+.annual-schedule-widget button,.annual-schedule .annual-detail-button { min-height: 44px; padding: var(--space-2) var(--space-4); border: 1px solid var(--primary); border-radius: var(--radius-sm); background: var(--surface); color: var(--primary); font-family: inherit; font-size: var(--font-size-sm); cursor: pointer; }
+.annual-schedule-widget button:hover:enabled,.annual-schedule .annual-detail-button:hover:enabled { background: var(--primary-soft); }
+.annual-schedule-widget button:active:enabled,.annual-schedule .annual-detail-button:active:enabled { background: var(--primary-soft); border-color: var(--primary-dark); }
+.annual-schedule-widget button:disabled { color: var(--color-disabled); border-color: var(--border); background: var(--color-disabled-surface); cursor: not-allowed; }
+.annual-schedule :is(a,button,[tabindex]):focus-visible,.annual-schedule-widget button:focus-visible,.annual-schedule-toolbar select:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }

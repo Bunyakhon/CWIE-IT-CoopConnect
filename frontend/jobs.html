@@ -1,0 +1,132 @@
+<!doctype html>
+
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>ค้นหาสถานประกอบการ | CWIE-IT CoopConnect</title>
+
+    <link rel="stylesheet" href="/src/styles/main.css" />
+
+    <link rel="stylesheet" href="/src/styles/index.css" />
+    <link rel="stylesheet" href="/src/styles/public_search.css" />
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+  </head>
+
+  <body class="landing-page public-search-page">
+    <!-- Navbar -->
+    <header class="navbar">
+      <div class="nav-container">
+        <a href="/index.html" class="brand">
+          <img
+            src="/images/logo_kiwi.png"
+            alt="โลโก้ CWIE-IT CoopConnect"
+            class="brand-logo"
+          />
+
+          <div class="brand-text"><strong>CWIE-IT CoopConnect</strong><span>ระบบจัดการสหกิจศึกษา</span></div>
+        </a>
+
+        <ul class="nav-links">
+          <li>
+            <a href="index.html">หน้าแรก</a>
+          </li>
+
+          <li class="active">
+            <a href="/jobs.html" aria-current="page">
+              ค้นหาสถานประกอบการ
+            </a>
+          </li>
+
+          <li>
+            <a href="/src/recruit_student/recruit_student.html">
+              ลงประกาศรับนักศึกษาสหกิจศึกษา
+            </a>
+          </li>
+
+          <li>
+            <a
+              href="https://sites.google.com/fitm.kmutnb.ac.th/it-coop"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              คู่มือ
+            </a>
+          </li>
+
+          <li>
+            <a href="#" id="navChatbotBtn">
+              แชทบอท
+            </a>
+          </li>
+        </ul>
+
+        <!-- index.js จะสร้าง Login/Register
+             หรือ ชื่อผู้ใช้/Logout ในส่วนนี้ -->
+        <div class="auth-buttons" id="navAuth" aria-live="polite" aria-busy="true"><span class="nav-session-status">กำลังตรวจสอบสถานะเข้าสู่ระบบ…</span></div>
+      </div>
+    </header>
+
+    <main class="main-content public-search-main" id="mainContent">
+      <header class="public-search-heading">
+        <h1>ค้นหาสถานประกอบการ</h1>
+        <p>ค้นหาตำแหน่งสหกิจศึกษาที่เผยแพร่ในระบบ เลือกเงื่อนไขให้ตรงกับงานที่สนใจ</p>
+      </header>
+      <form id="publicSearchForm" class="public-search-form" role="search">
+        <label for="searchInput">ชื่อตำแหน่งงานหรือสถานประกอบการ</label>
+        <div class="public-search-bar">
+          <input type="search" id="searchInput" class="filter-input" maxlength="255" placeholder="ค้นหาตำแหน่งงานหรือชื่อสถานประกอบการ" />
+          <button type="submit" class="btn-register"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> ค้นหา</button>
+        </div>
+        <div class="public-filter-grid">
+          <div class="filter-field"><label for="filterProvince">จังหวัด</label><select id="filterProvince" class="filter-select" disabled><option value="">ทั้งหมด</option></select></div>
+          <div class="filter-field"><label for="filterCategory">หมวดหมู่งาน</label><select id="filterCategory" class="filter-select" disabled><option value="">ทั้งหมด</option></select></div>
+          <div class="filter-field"><label for="filterWorkType">รูปแบบการทำงาน</label><select id="filterWorkType" class="filter-select" disabled><option value="">ทั้งหมด</option></select></div>
+        </div>
+        <details id="advancedFilters" class="public-advanced-filters">
+          <summary>ตัวกรองเพิ่มเติม</summary>
+          <div class="public-filter-grid">
+            <div class="filter-field"><label for="filterWorkDays">จำนวนวันทำงาน</label><select id="filterWorkDays" class="filter-select"><option value="">ทั้งหมด</option><option value="1">1 วัน/สัปดาห์</option><option value="2">2 วัน/สัปดาห์</option><option value="3">3 วัน/สัปดาห์</option><option value="4">4 วัน/สัปดาห์</option><option value="5">5 วัน/สัปดาห์</option><option value="6">6 วัน/สัปดาห์</option><option value="7">7 วัน/สัปดาห์</option></select></div>
+            <div class="filter-field"><label for="filterSalary">ค่าตอบแทน (ค้นจากข้อความ)</label><input id="filterSalary" class="filter-input" type="text" maxlength="255" placeholder="คำค้นค่าตอบแทน" /></div>
+            <div class="filter-field"><label for="filterCompany">ชื่อสถานประกอบการ</label><input id="filterCompany" class="filter-input" type="text" maxlength="255" /></div>
+            <div class="filter-field"><label for="filterPosition">ชื่อตำแหน่งงาน</label><input id="filterPosition" class="filter-input" type="text" maxlength="255" /></div>
+          </div>
+        </details>
+        <div class="public-filter-footer"><span id="filterOptionsStatus" role="status">กำลังโหลดตัวเลือก…</span><button id="retryOptions" type="button" class="btn-login" hidden>ลองโหลดตัวเลือกอีกครั้ง</button><button id="resetSearch" type="button" class="btn-login">ล้างเงื่อนไขทั้งหมด</button><button type="submit" class="btn-register">ใช้ตัวกรอง</button></div>
+        <p id="querySummary" class="public-query-summary"></p>
+      </form>
+      <section id="searchResults" class="public-search-results" aria-labelledby="resultsTitle" aria-busy="true">
+        <div class="public-results-heading"><h2 id="resultsTitle" tabindex="-1">ตำแหน่งสหกิจศึกษา</h2><p id="resultsCount" role="status" aria-live="polite">กำลังโหลดตำแหน่งงาน…</p></div>
+        <div id="searchSkeleton" class="public-job-grid public-skeleton" aria-hidden="true" hidden></div>
+        <div id="searchJobGrid" class="public-job-grid"></div>
+        <div id="searchFeedback" class="public-search-feedback" hidden><p id="searchMessage" role="status"></p><button id="retrySearch" type="button" class="btn-register" hidden>ลองโหลดอีกครั้ง</button></div>
+        <nav id="searchPagination" class="public-search-pagination" aria-label="หน้ารายการตำแหน่งงาน" hidden>
+          <button id="previousPage" type="button" class="btn-login">หน้าก่อน</button><div id="pageNumbers" class="public-page-numbers"></div><button id="nextPage" type="button" class="btn-login">หน้าถัดไป</button>
+          <p id="pageStatus" role="status"></p>
+        </nav>
+      </section>
+    </main>
+    <!-- Shared FITM Coop Assistant -->
+    <div data-coop-assistant-role="guest"></div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer-copyright">
+        <p>
+          © CWIE-IT CoopConnect — Co-operative Education Management System
+        </p>
+      </div>
+    </footer>
+
+    <script
+      type="module"
+      src="/src/pages/publicSearch.js"
+    ></script>
+  </body>
+</html>

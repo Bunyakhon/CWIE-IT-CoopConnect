@@ -1,0 +1,159 @@
+.student-placement-workspace { max-width:900px; width:100%; box-sizing:border-box; }
+.student-recommendation-workspace { max-width:none; margin-top:2rem; }
+.student-placement-group { min-width:0; }
+.student-placement-group [role=tabpanel][hidden] { display:none!important; }
+.student-placement-tabs { display:flex; flex-wrap:wrap; gap:.5rem; margin:0 0 1.4rem; padding:.4rem; width:fit-content; max-width:100%; border:1px solid var(--border,#dce4ed); border-radius:12px; background:var(--white,#fff); }
+.student-placement-tabs button { min-width:0; padding:.7rem 1rem; border:0; border-radius:8px; background:transparent; color:var(--primary,#123b70); font:inherit; font-weight:600; cursor:pointer; overflow-wrap:anywhere; }
+.student-placement-tabs button[aria-selected=true] { background:var(--primary,#123b70); color:var(--white,#fff); }
+.student-placement-tabs button:focus-visible,.student-placement-workspace :is(button,a,input,textarea):focus-visible { outline:3px solid #4a8ac9; outline-offset:3px; }
+
+/* S10/S11 retain their own forms and feedback inside one student workspace. */
+#panel-daily { min-width:0; }
+#panel-daily > .student-placement-tabs { width:100%; box-sizing:border-box; gap:8px; padding:0; border:0; border-radius:0; background:transparent; margin:0 0 16px; }
+#panel-daily > .student-placement-tabs button { display:inline-flex; align-items:center; justify-content:center; gap:8px; flex:1 1 180px; min-height:44px; min-width:0; padding:12px 16px; border:1px solid var(--border); border-radius:8px; color:var(--primary); background:var(--white); font:inherit; font-weight:600; }
+#panel-daily > .student-placement-tabs button > i { flex:0 0 18px; width:18px; font-size:18px; color:inherit; }
+#panel-daily > .student-placement-tabs button[aria-selected=true] { background:var(--primary); border-color:var(--primary); color:var(--white); }
+#panel-daily > .student-placement-tabs button:hover:not([aria-selected=true]) { background:var(--primary-soft); border-color:var(--primary); }
+#panel-daily > .student-placement-tabs button:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+#panel-daily > [role=tabpanel] { min-width:0; max-width:100%; outline-offset:3px; }
+#panel-daily > [role=tabpanel] > .section-card,
+#panel-daily #panel-work-location .section-card { padding:24px; margin:0 0 16px; border:1px solid var(--border); border-radius:12px; background:var(--white); }
+#panel-daily #panel-work-location { max-width:none; }
+#panel-daily .daily-summary-grid { gap:16px; margin:16px 0; }
+#panel-daily .daily-summary-card { padding:20px; border:1px solid var(--border); border-radius:12px; background:var(--white); }
+#panel-daily #panel-mentor > .panel-header { margin:0 0 16px; padding:0; border:0; background:none; box-shadow:none; }
+#panel-daily #panel-mentor > .panel-header h2 { font-size:1.125rem; }
+#panel-daily #panel-mentor > .panel-header::before { content:none; }
+#panel-daily .student-placement-actions:empty { display:none; }
+#panel-daily #panel-mentor .btn-mock-sm { min-height:44px; padding:10px 16px; border:1px solid var(--border); border-radius:8px; color:var(--primary); background:var(--white); font:inherit; }
+#panel-daily #panel-mentor .btn-mock-sm.solid { background:var(--primary); border-color:var(--primary); color:var(--white); }
+#panel-daily #panel-mentor .btn-mock-sm:hover:not(:disabled) { border-color:var(--primary); filter:brightness(.97); }
+#panel-daily :is(.btn-primary, .teacher-button--primary) { background:var(--primary); border-color:var(--primary); color:var(--white); }
+#panel-daily :is(.btn-primary, .teacher-button--primary):hover:not(:disabled) { background:var(--primary-dark); border-color:var(--primary-dark); }
+#panel-daily :is(.btn-secondary, .teacher-button:not(.teacher-button--primary)) { background:var(--white); border-color:var(--border); color:var(--primary); }
+#panel-daily :is(.btn-primary,.btn-secondary,.teacher-button) { min-height:44px; max-width:100%; padding:10px 16px; border-radius:8px; font:inherit; }
+#panel-daily button:disabled { color:var(--color-disabled); background:var(--color-disabled-surface); border-color:var(--border); cursor:not-allowed; }
+#panel-daily #panel-mentor .btn-mock-sm:disabled { color:var(--color-disabled); background:var(--color-disabled-surface); border-color:var(--border); }
+#panel-daily.student-placement-group :is(.btn-primary,.btn-secondary,.teacher-button):disabled:hover { color:var(--color-disabled); background:var(--color-disabled-surface); border-color:var(--border); }
+#panel-daily :is(button, input, textarea, a):focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+#mentorModal :is(.btn-primary,.btn-secondary) { min-height:44px; padding:10px 16px; border-radius:8px; font:inherit; }
+#mentorModal .btn-primary { color:var(--white); background:var(--primary); border-color:var(--primary); }
+#mentorModal .btn-secondary { color:var(--primary); background:var(--white); border:1px solid var(--border); }
+#mentorModal .btn-primary:hover:not(:disabled) { background:var(--primary-dark); border-color:var(--primary-dark); }
+#mentorModal :is(.btn-primary,.btn-secondary):disabled { color:var(--color-disabled); background:var(--color-disabled-surface); border-color:var(--border); }
+
+/* Work Information is one card; each nested section retains its existing form owner. */
+#panel-daily > .student-work-info-card { margin:0 0 16px; padding:24px; border:1px solid var(--border); border-radius:12px; background:var(--white); }
+#studentWorkInfoTab #panel-mentor > .panel-header { display:none; }
+#studentWorkInfoTab #panel-mentor > .section-card,
+#studentWorkInfoTab #panel-work-location .section-card { margin:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+#studentWorkInfoTab #panel-mentor .request-card-head { margin:0 0 16px; padding:0; border:0; }
+#studentWorkInfoTab #panel-mentor .request-card-head h4,
+#studentWorkInfoTab #panel-work-location > h3 { display:flex; align-items:center; gap:10px; margin:0 0 8px; font-size:var(--ui-text-card,1.125rem); color:var(--primary-dark); }
+#studentWorkInfoTab .student-work-section-icon { display:inline-flex; align-items:center; justify-content:center; flex:0 0 36px; width:36px; height:36px; border-radius:8px; color:var(--primary); background:var(--primary-soft); }
+#studentWorkInfoTab .student-work-section-icon :is(i,svg) { width:20px; height:20px; font-size:20px; color:inherit; }
+#studentWorkInfoTab #mentorDetails { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; }
+#studentWorkInfoTab #mentorDetails > .mentor-verification-status { grid-column:1 / -1; }
+#studentWorkInfoTab #mentorDetails .info-item { min-width:0; overflow-wrap:anywhere; }
+#studentWorkInfoTab #panel-work-location { margin-top:20px; padding-top:20px; border-top:1px solid var(--border); }
+#studentWorkInfoTab #panel-work-location > :is(.student-placement-context,.student-placement-form,.student-placement-saved,.student-placement-state) { margin-top:16px; }
+#studentWorkInfoTab .student-placement-form :is(input,textarea) { min-height:44px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font:inherit; }
+#mentorModal .mentor-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; }
+#mentorModal .mentor-form-grid > .mentor-form-full { grid-column:auto; }
+#mentorModal .mentor-form-grid > .form-group { min-width:0; }
+@media(max-width:600px) {
+  #panel-daily > .student-work-info-card { padding:20px; }
+  #studentWorkInfoTab #mentorDetails,
+  #mentorModal .mentor-form-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:600px) {
+  #panel-daily > [role=tabpanel] > .section-card { padding:20px; }
+  #panel-daily .daily-date-actions { flex-wrap:wrap; }
+}
+.student-placement-workspace h3 { margin:0 0 .5rem; }
+.student-placement-workspace h4 { margin:0 0 .8rem; color:var(--primary,#123b70); font-size:1rem; }
+.student-placement-workspace .section-card { margin:1rem 0; padding:1.3rem; border:1px solid var(--border,#dce4ed); border-radius:12px; background:var(--white,#fff); box-shadow:0 2px 8px #12385b08; }
+.student-placement-context .coop-workspace-grid { margin:0; }
+.student-placement-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; margin:.75rem 0; }
+.student-placement-actions--end { justify-content:flex-end; border-top:1px solid var(--border,#dce4ed); padding-top:1rem; margin-bottom:0; }
+.student-placement-notice { padding:1rem; border:1px solid var(--border,#dce4ed); border-radius:10px; background:var(--bg,#f4f6fa); }
+.student-placement-notice p,.student-placement-notice ol { margin:.5rem 0 0; }
+.student-placement-notice ol { padding-left:1.4rem; line-height:1.9; }
+.student-placement-workspace .student-placement-state { max-width:720px; padding:2rem; }
+.student-placement-state-icon { display:inline-flex; align-items:center; justify-content:center; width:52px; height:52px; margin-bottom:1rem; border-radius:12px; color:var(--primary,#123b70); background:var(--primary-soft,#e8eff9); }
+.student-placement-state-icon svg { width:28px; height:28px; }
+.student-placement-state p { color:var(--text-muted,#5b6e83); line-height:1.8; }
+.student-placement-state[data-state=loading] .student-placement-state-icon { animation:placement-loading 1.3s ease-in-out infinite; }
+.student-placement-saved:not(:empty) { padding:1rem 0; }
+@keyframes placement-loading { 50% { opacity:.35; } }
+@media(prefers-reduced-motion:reduce) { .student-placement-state[data-state=loading] .student-placement-state-icon { animation:none; } }
+.student-company-tabs button[aria-pressed=true] { background:var(--primary,#12385b); color:var(--white,#fff); }
+.student-placement-form { display:grid; gap:1rem; }
+.student-placement-form[hidden],#studentMatchingTab[hidden],#studentCompanyDirectoryTab[hidden],#studentJobBrowserTab[hidden] { display:none !important; }
+.student-placement-form label { display:grid; gap:.5rem; min-width:0; }
+.student-placement-form .student-publication-consent { display:flex;align-items:flex-start;gap:.6rem; }
+.student-publication-consent input { width:20px;min-width:20px;margin-top:.2rem; }
+.student-placement-form textarea { width:100%; min-height:130px; max-width:100%; box-sizing:border-box; border:1px solid var(--border,#cbd5e1); border-radius:8px; padding:.8rem; font:inherit; resize:vertical; }
+.student-placement-form input:disabled,.student-placement-form textarea:disabled { background:var(--bg,#f4f6fa); }
+.student-recommendation-choices { border:0; padding:0; margin:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; }
+.student-recommendation-choices legend { padding:0 0 .7rem; }
+.student-recommendation-card { position:relative; }
+.student-recommendation-card input:not(:disabled),.student-recommendation-card:has(input:not(:disabled))>span { cursor:pointer; }
+.student-recommendation-card input { position:absolute; width:18px; height:18px; top:10px; left:10px; margin:0; }
+.student-recommendation-card>span { display:grid; justify-items:center; gap:.5rem; border:2px solid var(--border,#cbd5e1); border-radius:10px; padding:1rem .5rem; background:#fff; min-height:135px; text-align:center; }
+.student-recommendation-card svg { width:30px; height:30px; }
+.student-recommendation-card>span { transition:border-color .15s,background-color .15s,box-shadow .15s; }
+.student-recommendation-card:has(input:not(:disabled)):hover>span { border-color:var(--primary,#123b70); background:var(--primary-soft,#e8eff9); }
+.student-recommendation-card input:checked+span { border-color:var(--primary,#123b70); box-shadow:0 0 0 2px var(--primary-soft,#e8eff9); }
+.student-recommendation-card[data-choice=recommended] svg { color:#187044; }
+.student-recommendation-card[data-choice=not_recommended] svg { color:#ac2929; }
+.student-recommendation-card[data-choice=unsure] svg { color:#c2410c; }
+.student-recommendation-card[data-choice=recommended] input:checked+span { border-color:#187044; background:#effaf3; }
+.student-recommendation-card[data-choice=not_recommended] input:checked+span { border-color:#ac2929; background:#fff3f3; }
+.student-recommendation-card[data-choice=unsure] input:checked+span { border-color:#c2410c; background:#fff7ed; }
+.student-recommendation-card:focus-within>span { outline:3px solid var(--primary,#123b70); outline-offset:3px; }
+.student-recommendation-workspace .student-recommendation-counter { margin:-.6rem 0 0; text-align:right; color:var(--text-muted,#64748b); font-size:.8125rem; }
+.student-recommendation-counter[data-invalid=true] { color:#b91c1c; }
+.student-recommendation-example { border-inline-start:4px solid var(--primary,#123b70); }
+.student-recommendation-example[data-choice=recommended] { border-inline-start-color:#187044; }
+.student-recommendation-example[data-choice=not_recommended] { border-inline-start-color:#ac2929; }
+.student-recommendation-example[data-choice=unsure] { border-inline-start-color:#c2410c; }
+.student-recommendation-save-hint { flex:1 1 240px; margin:0; font-size:.875rem; }
+.student-placement-workspace :is(p,a,dd) { overflow-wrap:anywhere; white-space:pre-wrap; }
+/* S20 reuses S02's combobox DOM without changing the accepted profile styles. */
+#panel-work-location .work-location-address-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; }
+#panel-work-location .work-location-address-grid > .form-group { min-width:0; margin:0; }
+#panel-work-location .work-location-address-grid label { margin:0 0 8px; font-weight:600; }
+#panel-work-location .student-placement-form :is(input:not([type=checkbox]),textarea) { width:100%; max-width:100%; box-sizing:border-box; min-height:48px; padding:12px 16px; border:1px solid var(--border); border-radius:8px; background:var(--white); color:var(--text); font:inherit; }
+#panel-work-location .student-placement-form :is(input:not([type=checkbox]),textarea):hover:not(:disabled) { border-color:var(--primary); }
+#panel-work-location .student-placement-form :is(input,textarea):disabled { color:var(--muted); background:var(--bg); cursor:not-allowed; }
+#panel-work-location [hidden],#panel-request .coop-request-retry[hidden] { display:none!important; }
+#panel-work-location > p[role]:empty,#panel-work-location .student-placement-form > p:empty { display:none; }
+#panel-work-location .teacher-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:12px 16px; border-radius:8px; }
+#panel-work-location .profile-address-search { position:relative; min-width:0; }
+#panel-work-location .profile-address-search > input { padding-right:48px; }
+#panel-work-location .profile-address-search > .profile-address-toggle { position:absolute; inset:4px 4px auto auto; display:inline-flex; align-items:center; justify-content:center; width:40px; min-height:40px; height:40px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--primary); cursor:pointer; }
+#panel-work-location .profile-address-toggle:hover:not(:disabled) { background:var(--primary-soft); }
+#panel-work-location .profile-address-popup { position:absolute; z-index:30; top:calc(100% + 4px); left:0; right:0; max-height:264px; overflow-y:auto; overscroll-behavior:contain; border:1px solid var(--border); border-radius:8px; background:var(--white); box-shadow:0 8px 24px #12385b1a; }
+#panel-work-location .profile-address-option { padding:12px 16px; cursor:pointer; overflow-wrap:anywhere; }
+#panel-work-location .profile-address-option:hover,#panel-work-location .profile-address-option[aria-selected=true] { color:var(--primary); background:var(--primary-soft); }
+#panel-work-location .profile-address-help { margin:6px 0 0; color:var(--muted); font-size:.8125rem; line-height:1.6; }
+#panel-work-location .profile-address-popup > [role=listbox] > p { padding:12px 16px; }
+#panel-work-location .work-location-preview { margin-top:16px; padding:16px; border:1px solid var(--border); border-radius:8px; background:var(--bg); }
+#panel-work-location .work-location-preview h4 { margin:0 0 8px; }
+#panel-work-location .work-location-preview p { margin:0; line-height:1.75; }
+#panel-work-location .work-location-legacy { display:grid; gap:12px; margin-top:16px; }
+#panel-work-location .work-location-legacy > label:first-child { display:flex; align-items:center; gap:8px; padding:12px; border:1px solid var(--border); border-radius:8px; cursor:pointer; }
+#panel-work-location .work-location-legacy > label:first-child:has(input:checked) { background:var(--primary-soft); border-color:var(--primary); }
+#panel-work-location .work-location-legacy input[type=checkbox] { width:18px; height:18px; min-height:18px; flex:0 0 18px; margin:0; padding:0; accent-color:var(--primary); }
+#panel-work-location .work-location-status { display:inline-flex; padding:6px 12px; border-radius:999px; background:var(--primary-soft); color:var(--primary); font-size:.875rem; font-weight:600; }
+#panel-work-location .student-placement-context .coop-workspace-grid { margin-top:16px; }
+#panel-work-location .student-placement-actions :is(button,a) { display:inline-flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; }
+#panel-work-location .student-placement-actions i { width:18px; font-size:18px; text-align:center; }
+#panel-work-location :is(button,a,input,textarea):focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+#panel-work-location .student-placement-actions a:hover { border-color:var(--primary); background:var(--primary-soft); }
+@media(max-width:600px) {
+  #panel-work-location .work-location-address-grid { grid-template-columns:minmax(0,1fr); }
+  #panel-work-location .student-placement-actions > :is(button,a) { flex:1 1 180px; }
+}
+@media(max-width:520px) { .student-recommendation-choices { grid-template-columns:1fr; } .student-recommendation-card>span { min-height:100px; } .student-placement-tabs { width:auto; } .student-placement-tabs button { flex:1 1 140px; } .student-placement-workspace .section-card { padding:1rem; } }

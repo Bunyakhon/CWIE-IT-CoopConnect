@@ -1,0 +1,33 @@
+const express = require('express');
+const { createCoopAdvisingService } = require('../services/coopAdvising.service');
+const { createCoopAdvisingController } = require('../controllers/coopAdvising.controller');
+function createCoopAdvisingRouter(m = require('../models'), options = {}) {
+  const router = express.Router(), c = createCoopAdvisingController(createCoopAdvisingService(m), options);
+  router.get('/options', c.options);
+  router.get('/summary', c.summary);
+  router.get('/teachers', c.teachers);
+  router.get('/students', c.students);
+  router.get('/students/:id', c.student);
+  router.get('/students/:id/history', c.history);
+  router.patch('/students/:id/class-advisor', c.classAdvisor);
+  router.delete('/students/:id/class-advisor', c.clearClassAdvisor);
+  router.post('/students/:id/assignments/:type/cancel', c.legacyAssignment('cancel'));
+  router.post('/students/:id/assignments/:type/reassign', c.legacyAssignment('reassign'));
+  router.get('/requests', c.requests);
+  router.post('/requests', c.create);
+  router.get('/requests/:id', c.request);
+  router.get('/requests/:id/history', c.requestHistory);
+  router.patch('/requests/:id', c.mutate('update'));
+  router.delete('/requests/:id', c.mutate('delete'));
+  for (const action of ['accept', 'reject', 'confirm', 'student-confirm', 'cancel', 'withdraw', 'reassign']) router.post(`/requests/:id/${action}`, c.mutate(action));
+  router.get('/chairmen', c.chairmen);
+  router.post('/chairmen', c.chairmanCreate);
+  router.get('/chairmen/:id', c.chairman);
+  router.get('/chairmen/:id/history', c.chairmanHistory);
+  router.patch('/chairmen/:id', c.chairmanMutate('reassign'));
+  router.delete('/chairmen/:id', c.chairmanMutate('delete'));
+  router.post('/chairmen/:id/cancel', c.chairmanMutate('cancel'));
+  router.post('/chairmen/:id/reassign', c.chairmanMutate('reassign'));
+  return router;
+}
+module.exports = { createCoopAdvisingRouter };

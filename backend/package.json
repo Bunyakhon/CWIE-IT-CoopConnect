@@ -1,0 +1,47 @@
+{
+  "name": "@cwie-it-coopconnect/backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon --legacy-watch src/app.js",
+    "admin:prepare": "node src/db/initialize.js init",
+    "admin:bootstrap": "node src/seeders/bootstrapSuperAdmin.js",
+    "admin:assign-teacher": "node src/seeders/assignTeacherAdmin.js",
+    "format": "prettier --write .",
+    "staff:create": "node src/seeders/createDepartmentStaff.js",
+    "staff:seed": "node src/seeders/createDepartmentStaff.js",
+    "catalog:seed": "node src/seeders/seedCoopCatalog.js",
+    "db:init": "node src/db/initialize.js init",
+    "db:reset": "node src/db/initialize.js reset",
+    "db:verify-empty": "node src/db/initialize.js verify-empty",
+    "db:verify": "node src/db/initialize.js verify",
+    "teacher:create": "node src/seeders/createTeacher.js",
+    "teacher:seed": "node src/seeders/seedTeachers.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.0.2",
+    "nodemailer": "^10.0.10",
+    "pdf-lib": "1.17.1",
+    "pdf-parse": "^2.4.5",
+    "pg": "^8.23.0",
+    "pg-hstore": "^2.3.4",
+    "sequelize": "^6.37.8"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14",
+    "prettier": "^3.9.6"
+  }
+}

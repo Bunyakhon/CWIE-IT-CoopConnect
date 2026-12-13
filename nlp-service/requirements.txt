@@ -1,0 +1,18 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pydantic==2.9.2
+pydantic-settings==2.5.2
+
+# classic NLP / ML (ไม่ใช้ LLM)
+scikit-learn==1.6.1
+pythainlp==5.0.4
+numpy==2.2.6
+
+# S04/S19: CPU local multilingual embeddings; runtime never downloads a model.
+sentence-transformers==3.4.1
+transformers==4.48.3
+
+PyMuPDF==1.24.14
+pytesseract==0.3.13
+Pillow==11.0.0
+python-multipart==0.0.20

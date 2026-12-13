@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ลงประกาศรับนักศึกษาสหกิจศึกษา | CWIE-IT CoopConnect</title>
+
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <link rel="stylesheet" href="/src/styles/recruit.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+  </head>
+
+  <body class="recruit-page recruit-public-page">
+    <header class="navbar">
+      <div class="nav-container">
+        <a href="/index.html" class="brand">
+          <img src="/images/logo_kiwi.png" alt="โลโก้ CWIE-IT CoopConnect" class="brand-logo" />
+          <div class="brand-text"><strong>CWIE-IT CoopConnect</strong><span>ระบบจัดการสหกิจศึกษา</span></div>
+        </a>
+
+        <ul class="nav-links">
+          <li><a href="/index.html">หน้าแรก</a></li>
+          <li><a href="/src/student_coop/student_coop.html#panel-job-matching">ค้นหาสถานประกอบการ</a></li>
+          <li class="active"><a href="/src/recruit_student/recruit_student.html" aria-current="page">ลงประกาศรับนักศึกษาสหกิจศึกษา</a></li>
+          <li>
+            <a href="https://sites.google.com/fitm.kmutnb.ac.th/it-coop" target="_blank" rel="noopener noreferrer">คู่มือ</a>
+          </li>
+        </ul>
+
+        <div class="auth-buttons">
+          <a href="/login.html" class="btn-login">เข้าสู่ระบบ</a>
+          <a href="/register.html" class="btn-register">สมัครสมาชิก</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="recruit-main">
+      <section class="recruit-hero" aria-labelledby="recruitTitle">
+        <div class="recruit-hero__content">
+          <p class="recruit-hero__eyebrow">CWIE-IT CoopConnect | FOR ORGANIZATIONS</p>
+          <h1 id="recruitTitle">ลงประกาศรับนักศึกษาสหกิจศึกษา</h1>
+          <p class="recruit-hero__description">เปิดโอกาสให้นักศึกษาได้เรียนรู้และพัฒนาทักษะจากประสบการณ์การทำงานจริงกับสถานประกอบการของคุณ</p>
+          <ul class="recruit-hero__features" aria-label="คุณสมบัติการลงประกาศ">
+            <li><i class="fa-solid fa-user-check" aria-hidden="true"></i><span>ไม่ต้องสมัครสมาชิก</span></li>
+            <li><i class="fa-solid fa-briefcase" aria-hidden="true"></i><span>รองรับหลายตำแหน่ง</span></li>
+            <li><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>ยืนยันความปลอดภัย</span></li>
+          </ul>
+          <p class="recruit-hero__note">กรอกข้อมูลสถานประกอบการและตำแหน่งงาน เพื่อยืนยันอีเมลและส่งให้เจ้าหน้าที่พิจารณา</p>
+        </div>
+        <svg class="recruit-hero__illustration" viewBox="0 0 240 210" fill="none" aria-hidden="true" focusable="false">
+          <circle cx="120" cy="105" r="94" fill="currentColor" opacity=".08" />
+          <g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="42" y="32" width="108" height="150" rx="10" fill="currentColor" fill-opacity=".08" />
+            <path d="M62 56h12m24 0h12m-48 24h12m24 0h12m-48 24h12m24 0h12m-48 24h12m24 0h12M82 182v-30h28v30M28 182h186" />
+            <rect x="126" y="116" width="88" height="66" rx="9" fill="var(--primary)" />
+            <path d="M154 116v-10a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v10m-60 24a110 110 0 0 0 88 0" />
+            <rect x="164" y="139" width="12" height="16" rx="3" fill="var(--primary)" />
+          </g>
+        </svg>
+      </section>
+
+      <section class="recruit-company-entry" aria-labelledby="existingCompanyTitle">
+        <div class="recruit-company-entry__info">
+          <span class="recruit-company-entry__icon" aria-hidden="true"><i class="fa-solid fa-building"></i></span>
+          <div class="recruit-company-entry__text">
+            <h2 id="existingCompanyTitle">เคยลงประกาศรับสมัครแล้ว?</h2>
+            <p>จัดการข้อมูลและเพิ่มตำแหน่งงานของบริษัทเดิม โดยไม่ต้องกรอกข้อมูลบริษัทใหม่</p>
+          </div>
+        </div>
+        <a class="recruit-company-entry__action" href="/src/company_management/company_management.html">
+          <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+          <span>ขอลิงก์จัดการทางอีเมล</span>
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
+      </section>
+
+      <form id="recruitForm" class="recruit-form recruit-layout" novalidate>
+        <div class="recruit-primary">
+        <section class="recruit-section" aria-labelledby="companySectionTitle">
+          <div class="recruit-section__heading">
+            <div>
+              <p class="recruit-section__eyebrow">COMPANY INFORMATION</p>
+              <h2 id="companySectionTitle">ข้อมูลสถานประกอบการ</h2>
+            </div>
+            <p><span aria-hidden="true">*</span> จำเป็นต้องกรอก</p>
+          </div>
+
+          <div class="recruit-fields recruit-fields--company">
+            <div class="recruit-field recruit-field--wide">
+              <label for="companyName">ชื่อสถานประกอบการ <span aria-hidden="true">*</span></label>
+              <input id="companyName" name="companyName" type="text" autocomplete="organization" required data-company-field />
+              <p class="recruit-field__error" aria-live="polite"></p>
+            </div>
+            <div class="recruit-field">
+              <label for="companyEmail">อีเมล <span aria-hidden="true">*</span></label>
+              <input id="companyEmail" name="companyEmail" type="email" autocomplete="email" placeholder="name@example.com" required data-company-field />
+              <p class="recruit-field__error" aria-live="polite"></p>
+            </div>
+            <div class="recruit-field">
+              <label for="companyPhone">เบอร์โทร <span aria-hidden="true">*</span></label>
+              <input id="companyPhone" name="companyPhone" type="tel" autocomplete="tel" placeholder="เช่น 02-123-4567" required data-company-field />
+              <p class="recruit-field__error" aria-live="polite"></p>
+            </div>
+            <fieldset class="recruit-address">
+              <legend>ที่อยู่สถานประกอบการ</legend>
+              <div class="recruit-fields recruit-fields--address">
+            <div class="recruit-field">
+              <label for="addressNo">บ้านเลขที่ <span aria-hidden="true">*</span></label>
+              <input id="addressNo" name="addressNo" type="text" autocomplete="address-line1" required data-company-field />
+              <p class="recruit-field__error" aria-live="polite"></p>
+            </div>
+            <div class="recruit-field">
+              <label for="companyMoo">หมู่</label>
+              <input id="companyMoo" name="companyMoo" type="text" inputmode="numeric" />
+              <p class="recruit-field__error" aria-live="polite"></p>
+            </div>
+            <div class="recruit-field recruit-field--locality">
+              <label for="companyProvince">จังหวัด <span aria-hidden="true">*</span></label>
+              <div class="recruit-province-combobox">
+                <input id="companyProvince" name="companyProvince" type="text" autocomplete="off" spellcheck="false" placeholder="เลือกหรือค้นหาจังหวัด" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="companyProvince-options" required data-company-field data-recruit-address />
+                <button type="button" tabindex="-1" aria-label="เปิดหรือปิดรายชื่อจังหวัด" aria-controls="companyProvince-options">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+              </div>
+              <p class="recruit-field__error" aria-live="polite"></p>
+            </div>
+            <div class="recruit-field recruit-field--locality">
+              <label for="companyDistrict">อำเภอ / เขต <span aria-hidden="true">*</span></label>
+              <div class="recruit-province-combobox">
+                <input id="companyDistrict" name="companyDistrict" type="text" autocomplete="off" spellcheck="false" placeholder="กรุณาเลือกจังหวัดก่อน" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="companyDistrict-options" required disabled data-company-field data-recruit-address />
+                <button type="button" tabindex="-1" aria-label="เปิดหรือปิดรายชื่ออำเภอ/เขต" aria-controls="companyDistrict-options" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+              </div>
+              <p class="recruit-field__error" aria-live="polite"></p>
+            </div>
+            <div class="recruit-field recruit-field--locality">
+              <label for="companySubdistrict">ตำบล / แขวง <span aria-hidden="true">*</span></label>
+              <div class="recruit-province-combobox">
+                <input id="companySubdistrict" name="companySubdistrict" type="text" autocomplete="off" spellcheck="false" placeholder="กรุณาเลือกอำเภอ/เขตก่อน" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="companySubdistrict-options" required disabled data-company-field data-recruit-address />
+                <button type="button" tabindex="-1" aria-label="เปิดหรือปิดรายชื่อตำบล/แขวง" aria-controls="companySubdistrict-options" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+              </div>
+              <p class="recruit-field__error" aria-live="polite"></p>
+            </div>
+              </div>
+            </fieldset>
+          </div>
+        </section>
+
+        <section class="recruit-section" aria-labelledby="jobSectionTitle">
+          <div class="recruit-section__heading recruit-section__heading--jobs">
+            <div>
+              <p class="recruit-section__eyebrow">JOB POSTINGS</p>
+              <h2 id="jobSectionTitle">ตำแหน่งงาน</h2>
+              <p class="recruit-section__description">เพิ่มตำแหน่งงานได้มากกว่าหนึ่งตำแหน่งภายใต้สถานประกอบการเดียวกัน</p>
+            </div>
+          </div>
+
+          <div id="jobCards" class="recruit-job-cards" aria-label="ตำแหน่งงานที่เปิดรับ"></div>
+          <div class="recruit-job-add-actions">
+            <button class="recruit-add-job" id="addJobButton" type="button" aria-describedby="jobLimitHelp">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i>
+              เพิ่มตำแหน่งงาน
+            </button>
+            <p id="jobLimitHelp">เพิ่มได้สูงสุด 10 ตำแหน่งต่อชุด</p>
+          </div>
+        </section>
+        </div>
+
+        <aside class="recruit-sidebar" aria-label="สรุปและส่งข้อมูลประกาศ">
+          <div class="recruit-sidebar-card">
+            <section class="recruit-summary" aria-labelledby="recruitSummaryTitle">
+              <h2 id="recruitSummaryTitle">สรุปประกาศ</h2>
+              <dl class="recruit-summary__metrics">
+                <div><dt>ตำแหน่งงาน</dt><dd><span id="recruitJobCount">—</span><span>ตำแหน่ง</span></dd></div>
+                <div><dt>จำนวนที่รับรวม</dt><dd><span id="recruitQuotaCount">—</span><span>คน</span></dd></div>
+              </dl>
+            </section>
+
+            <section class="recruit-completion" aria-labelledby="recruitCompletionTitle">
+              <div class="recruit-completion__heading">
+                <h3 id="recruitCompletionTitle">ความครบถ้วนของข้อมูล</h3>
+                <span id="recruitCompletionPercent" aria-hidden="true">0%</span>
+              </div>
+              <progress id="recruitCompletionProgress" max="100" value="0" aria-labelledby="recruitCompletionTitle" aria-describedby="recruitCompletionMessage"></progress>
+              <p id="recruitCompletionMessage">กรุณากรอกข้อมูลสถานประกอบการให้ครบถ้วน</p>
+              <p class="recruit-completion__hint">นับเฉพาะข้อมูลที่จำเป็นในแบบฟอร์ม ไม่รวมการยืนยันความปลอดภัย</p>
+            </section>
+
+        <section class="recruit-turnstile" aria-labelledby="turnstileTitle">
+          <div class="recruit-turnstile__heading">
+            <svg class="recruit-turnstile__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>
+            <div>
+              <h2 id="turnstileTitle">การยืนยันความปลอดภัย</h2>
+              <p>ยืนยันว่าคุณไม่ใช่โปรแกรมอัตโนมัติก่อนส่งข้อมูล</p>
+            </div>
+          </div>
+          <div id="turnstileContainer" class="recruit-turnstile__widget" aria-describedby="turnstileStatus"></div>
+          <p id="turnstileStatus" class="recruit-turnstile__status" role="status" aria-live="polite"></p>
+        </section>
+
+        <div class="recruit-form__actions">
+          <button id="recruitSubmitButton" class="recruit-submit" type="submit" disabled aria-disabled="true" aria-describedby="recruitCompletionMessage turnstileStatus">
+            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+            ส่งข้อมูลสำหรับยืนยันอีเมล
+          </button>
+          <p>ข้อมูลจะเข้าสู่ขั้นตอนยืนยันอีเมลก่อนส่งให้เจ้าหน้าที่ตรวจสอบ</p>
+        </div>
+        <p id="recruitSubmissionStatus" class="recruit-submission-status" role="status" aria-live="polite" hidden></p>
+          </div>
+
+          <section class="recruit-sidebar-card recruit-instructions" aria-labelledby="recruitInstructionsTitle">
+            <h2 id="recruitInstructionsTitle">ขั้นตอนการลงประกาศ</h2>
+            <ol>
+              <li>กรอกข้อมูลสถานประกอบการและตำแหน่งงาน</li>
+              <li>ยืนยันความปลอดภัย</li>
+              <li>ยืนยันอีเมลของสถานประกอบการ</li>
+              <li>เจ้าหน้าที่ตรวจสอบประกาศ</li>
+              <li>เผยแพร่ประกาศรับสมัคร</li>
+            </ol>
+          </section>
+        </aside>
+        <p id="recruitSummaryAnnouncement" class="recruit-sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+      </form>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-copyright"><p>© CWIE-IT CoopConnect — Co-operative Education Management System</p></div>
+    </footer>
+
+    <script type="module" src="/src/pages/recruitStudent.js"></script>
+  </body>
+</html>

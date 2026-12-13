@@ -1,0 +1,378 @@
+/* Canonical Teacher colors. Other role pages never load or match this scope. */
+body.teacher-page[data-workflow-role="teacher"] {
+  --teacher-primary: var(--color-primary);
+  --teacher-primary-hover: var(--color-primary-hover);
+  --teacher-primary-active: #1e3a8a;
+  --teacher-heading: #0f172a;
+  --teacher-background: #f8fafc;
+  --teacher-surface: #ffffff;
+  --teacher-muted: #475569;
+  --teacher-border: #cbd5e1;
+  --teacher-control-border: #64748b;
+  --teacher-success: var(--color-success);
+  --teacher-success-hover: #14532d;
+  --teacher-success-active: #052e16;
+  --teacher-success-bg: var(--color-success-soft);
+  --teacher-warning: var(--color-warning);
+  --teacher-warning-bg: var(--color-warning-soft);
+  --teacher-danger: var(--color-danger);
+  --teacher-danger-hover: var(--color-danger-hover);
+  --teacher-danger-active: #7f1d1d;
+  --teacher-danger-bg: var(--color-danger-soft);
+  --teacher-info: var(--teacher-primary-hover);
+  --teacher-info-bg: #dbeafe;
+  --teacher-neutral-bg: #f1f5f9;
+  --teacher-overlay: rgba(15, 23, 42, .58);
+  --teacher-dialog-shadow: 0 24px 64px rgba(15, 23, 42, .24);
+  /* Compatibility aliases for existing Teacher components, including portals. */
+  --primary: var(--teacher-primary);
+  --primary-dark: var(--teacher-primary-hover);
+  --primary-soft: var(--teacher-info-bg);
+  --text: var(--teacher-heading);
+  --muted: var(--teacher-muted);
+  --bg: var(--teacher-background);
+  --white: var(--teacher-surface);
+  --border: var(--teacher-border);
+  --border-color: var(--teacher-control-border);
+  --danger: var(--teacher-danger);
+  --danger-light: var(--teacher-danger-bg);
+  --teacher-navy: var(--teacher-heading);
+  --teacher-success-soft: var(--teacher-success-bg);
+  --teacher-warning-soft: var(--teacher-warning-bg);
+  color: var(--teacher-heading);
+  background: var(--teacher-background);
+}
+
+body.teacher-page[data-workflow-role="teacher"] :where(.teacher-button, .teacher-icon-button, .btn-logout, .app-confirm-modal__actions button, .app-toast__close) {
+  --teacher-btn-bg: var(--teacher-surface); --teacher-btn-fg: var(--teacher-heading); --teacher-btn-border: var(--teacher-control-border);
+  --teacher-btn-hover: var(--teacher-info-bg); --teacher-btn-hover-fg: var(--teacher-primary); --teacher-btn-hover-border: var(--teacher-primary);
+  --teacher-btn-active: var(--teacher-info-bg); --teacher-btn-active-fg: var(--teacher-info); --teacher-btn-active-border: var(--teacher-info);
+  min-height: 44px; min-width: 0; max-width: 100%; border: 1px solid var(--teacher-btn-border); border-radius: 8px;
+  color: var(--teacher-btn-fg); background: var(--teacher-btn-bg); opacity: 1; cursor: pointer;
+  text-decoration: none; overflow-wrap: anywhere; transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+body.teacher-page[data-workflow-role="teacher"] .teacher-button { padding: 10px 16px; gap: 8px; white-space: normal; }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-icon-button, .app-toast__close) { min-width: 44px; }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-button--primary, .app-confirm-modal__confirm) {
+  --teacher-btn-bg: var(--teacher-primary); --teacher-btn-fg: var(--teacher-surface); --teacher-btn-border: var(--teacher-primary);
+  --teacher-btn-hover: var(--teacher-primary-hover); --teacher-btn-hover-fg: var(--teacher-surface); --teacher-btn-hover-border: var(--teacher-primary-hover);
+  --teacher-btn-active: var(--teacher-primary-active); --teacher-btn-active-fg: var(--teacher-surface); --teacher-btn-active-border: var(--teacher-primary-active);
+}
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-button--success, .teacher-button--accept),
+body.teacher-page[data-workflow-role="teacher"] [data-intent="success"] .app-confirm-modal__confirm {
+  --teacher-btn-bg: var(--teacher-success); --teacher-btn-fg: var(--teacher-surface); --teacher-btn-border: var(--teacher-success);
+  --teacher-btn-hover: var(--teacher-success-hover); --teacher-btn-hover-fg: var(--teacher-surface); --teacher-btn-hover-border: var(--teacher-success-hover);
+  --teacher-btn-active: var(--teacher-success-active); --teacher-btn-active-fg: var(--teacher-surface); --teacher-btn-active-border: var(--teacher-success-active);
+}
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-button--danger, .teacher-button--reject),
+body.teacher-page[data-workflow-role="teacher"] [data-intent="danger"] .app-confirm-modal__confirm {
+  --teacher-btn-bg: var(--teacher-danger); --teacher-btn-fg: var(--teacher-surface); --teacher-btn-border: var(--teacher-danger);
+  --teacher-btn-hover: var(--teacher-danger-hover); --teacher-btn-hover-fg: var(--teacher-surface); --teacher-btn-hover-border: var(--teacher-danger-hover);
+  --teacher-btn-active: var(--teacher-danger-active); --teacher-btn-active-fg: var(--teacher-surface); --teacher-btn-active-border: var(--teacher-danger-active);
+}
+body.teacher-page[data-workflow-role="teacher"] .teacher-button--neutral { --teacher-btn-bg: var(--teacher-neutral-bg); --teacher-btn-fg: var(--teacher-muted); }
+body.teacher-page[data-workflow-role="teacher"] .btn-logout {
+  --teacher-btn-bg: var(--teacher-surface); --teacher-btn-fg: var(--teacher-danger); --teacher-btn-border: var(--teacher-danger);
+  --teacher-btn-hover: var(--teacher-danger-bg); --teacher-btn-hover-fg: var(--teacher-danger); --teacher-btn-hover-border: var(--teacher-danger);
+  --teacher-btn-active: var(--teacher-danger-bg); --teacher-btn-active-fg: var(--teacher-danger-hover); --teacher-btn-active-border: var(--teacher-danger-hover);
+}
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-button, .teacher-icon-button, .btn-logout, .app-confirm-modal__actions button, .app-toast__close):not(:disabled):hover {
+  background: var(--teacher-btn-hover); color: var(--teacher-btn-hover-fg); border-color: var(--teacher-btn-hover-border);
+}
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-button, .teacher-icon-button, .btn-logout, .app-confirm-modal__actions button, .app-toast__close):not(:disabled):active {
+  background: var(--teacher-btn-active); color: var(--teacher-btn-active-fg); border-color: var(--teacher-btn-active-border);
+}
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-button, .teacher-icon-button, .btn-logout, .app-confirm-modal__actions button, .app-toast__close):disabled:not(.is-loading) {
+  background: var(--teacher-neutral-bg); color: var(--teacher-muted); border-color: var(--teacher-border); opacity: 1; cursor: not-allowed;
+}
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-button, .app-confirm-modal__actions button).is-loading {
+  background: var(--teacher-btn-bg); color: var(--teacher-btn-fg); border-color: var(--teacher-btn-border); cursor: progress;
+}
+body.teacher-page[data-workflow-role="teacher"] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--teacher-primary); outline-offset: 3px;
+}
+
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-search-field input, .teacher-search-field select, .teacher-sort-control select, .teacher-toolbar select, .teacher-student-picker select, .supervision-form input, .supervision-form select, .supervision-form textarea, .supervision-result input, .supervision-result textarea, .app-confirm-modal__reason textarea) {
+  border-color: var(--teacher-control-border); background: var(--teacher-surface); color: var(--teacher-heading); accent-color: var(--teacher-primary);
+}
+body.teacher-page[data-workflow-role="teacher"] :is(input, textarea)::placeholder { color: var(--teacher-muted); opacity: 1; }
+body.teacher-page[data-workflow-role="teacher"] :is(input, select, textarea):disabled { background: var(--teacher-neutral-bg); color: var(--teacher-muted); border-color: var(--teacher-border); opacity: 1; cursor: not-allowed; }
+body.teacher-page[data-workflow-role="teacher"] :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--teacher-danger); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-sort-control select:hover:not(:disabled) { border-color: var(--teacher-primary); background: var(--teacher-info-bg); color: var(--teacher-info); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-view-toggle { background: var(--teacher-neutral-bg); border-color: var(--teacher-control-border); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-view-toggle button { background: var(--teacher-surface); color: var(--teacher-muted); min-height: 44px; opacity: 1; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-view-toggle button:hover:not(:disabled) { background: var(--teacher-info-bg); color: var(--teacher-primary); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-view-toggle button[aria-pressed="true"] { background: var(--teacher-primary); border-color: var(--teacher-primary); color: var(--teacher-surface); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-view-toggle button:not(:disabled):active { background: var(--teacher-primary-active); color: var(--teacher-surface); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-view-toggle button:disabled { background: var(--teacher-neutral-bg); color: var(--teacher-muted); opacity: 1; cursor: not-allowed; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-view-toggle button[aria-pressed="true"]:disabled { background: var(--teacher-info-bg); border-color: var(--teacher-primary); color: var(--teacher-primary); }
+
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-status, .teacher-neutral-badge, .teacher-task-status, .teacher-result-status, .teacher-semantic-badge) {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 10px; border: 1px solid currentColor; border-radius: 999px;
+  background: var(--teacher-neutral-bg); color: var(--teacher-muted); font-size: var(--teacher-helper); font-weight: 600; line-height: 1.6; white-space: normal; overflow-wrap: anywhere;
+}
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-status, .teacher-neutral-badge, .teacher-task-status, .teacher-result-status, .teacher-semantic-badge)[data-tone="success"],
+body.teacher-page[data-workflow-role="teacher"] .teacher-result-status[data-status="completed"] { background: var(--teacher-success-bg); color: var(--teacher-success); }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-status, .teacher-neutral-badge, .teacher-task-status, .teacher-result-status, .teacher-semantic-badge)[data-tone="warning"],
+body.teacher-page[data-workflow-role="teacher"] .teacher-task-status { background: var(--teacher-warning-bg); color: var(--teacher-warning); }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-status, .teacher-neutral-badge, .teacher-task-status, .teacher-result-status, .teacher-semantic-badge)[data-tone="danger"] { background: var(--teacher-danger-bg); color: var(--teacher-danger); }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-status, .teacher-neutral-badge, .teacher-task-status, .teacher-result-status, .teacher-semantic-badge)[data-tone="info"] { background: var(--teacher-info-bg); color: var(--teacher-info); }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-status, .teacher-neutral-badge, .teacher-task-status, .teacher-result-status, .teacher-semantic-badge)[data-tone="neutral"],
+body.teacher-page[data-workflow-role="teacher"] .teacher-result-status[data-status="draft"] { background: var(--teacher-neutral-bg); color: var(--teacher-muted); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-data-table { background: var(--teacher-surface); color: var(--teacher-heading); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-data-table thead th { background: var(--teacher-neutral-bg); color: var(--teacher-heading); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-data-table tbody tr.is-selected > * { background: var(--teacher-info-bg); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-data-table .teacher-request-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-request-actions .teacher-button { min-width: 0; }
+body.teacher-page[data-workflow-role="teacher"] :is(.supervision-card, .supervision-history, .supervision-result-history details) { background: var(--teacher-surface); border-color: var(--teacher-border); }
+body.teacher-page[data-workflow-role="teacher"] .sidebar-item.active { background: var(--teacher-info-bg); color: var(--teacher-primary); border-color: var(--teacher-primary); box-shadow: inset 3px 0 var(--teacher-primary); }
+body.teacher-page[data-workflow-role="teacher"] .sidebar-item:hover { background: var(--teacher-info-bg); color: var(--teacher-primary); }
+body.teacher-page[data-workflow-role="teacher"] #teacherHeadWorkspaceMenu { border-top: 1px solid var(--teacher-border); padding-top: 16px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-head-workspace-link { color: var(--teacher-primary); }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-welcome, .teacher-summary-card) { border-color: var(--teacher-border); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-summary-card:hover { border-color: var(--teacher-primary); transform: none; }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-message, .supervision-message)[data-type="success"] { color: var(--teacher-success); border-color: currentColor; background: var(--teacher-success-bg); }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-message, .supervision-message)[data-type="error"],
+body.teacher-page[data-workflow-role="teacher"] :is(.app-confirm-modal__error, .supervision-result-message)[role="alert"] { color: var(--teacher-danger); }
+
+body.teacher-page[data-workflow-role="teacher"] :is(.app-confirm-overlay, .teacher-document-preview-overlay, .teacher-drawer-overlay) { background: var(--teacher-overlay); }
+body.teacher-page[data-workflow-role="teacher"] :is(.app-confirm-modal, .teacher-document-preview) { background: var(--teacher-surface); color: var(--teacher-heading); border-color: var(--teacher-border); box-shadow: var(--teacher-dialog-shadow); }
+body.teacher-page[data-workflow-role="teacher"] .app-confirm-modal__icon { color: var(--teacher-info); background: var(--teacher-info-bg); border-color: currentColor; }
+body.teacher-page[data-workflow-role="teacher"] [data-intent="success"] .app-confirm-modal__icon { color: var(--teacher-success); background: var(--teacher-success-bg); }
+body.teacher-page[data-workflow-role="teacher"] [data-intent="danger"] .app-confirm-modal__icon { color: var(--teacher-danger); background: var(--teacher-danger-bg); }
+body.teacher-page[data-workflow-role="teacher"] .app-toast { --teacher-notice-fg: var(--teacher-info); --teacher-notice-bg: var(--teacher-info-bg); min-height: 60px; padding-right: 64px; background: var(--teacher-surface); color: var(--teacher-notice-fg); border-color: currentColor; }
+body.teacher-page[data-workflow-role="teacher"] .app-toast--success { --teacher-notice-fg: var(--teacher-success); --teacher-notice-bg: var(--teacher-success-bg); }
+body.teacher-page[data-workflow-role="teacher"] .app-toast--error { --teacher-notice-fg: var(--teacher-danger); --teacher-notice-bg: var(--teacher-danger-bg); }
+body.teacher-page[data-workflow-role="teacher"] .app-toast--warning { --teacher-notice-fg: var(--teacher-warning); --teacher-notice-bg: var(--teacher-warning-bg); }
+body.teacher-page[data-workflow-role="teacher"] .app-toast__icon { color: var(--teacher-notice-fg); background: var(--teacher-notice-bg); }
+@media (prefers-reduced-motion: reduce) {
+  body.teacher-page[data-workflow-role="teacher"] *, body.teacher-page[data-workflow-role="teacher"] *::before, body.teacher-page[data-workflow-role="teacher"] *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* Teacher UX modernization: keep every selector isolated from other role templates. */
+body.teacher-page[data-workflow-role="teacher"] {
+  --teacher-status-warning: #B45309; --teacher-status-warning-bg: #FFFBEB;
+  --teacher-status-success: #15803D; --teacher-status-success-bg: #F0FDF4;
+  --teacher-status-danger: #DC2626; --teacher-status-danger-bg: #FEF2F2;
+}
+body.teacher-page[data-workflow-role="teacher"] .teacher-sidebar-toggle { flex:0 0 38px; width:38px; min-width:38px; height:38px; min-height:38px; padding:8px; border-radius:8px; color:var(--primary); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-sidebar-toggle svg { width:20px; height:20px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-sidebar-tooltip { position:fixed; z-index:1300; max-width:min(280px,calc(100vw - 16px)); padding:8px 12px; border:1px solid var(--border); border-radius:8px; background:var(--teacher-navy); color:var(--white); font-size:var(--teacher-helper); line-height:1.6; overflow-wrap:anywhere; pointer-events:none; box-shadow:var(--shadow-sm); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-sidebar-tooltip[hidden] { display:none; }
+@media (min-width:768px) {
+  body.teacher-page[data-workflow-role="teacher"] .dashboard-layout { --teacher-sidebar-expanded-width:256px; --teacher-sidebar-width:var(--teacher-sidebar-expanded-width); display:grid; grid-template-columns:var(--teacher-sidebar-width) minmax(0,1fr); transition:grid-template-columns 200ms ease; }
+  body.teacher-page[data-workflow-role="teacher"] .dashboard-sidebar { position:sticky; inset:auto; top:0; width:auto; z-index:auto; visibility:visible; transform:none; padding:24px 14px; }
+  body.teacher-page[data-workflow-role="teacher"] :is(.teacher-menu-toggle,.teacher-menu-close) { display:none; }
+  body.teacher-page[data-workflow-role="teacher"] .dashboard-layout.teacher-sidebar-collapsed { --teacher-sidebar-width:72px; }
+  body.teacher-page[data-workflow-role="teacher"] .sidebar-header { align-items:center; padding-inline:0; }
+  body.teacher-page[data-workflow-role="teacher"] .sidebar-header > div { min-width:0; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-sidebar-collapsed .dashboard-sidebar { padding-inline:8px; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-sidebar-collapsed :is(.sidebar-header > div,.sidebar-item > span) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-sidebar-collapsed .teacher-menu-label { display:none; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-sidebar-collapsed .sidebar-header { justify-content:center; padding-bottom:12px; margin-bottom:12px; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-sidebar-collapsed .teacher-sidebar-toggle svg { transform:rotate(180deg); }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-sidebar-collapsed .sidebar-menu { gap:10px; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-sidebar-collapsed .teacher-menu-group + .teacher-menu-group { padding-top:10px; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-sidebar-collapsed .sidebar-item { justify-content:center; padding:10px; gap:0; }
+}
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-heading { align-items:center; gap:16px; padding:20px 24px; border:1px solid var(--border); border-radius:12px; background:var(--white); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-workspace-symbol { display:grid; place-items:center; flex:0 0 48px; width:48px; height:48px; border-radius:12px; background:var(--primary-soft); color:var(--primary); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-workspace-symbol svg { width:26px; height:26px; }
+body.teacher-page[data-workflow-role="teacher"] #advisorRequests .teacher-workspace-card { border-radius:12px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin:0 0 24px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-summary-card { display:grid; grid-template-columns:40px minmax(0,1fr); align-items:center; gap:8px 12px; min-width:0; padding:20px; border:1px solid var(--border); border-radius:12px; background:var(--white); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-summary-card > span:not(.teacher-summary-symbol) { font-size:var(--teacher-helper); color:var(--muted); overflow-wrap:anywhere; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-summary-card strong { grid-column:2; color:var(--teacher-navy); font-size:1.75rem; line-height:1.3; overflow-wrap:anywhere; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-summary-symbol { display:grid; place-items:center; width:40px; height:40px; grid-row:span 2; border-radius:10px; background:var(--primary-soft); color:var(--primary); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-summary-symbol svg { width:22px; height:22px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-summary-card[data-status="pending"] .teacher-summary-symbol { color:var(--teacher-status-warning); background:var(--teacher-status-warning-bg); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-summary-card[data-status="confirmed"] .teacher-summary-symbol { color:var(--teacher-status-success); background:var(--teacher-status-success-bg); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-summary-card[data-status="rejected"] .teacher-summary-symbol { color:var(--teacher-status-danger); background:var(--teacher-status-danger-bg); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-search-toolbar { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; padding:16px; border:1px solid var(--border); border-radius:12px; background:var(--bg); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-search-field--search { grid-column:span 2; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-search-field label { font-size:var(--teacher-control); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-search-field :is(input,select) { min-height:44px; border-radius:8px; font-size:var(--teacher-body); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-search-actions { grid-column:1 / -1; justify-content:flex-end; align-items:center; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-search-count { font-size:var(--teacher-helper); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-results-bar { padding-block:8px; gap:16px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-table-scroll { border:1px solid var(--border); border-radius:12px; background:var(--white); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-data-table { font-size:var(--teacher-control); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-data-table :is(th,td) { padding:14px 16px; border-color:var(--border); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-data-table thead th { color:var(--teacher-navy); background:var(--primary-soft); vertical-align:middle; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-data-table tbody tr:hover > :not(.teacher-table-state) { background:var(--primary-soft); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-table { min-width:1000px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-table thead th:nth-child(1) { width:21%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-table thead th:nth-child(2) { width:6%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-table thead th:nth-child(3) { width:13%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-table thead th:nth-child(4) { width:25%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-table thead th:nth-child(5) { width:13%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-table thead th:nth-child(6) { width:16%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-table thead th:nth-child(7) { width:6%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-table-student { flex-direction:row; align-items:flex-start; gap:10px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-table-avatar { display:grid; place-items:center; flex:0 0 36px; width:36px; height:36px; border-radius:50%; background:var(--primary-soft); color:var(--primary); font-weight:700; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-table-identity { display:grid; gap:4px; min-width:0; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-table-identity strong { color:var(--text); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-table-identity > span { font-size:var(--teacher-helper); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-data-table .teacher-row-more { display:inline-flex; justify-content:center; width:38px; height:38px; min-height:38px; padding:8px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-table-state .teacher-list-state { border:0; background:var(--white); min-height:220px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-table-state .teacher-list-state :is(h3,p) { white-space:normal; }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-status,.teacher-neutral-badge,.teacher-semantic-badge)[data-tone="warning"] { color:var(--teacher-status-warning); background:var(--teacher-status-warning-bg); border-color:transparent; }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-status,.teacher-neutral-badge,.teacher-semantic-badge)[data-tone="success"] { color:var(--teacher-status-success); background:var(--teacher-status-success-bg); border-color:transparent; }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-status,.teacher-neutral-badge,.teacher-semantic-badge)[data-tone="danger"] { color:var(--teacher-status-danger); background:var(--teacher-status-danger-bg); border-color:transparent; }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-status,.teacher-neutral-badge,.teacher-semantic-badge) > svg { flex:0 0 16px; width:16px; height:16px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-button > svg { flex:0 0 18px; width:18px; height:18px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-button--detail { --teacher-btn-bg:var(--primary-soft); --teacher-btn-fg:var(--primary); background:var(--teacher-btn-bg); color:var(--teacher-btn-fg); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-button--accept { --teacher-btn-bg:var(--teacher-status-success); --teacher-btn-border:var(--teacher-status-success); background:var(--teacher-btn-bg); color:var(--white); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-button--reject { --teacher-btn-bg:var(--teacher-status-danger-bg); --teacher-btn-fg:var(--teacher-status-danger); --teacher-btn-border:transparent; --teacher-btn-hover:var(--danger-light); --teacher-btn-hover-fg:var(--teacher-status-danger); background:var(--teacher-btn-bg); color:var(--teacher-btn-fg); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-row-menu { position:fixed; z-index:1250; width:min(260px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); overflow:auto; padding:6px; border:1px solid var(--border); border-radius:12px; background:var(--white); box-shadow:var(--teacher-dialog-shadow); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-row-menu button { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:10px 12px; border:1px solid transparent; border-radius:8px; background:var(--white); color:var(--primary); font:inherit; text-align:left; cursor:pointer; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-row-menu button[data-tone="default"] { color:var(--primary); background:var(--primary-soft); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-row-menu button[data-tone="success"] { color:var(--white); background:var(--teacher-status-success); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-row-menu button[data-tone="danger"] { color:var(--teacher-status-danger); background:var(--teacher-status-danger-bg); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-row-menu button:hover:not(:disabled) { background:var(--primary-soft); border-color:var(--border); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-row-menu button[data-tone="success"]:hover:not(:disabled) { color:var(--white); background:var(--teacher-success-hover); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-row-menu button:disabled { color:var(--muted); background:var(--teacher-neutral-bg); cursor:not-allowed; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-row-menu svg { flex:0 0 18px; width:18px; height:18px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-page-numbers { display:flex; flex-wrap:wrap; gap:6px; }
+body.teacher-page[data-workflow-role="teacher"] #teacherPageNumber { margin-right:auto; color:var(--muted); font-size:var(--teacher-helper); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-page-numbers .teacher-button { min-width:40px; padding:8px 10px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-page-numbers .teacher-button[aria-current="page"]:disabled { background:var(--primary); color:var(--white); border-color:var(--primary); }
+@media (max-width:1100px) {
+  body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:700px) {
+  body.teacher-page[data-workflow-role="teacher"] .coop-workspace .teacher-data-table { display:table; width:100%; }
+  body.teacher-page[data-workflow-role="teacher"] .coop-workspace .teacher-data-table thead { display:table-header-group; }
+  body.teacher-page[data-workflow-role="teacher"] .coop-workspace .teacher-data-table tbody { display:table-row-group; }
+  body.teacher-page[data-workflow-role="teacher"] .coop-workspace .teacher-data-table tr { display:table-row; border-bottom:0; }
+  body.teacher-page[data-workflow-role="teacher"] .coop-workspace .teacher-data-table :is(th,td) { display:table-cell; }
+  body.teacher-page[data-workflow-role="teacher"] .coop-workspace .teacher-data-table tbody :is(th,td)::before { content:none; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-search-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-heading { padding:20px; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-workspace-symbol { flex-basis:40px; width:40px; height:40px; }
+}
+@media (max-width:480px) {
+  body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-summary { gap:12px; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-summary-card { padding:16px 12px; grid-template-columns:minmax(0,1fr); }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-advisor-summary-card strong { grid-column:1; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-summary-symbol { grid-row:auto; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-search-toolbar { grid-template-columns:minmax(0,1fr); padding:12px; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-search-field--search { grid-column:auto; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-search-actions .teacher-button { flex:1 1 100px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  body.teacher-page[data-workflow-role="teacher"] .dashboard-layout { transition:none; }
+}
+
+/* T03 presentation only. Advisor requests and other role searches keep their styles. */
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 { min-width:0; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-heading { align-items:center; gap:16px; padding:20px 24px; border:1px solid var(--border); border-radius:12px; background:var(--primary-soft); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-heading .teacher-workspace-symbol { background:var(--white); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 > .coop-workspace-summary { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin:0 0 12px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-summary-card { display:grid; grid-template-columns:40px minmax(0,1fr); align-items:center; gap:8px 12px; min-width:0; padding:20px; border-color:var(--border); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-summary-card > span:not(.teacher-summary-symbol) { color:var(--muted); font-size:var(--teacher-control); overflow-wrap:anywhere; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-summary-card strong { grid-column:2; color:var(--teacher-navy); font-size:1.75rem; line-height:1.3; overflow-wrap:anywhere; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-summary-card[data-kind="companies"] .teacher-summary-symbol { color:var(--color-purple,#7c3aed); background:var(--color-purple-soft,#f5f3ff); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-summary-card[data-kind="in_progress"] .teacher-summary-symbol { color:var(--teacher-status-success); background:var(--teacher-status-success-bg); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-t03-scope { margin:0 0 20px; color:var(--muted); font-size:var(--teacher-helper); line-height:1.65; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-sort-note { margin:0 0 12px; color:var(--muted); font-size:var(--teacher-helper); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-message { margin:0 0 12px; color:var(--muted); font-size:var(--teacher-helper); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-message[role="alert"] { color:var(--teacher-status-danger); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 > .coop-workspace-tabs { align-items:stretch; gap:8px; margin:0 0 20px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 > .coop-workspace-tabs button { display:inline-flex; align-items:center; justify-content:center; flex:1 1 220px; gap:8px; min-height:44px; padding:12px 16px; border:1px solid var(--border); border-radius:8px; background:var(--white); color:var(--primary); font:inherit; font-weight:600; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 > .coop-workspace-tabs button[aria-selected="true"] { color:var(--white); background:var(--primary); border-color:var(--primary); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 > .coop-workspace-tabs button:hover:not(:disabled):not([aria-selected="true"]) { color:var(--primary); background:var(--primary-soft); border-color:var(--primary); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 > .coop-workspace-tabs button[aria-selected="true"]:hover:not(:disabled) { color:var(--white); background:var(--primary-dark); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 > .coop-workspace-tabs button svg { width:18px; height:18px; flex:0 0 18px; color:inherit; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 :is(.teacher-t03-filter,.teacher-t03-results) { padding:20px 24px; border-radius:12px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-filter { margin-bottom:20px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-filter-heading { display:flex; align-items:center; gap:8px; margin:0 0 16px; color:var(--teacher-navy); font-size:var(--teacher-card); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-filter-heading svg { width:20px; height:20px; flex:0 0 20px; color:var(--primary); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-search-toolbar { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; padding:0; margin:0; border:0; border-radius:0; background:transparent; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-search-field { font-size:var(--teacher-control); font-weight:600; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-search-field :is(input,select) { font-weight:400; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-search-actions { grid-column:auto; flex-wrap:nowrap; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-search-actions .teacher-button { flex:1 1 auto; padding:10px 12px; font-size:var(--teacher-helper); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-results-heading { display:flex; align-items:center; gap:8px; margin:0; color:var(--teacher-navy); font-size:var(--teacher-card); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-results-heading svg { width:20px; height:20px; flex:0 0 20px; color:var(--primary); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-results-bar { display:flex; align-items:center; flex-wrap:nowrap; gap:12px; margin:0 0 12px; padding:0 0 12px; border-bottom:1px solid var(--border); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-result-title { display:grid; gap:4px; flex:1 1 auto; min-width:0; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-result-title .teacher-search-count { flex:none; margin:0; font-size:var(--teacher-helper); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-result-controls { flex:0 0 auto; flex-wrap:nowrap; gap:10px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-sort-control { flex-wrap:nowrap; gap:6px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-sort-control label { font-size:var(--teacher-helper); white-space:nowrap; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-sort-control select { min-height:40px; padding:6px 10px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-view-toggle button { min-height:36px; padding:6px 10px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-rows { min-width:0; max-width:100%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="students"] { min-width:950px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="students"] th:nth-child(1) { width:5%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="students"] th:nth-child(2) { width:24%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="students"] th:nth-child(3) { width:7%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="students"] th:nth-child(4) { width:10%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="students"] th:nth-child(5) { width:27%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="students"] th:nth-child(6) { width:16%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="students"] th:nth-child(7) { width:11%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="companies"] { min-width:1000px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="companies"] th:nth-child(1) { width:5%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="companies"] th:nth-child(2) { width:30%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="companies"] th:nth-child(3) { width:11%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="companies"] th:nth-child(4) { width:10%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="companies"] th:nth-child(5) { width:21%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="companies"] th:nth-child(6) { width:12%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 [data-t03-kind="companies"] th:nth-child(7) { width:11%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-data-table :is(th,td),
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 :is(.teacher-table-identity strong,.teacher-t03-company strong,.teacher-t03-placement,.teacher-table-note) { word-break:normal; overflow-wrap:normal; white-space:normal; hyphens:none; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-data-table thead th { padding:9px 12px; line-height:1.5; white-space:nowrap; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-data-table { table-layout:auto; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-data-table td { padding:12px; vertical-align:middle; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-status { white-space:nowrap; overflow-wrap:normal; flex-wrap:nowrap; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-t03-placement { display:grid; gap:4px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-data-table .teacher-t03-detail-icon { width:36px; min-height:36px; padding:8px; white-space:nowrap; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-data-table .teacher-t03-detail-icon svg { width:18px; height:18px; flex:0 0 18px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-data-table .teacher-table-state { padding:0; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-company { display:flex; align-items:flex-start; gap:10px; min-width:0; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-company strong { min-width:0; overflow-wrap:anywhere; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-company-icon { display:grid; place-items:center; flex:0 0 36px; width:36px; height:36px; border-radius:10px; color:var(--primary); background:var(--primary-soft); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-company-icon svg { width:20px; height:20px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-source { color:var(--muted); font-size:var(--teacher-helper); }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-t03,.teacher-t03-dialog) .teacher-button--detail { --teacher-btn-bg:#EFF6FF; --teacher-btn-fg:var(--primary); --teacher-btn-border:transparent; background:var(--teacher-btn-bg); color:var(--teacher-btn-fg); }
+body.teacher-page[data-workflow-role="teacher"] :is(.teacher-t03,.teacher-t03-dialog) .teacher-data-table .teacher-button--detail { display:inline-flex; justify-content:center; width:auto; min-width:0; max-width:100%; padding:8px 10px; font-size:var(--teacher-helper); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-cards article { display:flex; flex-direction:column; align-items:flex-start; gap:16px; min-width:0; padding:20px; border:1px solid var(--border); border-radius:12px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-cards h3 { font-size:var(--teacher-card); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-cards .coop-workspace-grid { width:100%; margin:0; font-size:var(--teacher-control); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-cards .teacher-button--detail { margin-top:auto; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-list-state { box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:160px; padding:16px; border:0; background:var(--white); text-align:center; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-list-state[hidden] { display:none; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-list-state > svg { width:32px; height:32px; margin:0; padding:0; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-list-state :is(h3,p) { margin:0; line-height:1.5; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .coop-workspace-pager { align-items:center; justify-content:space-between; gap:12px; padding-top:16px; margin:16px 0 0; border-top:1px solid var(--border); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .coop-workspace-pager > span { color:var(--muted); font-size:var(--teacher-helper); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .coop-workspace-pager nav { align-items:center; gap:6px; margin:0; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .coop-workspace-pager .teacher-button { min-width:40px; padding:8px 12px; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .coop-workspace-pager .teacher-button[aria-current="page"]:disabled { background:var(--primary); color:var(--white); border-color:var(--primary); }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-dialog { min-width:0; max-width:100%; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-dialog :is(header,.coop-workspace-modal-body) { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+body.teacher-page[data-workflow-role="teacher"] .teacher-t03-dialog .teacher-table-scroll { min-width:0; max-width:100%; }
+@media (max-width:1200px) {
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-results-bar { flex-wrap:wrap; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-result-controls { flex:1 1 auto; flex-wrap:wrap; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-search-toolbar { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-search-actions { grid-column:span 2; }
+}
+@media (max-width:700px) {
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03-heading { padding:20px; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03 > .coop-workspace-summary { grid-template-columns:minmax(0,1fr); gap:12px; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03-summary-card { grid-template-columns:40px minmax(0,1fr) auto; padding:16px; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03-summary-card .teacher-summary-symbol { grid-row:auto; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03-summary-card strong { grid-column:3; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-search-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-search-actions { grid-column:1 / -1; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03 :is(.teacher-t03-filter,.teacher-t03-results) { padding:20px 16px; }
+}
+@media (max-width:480px) {
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-search-toolbar { grid-template-columns:minmax(0,1fr); }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03 .teacher-search-field--search { grid-column:auto; }
+  body.teacher-page[data-workflow-role="teacher"] .teacher-t03 > .coop-workspace-tabs button { flex-basis:100%; }
+}

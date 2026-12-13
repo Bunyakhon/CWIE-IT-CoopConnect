@@ -1,0 +1,128 @@
+# ===== Environment variables =====
+.env
+.env.local
+.env.*
+backend/.env
+frontend/.env
+nlp-service/.env
+
+# ===== Node.js (backend / frontend) =====
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+# Backend security updates require a reviewable, reproducible dependency lock.
+!/backend/package-lock.json
+!/frontend/package-lock.json
+# Selective reset receipts contain fingerprints only; runtime manifests stay in private storage.
+/backend/.selective-reset-private/
+
+# ===== Python (nlp-service) =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ===== NLP-service data (ไฟล์ใหญ่ / อาจมี PII) =====
+# raw, models, embeddings: ignore ทั้งหมด เก็บแค่ .gitkeep ไว้ให้ git track โฟลเดอร์
+nlp-service/data/raw/*
+!nlp-service/data/raw/.gitkeep
+
+nlp-service/data/models/*
+!nlp-service/data/models/.gitkeep
+!nlp-service/data/models/matching/
+nlp-service/data/models/matching/*
+!nlp-service/data/models/matching/.gitkeep
+!nlp-service/data/models/chatbot/
+nlp-service/data/models/chatbot/*
+!nlp-service/data/models/chatbot/.gitkeep
+
+nlp-service/data/embeddings/*
+!nlp-service/data/embeddings/.gitkeep
+
+# processed: ignore หมดยกเว้น faq_seed.json (ชุดข้อมูลเทรน chatbot ที่เป็นซอร์สโค้ด ไม่ใช่ข้อมูลนักศึกษาจริง)
+nlp-service/data/processed/*
+!nlp-service/data/processed/.gitkeep
+!nlp-service/data/processed/chatbot/
+nlp-service/data/processed/chatbot/*
+!nlp-service/data/processed/chatbot/faq_seed.json
+
+# ===== Docker =====
+# (ไม่ต้อง ignore docker-compose.yml เพราะต้อง commit ไฟล์นี้)
+
+# ===== IDE / Editor =====
+.codex/
+.vscode/
+.idea/
+*.swp
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+
+# ===== Logs =====
+logs/
+*.log
+
+# Private application data, local archives and operator-provided account input.
+/backend/storage/
+/backend/uploads/
+/backend/private/
+/backend/scripts.zip
+/intern_system_schema.sql
+*.dump
+*.backup
+*.zip
+*.7z
+/docs/audits/evidence/
+# Local continuity may contain account/audit evidence; keep it on this machine.
+/HANDOFF_fitm-intern.md
+/docs/archive/README_before_fresh_20261213.md
+
+# ===== Build output =====
+dist/
+build/
+frontend/dist/
+
+# Disposable Vite output; keep adjacent audit results and security evidence.
+/docs/audits/evidence/google-oauth-hd-diagnostic/build-check/
+
+# Regenerated pytest cache; tests and fixtures remain versioned.
+/nlp-service/.pytest_cache/
+
+# ===== Secrets / Keys =====
+*.pem
+*.key
+*.crt
+
+# Local Development account credentials: Windows DPAPI, private ACL; never publish.
+/.local-dev-accounts/
+
+# Private PostgreSQL backups/restore receipts; restricted local ACL required.
+/.local-db-backups/
+
+# User resume visual references contain personal data; never publish them.
+/backend/resources/resume-templates/Resume.pdf
+/backend/resources/resume-templates/*.pdf
+# Private local seed data
+backend/src/seeders/data/*.local.json
+# Local operator records contain personnel identifiers; README/runbook are public.
+/backend/src/seeders/ACCOUNT_PREPARATION.md
+/docs/database/F07_STAFF_SCOPE_REVIEW_2026-11-27.sql
+/docs/DEPARTMENT_HEAD_COOP_REQUEST_MANUAL_ACCEPTANCE.md
+/docs/TEACHER_PROJECT_ADVISOR_MANUAL_ACCEPTANCE.md
+*.p12
+*.pfx
+# Internal development resources
+/.agents/
+/AGENTS.md
+/skills-lock.json
+/database-schema.sql
+/docs/*
+!/docs/FRESH_PROJECT_MANUAL_ACCEPTANCE.md
+
+# Legacy reports
+/frontend/FRONTEND_CLEANUP_AUDIT.md

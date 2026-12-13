@@ -1,0 +1,1695 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>แดชบอร์ดนักศึกษาสหกิจศึกษา | CWIE-IT CoopConnect</title>
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <link rel="stylesheet" href="/src/styles/student_coop.css" />
+    <link rel="stylesheet" href="/src/styles/student_profile.css" />
+    <link rel="stylesheet" href="/src/styles/internship_log.css" />
+    <link rel="stylesheet" href="/src/styles/supervision.css" />
+  <link rel="stylesheet" href="/src/styles/coop_activities.css" /></head>
+
+  <body>
+    <!-- ==============================
+       Navbar
+       ============================== -->
+
+    <header class="navbar">
+      <div class="nav-container">
+        <a href="/index.html" class="brand">
+          <img src="/images/logo_kiwi.png" alt="โลโก้ CWIE-IT CoopConnect" class="brand-logo" />
+
+          <div class="brand-text">
+            <strong>CWIE-IT CoopConnect</strong>
+            <span>ระบบจัดการสหกิจศึกษา</span>
+          </div>
+        </a>
+
+        <div class="nav-right">
+          <div class="nav-user">
+            <div class="nav-user-icon">
+              <i id="navProfileImagePlaceholder" class="fa-solid fa-user" aria-hidden="true"></i>
+              <img id="navProfileImage" alt="รูปโปรไฟล์นักศึกษา" hidden />
+            </div>
+
+            <div class="nav-user-info">
+              <small>นักศึกษาสหกิจศึกษา</small>
+              <span id="userNameDisplay">กำลังโหลด...</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn-logout" id="logoutBtn">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>ออกจากระบบ</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==============================
+       Dashboard
+       ============================== -->
+
+    <div class="dashboard-layout">
+      <!-- ==============================
+         Sidebar
+         ============================== -->
+
+      <aside class="dashboard-sidebar" id="studentSidebar">
+        <div class="sidebar-header">
+          <span class="sidebar-title">
+            <button id="studentSidebarToggle" class="student-sidebar-toggle" type="button" aria-controls="studentSidebar" aria-expanded="true" aria-label="ย่อเมนู" title="ย่อเมนู" hidden><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+            <span>เมนูนักศึกษา</span>
+          </span>
+
+          <small>ระบบสหกิจศึกษา</small>
+        </div>
+
+        <!-- To restore the student calendar, remove hidden from its menu and panel. -->
+        <nav class="sidebar-menu"><button type="button" class="sidebar-item" data-target="panel-activities" hidden><span class="sidebar-icon"><i class="fa-solid fa-calendar-days"></i></span><span class="sidebar-text">ปฏิทินกิจกรรม</span></button>
+          <button
+            type="button"
+            class="sidebar-item active"
+            data-target="panel-overview"
+          >
+            <span class="sidebar-icon">
+              <i class="fa-solid fa-gauge-high"></i>
+            </span>
+
+            <span class="sidebar-text"> ภาพรวม </span>
+          </button>
+
+          <button
+            type="button"
+            class="sidebar-item"
+            data-target="panel-profile"
+          >
+            <span class="sidebar-icon">
+              <i class="fa-solid fa-id-card"></i>
+            </span>
+
+            <span class="sidebar-text"> ประวัตินักศึกษา </span>
+          </button>
+
+          <button type="button" class="sidebar-item" data-target="panel-job-matching">
+            <span class="sidebar-icon">
+              <i class="fa-solid fa-building"></i>
+            </span>
+
+            <span class="sidebar-text"> ค้นหาสถานประกอบการ </span>
+          </button>
+
+          <div class="sidebar-divider">
+            <span>การดำเนินงาน</span>
+          </div>
+
+          <button
+            type="button"
+            class="sidebar-item"
+            data-target="panel-request"
+          >
+            <span class="sidebar-icon">
+              <i class="fa-solid fa-file-signature"></i>
+            </span>
+
+            <span class="sidebar-text"> คำร้องสหกิจศึกษา </span>
+          </button>
+
+          <button type="button" class="sidebar-item" data-target="panel-coop">
+            <span class="sidebar-icon">
+              <i class="fa-solid fa-graduation-cap"></i>
+            </span>
+
+            <span class="sidebar-text"> โครงการสหกิจศึกษา </span>
+          </button>
+
+          <button type="button" class="sidebar-item" data-target="panel-daily">
+            <span class="sidebar-icon">
+              <i class="fa-solid fa-calendar-check"></i>
+            </span>
+
+            <span class="sidebar-text"> บันทึกการปฏิบัติงาน </span>
+          </button>
+
+          <button
+            type="button"
+            class="sidebar-item"
+            data-target="panel-evaluate"
+          >
+            <span class="sidebar-icon">
+              <i class="fa-solid fa-star"></i>
+            </span>
+
+            <span class="sidebar-text"> ประเมินสถานประกอบการ </span>
+          </button>
+
+          <div class="sidebar-divider">
+            <span>อื่น ๆ</span>
+          </div>
+
+          <button type="button" class="sidebar-item" data-target="panel-google-account">
+            <span class="sidebar-icon"><i class="fa-solid fa-user-gear"></i></span>
+            <span class="sidebar-text">จัดการบัญชี</span>
+          </button>
+
+          <button
+            type="button"
+            class="sidebar-item sidebar-danger"
+            data-target="panel-transfer"
+          >
+            <span class="sidebar-icon">
+              <i class="fa-solid fa-arrow-right-arrow-left"></i>
+            </span>
+
+            <span class="sidebar-text"> ขอย้ายสถานประกอบการ </span>
+          </button>
+        </nav>
+      </aside>
+
+      <!-- ==============================
+         Content
+         ============================== -->
+
+      <main class="dashboard-content"><section id="panel-activities" class="content-panel" hidden aria-labelledby="studentCalendarHeading"><header class="student-calendar-heading"><h1 id="studentCalendarHeading"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> ปฏิทินกิจกรรม</h1><p>ติดตามกำหนดการและกิจกรรมสหกิจศึกษา</p></header><div id="activityCalendar"></div></section>
+        <section class="content-panel" id="panel-google-account">
+          <div class="panel-header"><h2>จัดการบัญชี</h2><p>ตรวจสอบข้อมูลบัญชีของคุณและจัดการการเชื่อมต่อ Google ในที่เดียว</p></div>
+          <div class="account-management-grid">
+          <section class="section-card account-information" id="studentAccountInfo" aria-labelledby="studentAccountHeading" aria-busy="true">
+            <div class="account-card-heading"><span class="account-card-icon" aria-hidden="true"><i class="fa-solid fa-user"></i></span><div><h3 id="studentAccountHeading">ข้อมูลบัญชีผู้ใช้</h3><p>ข้อมูลจากบัญชีนักศึกษาที่เข้าสู่ระบบอยู่</p></div><span class="account-readonly">อ่านอย่างเดียว</span></div>
+            <dl class="account-details">
+              <div><dt>ชื่อ-นามสกุล</dt><dd id="studentAccountName">กำลังโหลดข้อมูล...</dd></div>
+              <div><dt>รหัสนักศึกษา</dt><dd id="studentAccountStudentId">—</dd></div>
+              <div><dt>อีเมลที่ใช้เข้าสู่ระบบ</dt><dd id="studentAccountEmail">—</dd></div>
+            </dl>
+            <p class="account-help" id="studentAccountInfoStatus" role="status" aria-live="polite">กำลังโหลดข้อมูลบัญชีที่ยืนยันแล้ว</p>
+            <p class="account-help">แก้ไขชื่อภาษาไทยได้ที่ประวัตินักศึกษา รหัสนักศึกษาและอีเมลใช้ข้อมูลบัญชีเดิม</p>
+          </section>
+          <section class="section-card account-google" id="studentGoogleAccount" aria-labelledby="studentGoogleHeading" data-state="idle">
+            <div class="account-card-heading"><span class="account-card-icon" aria-hidden="true"><i class="fa-solid fa-link"></i></span><div><h3 id="studentGoogleHeading">การเชื่อมต่อ Google</h3><p>เชื่อมบัญชีเพื่อใช้ Google เข้าสู่ระบบ</p></div></div>
+            <span id="studentGoogleBadge" class="account-connection-state">ยังไม่ได้ตรวจสอบ</span>
+            <p id="studentGoogleAccountLabel" class="account-help" hidden></p>
+            <p id="studentGoogleStatus" class="message" role="status" aria-live="polite">เปิดหน้านี้เพื่อตรวจสอบสถานะการเชื่อมต่อ</p>
+            <p class="account-help">สถานะนี้แสดงเฉพาะการเชื่อมต่อ Google ไม่ได้ระบุว่าบัญชีมีรหัสผ่านหรือไม่ บัญชีที่เชื่อมแล้วไม่ต้องเชื่อมซ้ำ</p>
+            <form id="studentGoogleForm" aria-describedby="studentGoogleLinkHelp studentGoogleStatus" hidden>
+              <h4>เชื่อมต่อกับบัญชีปัจจุบัน</h4>
+              <label for="studentGooglePassword">ยืนยันรหัสผ่านบัญชีเว็บไซต์ปัจจุบัน</label>
+              <input id="studentGooglePassword" type="password" autocomplete="current-password" maxlength="100" aria-describedby="studentGoogleLinkHelp studentGoogleStatus" required />
+              <p class="account-help" id="studentGoogleLinkHelp">สำหรับบัญชีเว็บไซต์ที่ระบบอนุญาตให้เชื่อม: ยืนยันรหัสผ่าน เลือก Google แล้วตรวจสอบบัญชีทั้งสองก่อนกดยืนยัน ระบบจะเชื่อมเมื่อยืนยันสำเร็จเท่านั้น</p>
+              <button type="submit" class="btn-primary" id="studentGoogleConnect">เชื่อมต่อ Google</button>
+            </form>
+            <div id="studentGoogleProvider" role="group" aria-label="เลือกบัญชี Google เพื่อเชื่อมต่อ"></div>
+            <div class="account-connection-actions"><button type="button" class="btn-secondary" id="studentGoogleCancel" hidden>ยกเลิกการเชื่อมต่อ</button><button type="button" class="btn-secondary" id="studentGoogleReload">ตรวจสอบสถานะอีกครั้ง</button></div>
+          </section>
+          </div>
+          <section id="studentAccountProfileOverview" class="account-overview" aria-labelledby="studentAccountProfileHeading" aria-busy="true">
+            <div class="account-overview-heading"><h3 id="studentAccountProfileHeading">รายละเอียดประวัติที่บันทึกแล้ว</h3><button id="studentAccountProfileEdit" type="button" class="btn-primary">ไปแก้ไขประวัตินักศึกษา</button><button id="studentAccountProfileReload" type="button" class="btn-secondary" hidden>ลองโหลดประวัติอีกครั้ง</button></div>
+            <p id="studentAccountProfileStatus" role="status" aria-live="polite">กำลังโหลดประวัติที่บันทึกแล้ว...</p>
+            <div id="studentAccountProfileGroups"></div>
+          </section>
+        </section>
+        <!-- ==============================
+           Overview
+           ============================== -->
+
+        <section class="content-panel active" id="panel-overview">
+          <div class="dashboard-banner overview-welcome">
+            <div>
+              <b id="overviewGreeting"> กำลังโหลดข้อมูล... </b>
+
+              <span> ภาพรวมสถานะสหกิจศึกษาของคุณ </span>
+              <div id="overviewWelcomeStatus" aria-live="polite"></div>
+            </div>
+            <button id="overviewPrimaryAction" type="button" class="btn-secondary" disabled>กำลังโหลดสถานะ</button>
+          </div>
+
+          <section class="section-card overview-progress" aria-labelledby="overviewProgressHeading">
+            <h3 id="overviewProgressHeading">เส้นทางสหกิจศึกษาของคุณ</h3>
+            <p id="overviewProgressHint">กำลังโหลดความคืบหน้าจากคำร้อง</p>
+            <ol id="overviewProgress" class="overview-steps" aria-label="ความคืบหน้าสหกิจศึกษา"></ol>
+          </section>
+
+          <div class="stat-row">
+            <article class="stat-box"><div class="stat-icon"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></div><div><span>สถานะสหกิจศึกษาปัจจุบัน</span><div id="overviewCurrentStatus">—</div><span id="studentStatus">—</span><button type="button" class="overview-link" data-overview-panel="panel-request">ดูสถานะคำร้อง</button></div></article>
+            <article class="stat-box"><div class="stat-icon"><i class="fa-solid fa-file-signature" aria-hidden="true"></i></div><div><span>คำร้องสหกิจศึกษาล่าสุด</span><b id="overviewLatestRequest">—</b><span id="requestCount">—</span><button type="button" class="overview-link" data-overview-panel="panel-request">ดูคำร้องทั้งหมด</button></div></article>
+            <article class="stat-box"><div class="stat-icon"><i class="fa-solid fa-building" aria-hidden="true"></i></div><div><span>สถานประกอบการ / ตำแหน่งงาน</span><b id="overviewCompany">—</b><span id="overviewJob">—</span><button type="button" class="overview-link" data-overview-panel="panel-request">ดูรายละเอียดคำร้อง</button></div></article>
+            <article class="stat-box"><div class="stat-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></div><div><span>บันทึกการปฏิบัติงาน</span><b id="dailyCount">—</b><span id="overviewLogHint">ยังไม่ได้โหลดข้อมูล</span><button type="button" class="overview-link" data-overview-panel="panel-daily">ดูบันทึกการปฏิบัติงาน</button></div></article>
+          </div>
+
+          <div class="section-card" id="coopOverview" aria-busy="true">
+            <div class="section-card-header">
+              <div>
+                <h3>
+                  <i class="fa-solid fa-briefcase"></i>
+                  ข้อมูลสหกิจศึกษา
+                </h3>
+
+                <p>รายละเอียดสถานประกอบการและการปฏิบัติงาน</p>
+              </div>
+            </div>
+
+            <p id="coopOverviewStatus" role="status" aria-live="polite">กำลังตรวจสอบบัญชีนักศึกษา</p>
+            <button id="coopOverviewRetry" type="button" class="btn-secondary" hidden>ลองโหลดข้อมูลอีกครั้ง</button>
+            <div id="coopOverviewDetails" class="info-grid" hidden></div>
+            <div class="empty-state" id="coopOverviewEmpty" hidden>
+              <i class="fa-solid fa-building-circle-exclamation"></i>
+
+              <h4>ยังไม่มีข้อมูลสหกิจศึกษา</h4>
+
+              <p>
+                ตรวจสอบประวัตินักศึกษา ค้นหาสถานประกอบการที่สนใจ แล้วเตรียมยื่นคำร้องเมื่อพร้อม
+              </p>
+              <button type="button" class="btn-primary" data-overview-panel="panel-job-matching">ค้นหาสถานประกอบการ</button>
+            </div>
+          </div>
+          <section class="section-card" id="studentSupervisionSection" aria-labelledby="studentSupervisionHeading">
+            <div class="section-card-header"><h3 id="studentSupervisionHeading">นัดนิเทศครั้งที่ 1–2</h3><button id="studentSupervisionReload" type="button" class="btn-secondary" hidden>ลองโหลดนัดอีกครั้ง</button></div>
+            <p id="studentSupervisionStatus" role="status" aria-live="polite"></p>
+            <div id="studentSupervisionAppointments"></div>
+          </section>
+          <section class="section-card" id="overviewRecentSection" aria-labelledby="overviewRecentHeading" hidden><h3 id="overviewRecentHeading">กิจกรรมล่าสุด</h3><p class="overview-muted">จากคำร้องและข้อมูลที่โหลดแล้ว ไม่ใช่ประวัติกิจกรรมทั้งหมด</p><ul id="overviewRecentActivity" class="overview-activity"></ul></section>
+        </section>
+
+        <!-- ==============================
+     ประวัตินักศึกษา
+     ============================== -->
+
+        <section class="content-panel" id="panel-profile">
+          <div class="panel-header profile-editor-header">
+            <div class="profile-heading"><h2>ประวัตินักศึกษา</h2><p>จัดการข้อมูลส่วนตัวและประวัติของคุณ</p></div>
+            <div class="profile-header-actions">
+              <p id="profileSaveState" class="profile-save-state" role="status" aria-live="polite" data-state="loading">กำลังโหลดประวัติ</p>
+              <a class="profile-save-jump" href="#profileSaveAll">ไปยังบันทึก</a>
+            </div>
+          </div>
+
+          <section class="profile-card profile-student-summary" aria-labelledby="profileFullName">
+            <div class="profile-summary-photo">
+              <div class="profile-avatar profile-avatar-editable" id="profileAvatarButton" role="button" tabindex="0" aria-label="เปลี่ยนรูปโปรไฟล์" aria-haspopup="dialog">
+                <i id="profileAvatarPlaceholder" class="fa-solid fa-user" aria-hidden="true"></i>
+                <img id="profileAvatarImage" alt="รูปโปรไฟล์นักศึกษา" hidden />
+                <div class="profile-avatar-overlay" aria-hidden="true"><i class="fa-solid fa-camera"></i></div>
+              </div>
+              <button id="profileChangePhoto" type="button" class="btn-secondary" aria-haspopup="dialog">เปลี่ยนรูปโปรไฟล์</button>
+            </div>
+            <div class="profile-main">
+              <h3 id="profileFullName">-</h3>
+              <div class="profile-summary-details">
+                <p><span>รหัสนักศึกษา</span><strong id="profileStudentId">-</strong></p>
+                <p><span>สาขา / ชั้นปี</span><strong id="profileSummaryMajor">กำลังโหลดข้อมูล</strong></p>
+                <p><span>สถานะจากระบบ</span><strong id="profileSummaryStatus">กำลังโหลดข้อมูล</strong></p>
+                <p><span>อีเมล</span><strong id="profileEmail">-</strong></p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ซ่อนส่วนเลือกวิธีกรอกข้อมูลชั่วคราว โดยคง Elements และ PDF/OCR workflow ไว้
+               เปิดกลับได้โดยนำ hidden ออกจาก profilePdfImport -->
+          <section class="profile-pdf-import" id="profilePdfImport" aria-labelledby="profilePdfHeading" hidden>
+            <div class="profile-method-row">
+              <h3 id="profilePdfHeading">วิธีกรอกข้อมูล</h3>
+              <div class="profile-methods" role="group" aria-labelledby="profilePdfHeading">
+                <button id="profilePdfChooseManual" type="button" class="btn-secondary profile-method" aria-controls="profilePersonalPanel" aria-pressed="true"><i class="fa-solid fa-keyboard" aria-hidden="true"></i>กรอกด้วยตนเอง</button>
+                <button id="profilePdfChooseImport" type="button" class="btn-secondary profile-method" aria-controls="profilePdfBody" aria-expanded="false" aria-pressed="false"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>นำเข้าจาก PDF</button>
+              </div>
+            </div>
+            <div id="profilePdfBody" hidden>
+              <ol class="profile-import-steps" aria-label="ขั้นตอนนำเข้า PDF">
+                <li data-import-step="1" aria-current="step"><span>1</span>เลือกไฟล์</li><li data-import-step="2"><span>2</span>อ่านข้อมูล</li><li data-import-step="3"><span>3</span>ตรวจและแก้ไข</li><li data-import-step="4"><span>4</span>ยืนยัน</li><li data-import-step="5"><span>5</span>บันทึก</li>
+              </ol>
+              <label for="profilePdfFile">Profile PDF แบบ TGDE-COOP–02</label>
+              <input id="profilePdfFile" type="file" accept="application/pdf,.pdf" aria-describedby="profilePdfFileHelp profilePdfMessage" />
+              <p class="profile-tab-help" id="profilePdfFileHelp">PDF ไม่เกิน 10MB และ 4 หน้า · อ่านข้อความหรือ OCR ไทย/อังกฤษภายในระบบ · ไม่รองรับไฟล์เข้ารหัสหรือมีรหัสผ่าน</p>
+              <button id="profilePdfExtract" type="button" class="btn-secondary" disabled>อ่าน PDF และดู Preview</button>
+              <div id="profilePdfPreview" aria-live="polite"></div>
+              <p class="profile-tab-help">ยังไม่มีการบันทึกอัตโนมัติ ฟิลด์ที่ไม่เลือกหรือ PDF ไม่มีค่าจะคงเดิม หลังยืนยันจะเก็บต้นฉบับในพื้นที่ส่วนตัว</p>
+              <div class="profile-entry-actions"><button id="profilePdfSave" type="button" class="btn-primary" disabled>ยืนยันข้อมูลที่เลือกและเก็บต้นฉบับ</button><button id="profilePdfReview" type="button" class="btn-secondary" hidden>ตรวจข้อมูลล่าสุด / เปรียบเทียบใหม่</button><button id="profilePdfVerify" type="button" class="btn-secondary" hidden>ตรวจสถานะการบันทึก</button><button id="profilePdfCancel" type="button" class="btn-secondary">ยกเลิกนำเข้า</button></div>
+              <details><summary>ประวัตินำเข้า PDF</summary><div id="profilePdfHistory"></div></details>
+            </div>
+            <p id="profilePdfMessage" class="message" role="status" aria-live="polite"></p>
+          </section>
+
+          <p
+            class="message profile-load-message"
+            id="profileLoadMessage"
+            role="status"
+            aria-live="polite"
+          ></p>
+
+          <div class="profile-form-card">
+          <div class="profile-workspace-toolbar profile-save-top" role="group" aria-label="บันทึกประวัติด้านบน">
+            <div class="profile-toolbar-copy">
+              <h3>แก้ไขประวัตินักศึกษา</h3>
+              <p>บันทึกข้อมูลทุกแท็บ<br />เอกสารอัปโหลดแยกต่างหาก</p>
+            </div>
+            <div class="profile-toolbar-actions">
+              <p id="profileSaveTopState" class="profile-save-state" aria-live="off" data-state="loading">กำลังโหลดประวัติ</p>
+              <button id="profileSaveAllTop" class="btn-primary" type="button" aria-describedby="profileSaveTopState profileWorkspaceStatus" disabled>บันทึกประวัติ</button>
+            </div>
+          </div>
+          <div class="profile-tabs" id="studentProfileTabs" role="tablist" aria-label="หมวดข้อมูลประวัตินักศึกษา">
+            <button type="button" class="profile-tab" id="profilePersonalTab" role="tab" aria-selected="true" aria-controls="profilePersonalPanel" tabindex="0"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span>ประวัตินักศึกษา</span></button>
+            <button type="button" class="profile-tab" id="profileContactTab" role="tab" aria-selected="false" aria-controls="profileContactPanel" tabindex="-1"><i class="fa-solid fa-house-user" aria-hidden="true"></i><span>ติดต่อ / ครอบครัว / ฉุกเฉิน</span></button>
+            <button type="button" class="profile-tab" id="profileEducationTab" role="tab" aria-selected="false" aria-controls="profileEducationPanel" tabindex="-1"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>การศึกษา / ทักษะ</span></button>
+            <button type="button" class="profile-tab" id="profileDocumentsTab" role="tab" aria-selected="false" aria-controls="profileDocumentsPanel" tabindex="-1"><i class="fa-solid fa-file-lines" aria-hidden="true"></i><span>เอกสารประกอบ</span></button>
+          </div>
+
+          <div class="profile-recovery-actions">
+            <button id="profileRetryLoad" class="btn-secondary" type="button" hidden>ลองโหลดประวัติอีกครั้ง</button>
+            <button id="profileReviewAll" class="btn-secondary" type="button" hidden>ตรวจฉบับล่าสุดและเก็บค่าที่แก้</button>
+          </div>
+          <div id="profileWorkspaceStatus" class="message" role="status" aria-live="polite"></div>
+          <nav class="profile-section-nav" aria-label="หัวข้อย่อยในแท็บปัจจุบัน">
+            <span class="profile-section-caption">หมวดในแท็บนี้</span>
+            <button type="button" class="btn-secondary" data-profile-section="studentInfoForm">ข้อมูลนักศึกษา</button>
+            <button type="button" class="btn-secondary" data-profile-section="profilePersonalExtras">ข้อมูลส่วนตัว</button>
+            <button type="button" class="btn-secondary" data-profile-section="profileContactExtras" hidden>การติดต่อ</button>
+            <button type="button" class="btn-secondary" data-profile-section="profileStructuredAddresses" hidden>ที่อยู่</button>
+            <button type="button" class="btn-secondary" data-profile-section="profileFamilyExtras" hidden>ครอบครัว / ผู้ปกครอง</button>
+            <button type="button" class="btn-secondary" data-profile-section="profileEmergencyExtras" hidden>ฉุกเฉิน</button>
+            <button type="button" class="btn-secondary" data-profile-section="profileFriendContact" hidden>เพื่อนสนิท</button>
+            <button type="button" class="btn-secondary" data-profile-section="profileAcademicExtras" hidden>การศึกษา</button>
+            <button type="button" class="btn-secondary" data-profile-section="profileTrainingRecords" hidden>การอบรม</button>
+            <button type="button" class="btn-secondary" data-profile-section="profileComputerSkills" hidden>ทักษะ / ความสามารถ</button>
+            <button type="button" class="btn-secondary" data-profile-section="profileHealthExtras" hidden>สุขภาพ / เพิ่มเติม</button>
+          </nav>
+
+          <div id="profilePersonalPanel" class="profile-tab-panel" role="tabpanel" aria-labelledby="profilePersonalTab" tabindex="0">
+
+          <!-- ==============================
+       ข้อมูลนักศึกษา
+       ============================== -->
+
+          <div class="info-card student-info-card">
+            <h3 class="card-title">
+              <i class="fa-solid fa-graduation-cap"></i>
+              ข้อมูลนักศึกษา
+            </h3>
+            <p class="profile-tab-help" id="studentInfoHelp">เมื่อแก้ไขชื่อ–นามสกุล ต้องกรอกภาษาไทย · ข้อมูลการศึกษาเว้นว่างได้ · รหัสและอีเมลอ่านอย่างเดียว</p>
+
+            <form id="studentInfoForm" class="student-info-form" novalidate aria-describedby="studentInfoHelp">
+              <div id="profileAcademicConflict" class="profile-difference" role="status" aria-live="polite" hidden></div>
+              <div class="student-info-form-grid">
+                <div id="profileThaiPrefixSlot"></div>
+                <div id="profileThaiGenderSlot"></div>
+                <div class="form-group">
+                  <label for="studentFirstNameInput">ชื่อ (ภาษาไทย)</label>
+                  <input type="text" id="studentFirstNameInput" maxlength="255" autocomplete="given-name" aria-describedby="studentInfoMessage" />
+                </div>
+                <div class="form-group">
+                  <label for="studentLastNameInput">นามสกุล (ภาษาไทย)</label>
+                  <input type="text" id="studentLastNameInput" maxlength="255" autocomplete="family-name" aria-describedby="studentInfoMessage" />
+                </div>
+                <div class="form-group">
+                  <label for="studentIdInput">รหัสนักศึกษา</label>
+                  <input type="text" id="studentIdInput" readonly />
+                </div>
+                <div class="form-group student-info-form-full">
+                  <label for="studentEmailInput">Email</label>
+                  <input type="email" id="studentEmailInput" readonly />
+                </div>
+                <div class="form-group">
+                  <label for="studentMajorInput">สาขา</label>
+                  <select id="studentMajorInput">
+                    <option value="">เลือกสาขา</option>
+                    <option value="IT">IT</option>
+                    <option value="INE">INE</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="studentYearLevelInput">ชั้นปี</label>
+                  <select id="studentYearLevelInput">
+                    <option value="">เลือกชั้นปี</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="studentGpaInput">GPA สะสม</label>
+                  <input
+                    type="number"
+                    id="studentGpaInput"
+                    min="0"
+                    max="4"
+                    step="0.01"
+                  />
+                </div>
+                <div class="form-group">
+                  <label for="studentAdvisorInput"
+                    >อาจารย์ที่ปรึกษาประจำชั้น</label
+                  >
+                  <select id="studentAdvisorInput">
+                    <option value="">ยังไม่ได้กำหนด</option>
+                  </select>
+                  <button id="retryProfileTeachers" type="button" class="btn-secondary" hidden>ลองโหลดรายชื่ออาจารย์อีกครั้ง</button>
+                </div>
+              </div>
+
+              <div class="student-info-submit">
+                <button
+                  type="submit"
+                  class="btn-primary"
+                  id="saveStudentInfoBtn"
+                  hidden
+                >
+                  <i class="fa-solid fa-floppy-disk"></i>
+                  บันทึกข้อมูลนักศึกษา
+                </button>
+                <p
+                  class="message"
+                  id="studentInfoMessage"
+                  aria-live="polite"
+                ></p>
+              </div>
+            </form>
+          </div>
+
+          <section class="info-card" aria-labelledby="profileAdvisorsTitle">
+            <h3 id="profileAdvisorsTitle" class="card-title">อาจารย์ที่ปรึกษา</h3>
+            <div class="info-grid">
+              <div class="info-item"><span>อาจารย์ที่ปรึกษาประจำชั้น</span><strong id="profileClassAdvisor">กำลังโหลดข้อมูล</strong></div>
+              <div class="info-item"><span>อาจารย์ที่ปรึกษาโครงการสหกิจศึกษา</span><strong id="profileProjectAdvisor" role="status" aria-live="polite">กำลังโหลดข้อมูล</strong></div>
+            </div>
+          </section>
+          <div id="profilePersonalExtras"></div>
+          <div id="profileAgeSource" hidden><div class="form-group">
+                  <label for="editAge">อายุ</label>
+
+                  <input type="text" id="editAge" readonly />
+                </div></div>
+
+          </div>
+
+          <div id="profileContactPanel" class="profile-tab-panel" role="tabpanel" aria-labelledby="profileContactTab" tabindex="0" hidden>
+            <div id="profileContactExtras">
+            </div>
+            <div id="profileStructuredAddresses"></div>
+            <div id="profileFamilyExtras"></div>
+            <div id="profileEmergencyExtras"></div>
+            <div id="profileFriendContact"></div>
+            <details class="profile-saved-summary"><summary>สรุปข้อมูลครอบครัวและผู้ติดต่อฉุกเฉินที่บันทึกไว้</summary>
+            <div class="profile-section-header">
+              <div><h3>ติดต่อ / ครอบครัว / ฉุกเฉิน</h3><p>ข้อมูลการติดต่อและบุคคลที่สามารถติดต่อได้ของนักศึกษา</p></div>
+
+            </div>
+
+          <!-- ==============================
+       ข้อมูลบิดา
+       ============================== -->
+
+          <section class="profile-family-section" aria-labelledby="profileFamilyTitle">
+            <h3 id="profileFamilyTitle" class="card-title"><i class="fa-solid fa-people-roof" aria-hidden="true"></i> ข้อมูลครอบครัว</h3>
+            <div class="profile-family-grid">
+
+          <div class="info-card">
+            <div class="card-title">
+              <i class="fa-solid fa-person"></i>
+              ข้อมูลบิดา
+            </div>
+
+            <div class="info-grid">
+              <div class="info-item">
+                <span>ชื่อบิดา</span>
+                <strong id="profileFatherName"> - </strong>
+              </div>
+
+              <div class="info-item">
+                <span>อายุบิดา</span>
+                <strong id="profileFatherAge"> - </strong>
+              </div>
+
+              <div class="info-item">
+                <span>อาชีพบิดา</span>
+                <strong id="profileFatherOccupation"> - </strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==============================
+       ข้อมูลมารดา
+       ============================== -->
+
+          <div class="info-card">
+            <div class="card-title">
+              <i class="fa-solid fa-person-dress"></i>
+              ข้อมูลมารดา
+            </div>
+
+            <div class="info-grid">
+              <div class="info-item">
+                <span>ชื่อมารดา</span>
+                <strong id="profileMotherName"> - </strong>
+              </div>
+
+              <div class="info-item">
+                <span>อายุมารดา</span>
+                <strong id="profileMotherAge"> - </strong>
+              </div>
+
+              <div class="info-item">
+                <span>อาชีพมารดา</span>
+                <strong id="profileMotherOccupation"> - </strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==============================
+       ข้อมูลผู้ปกครอง
+       ============================== -->
+
+          <div class="info-card">
+            <div class="card-title">
+              <i class="fa-solid fa-people-roof"></i>
+              ข้อมูลผู้ปกครอง
+            </div>
+
+            <div class="info-grid">
+              <div class="info-item">
+                <span>ที่อยู่ที่สามารถติดต่อได้</span>
+                <strong id="profileParentAddress"> - </strong>
+              </div>
+
+              <div class="info-item">
+                <span>โทรศัพท์</span>
+                <strong id="profileParentPhone"> - </strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==============================
+       บุคคลที่สามารถติดต่อได้กรณีฉุกเฉิน
+       ============================== -->
+
+            </div>
+          </section>
+
+          <div class="info-card">
+            <div class="card-title">
+              <i class="fa-solid fa-phone-volume"></i>
+              บุคคลที่สามารถติดต่อได้กรณีฉุกเฉิน
+            </div>
+
+            <div class="info-grid">
+              <div class="info-item">
+                <span>ชื่อ-นามสกุล</span>
+                <strong id="profileEmergencyName"> - </strong>
+              </div>
+
+              <div class="info-item">
+                <span>ความเกี่ยวข้อง</span>
+                <strong id="profileEmergencyRelation"> - </strong>
+              </div>
+
+              <div class="info-item">
+                <span>ที่อยู่</span>
+                <strong id="profileEmergencyAddress"> - </strong>
+              </div>
+
+              <div class="info-item">
+                <span>โทรศัพท์</span>
+                <strong id="profileEmergencyPhone"> - </strong>
+              </div>
+            </div>
+          </div>
+            </details>
+          </div>
+
+          <div id="profileEducationPanel" class="profile-tab-panel" role="tabpanel" aria-labelledby="profileEducationTab" tabindex="0" hidden>
+            <div class="profile-section-header"><div><h3>การศึกษา / ทักษะ</h3><p>เพิ่มประวัติได้หลายรายการ เลือกระดับความสามารถตามข้อมูลของคุณ</p></div></div>
+            <div id="profileAcademicExtras"></div>
+            <div id="profileEducationRecords"></div>
+            <div id="profileTrainingRecords"></div>
+            <div id="profileComputerSkills"></div>
+            <div id="profileLanguageSkills"></div>
+            <div id="profileAbilities"></div>
+            <div id="profileHealthExtras"></div>
+            <section class="info-card"><h3 class="card-title">ความสามารถและทักษะที่บันทึกแล้ว</h3><p class="profile-tab-help">ข้อความที่เคยบันทึกยังคงอยู่ และแยกจากรายการทักษะด้านบน</p><div class="info-grid"><div class="info-item"><span>ความสามารถพิเศษ</span><strong id="profileLegacyAbilities">-</strong></div><div class="info-item"><span>ทักษะที่เกี่ยวข้องกับสหกิจศึกษา</span><strong id="profileLegacySkills">-</strong></div></div></section>
+          </div>
+          <div id="profileDocumentsPanel" class="profile-tab-panel" role="tabpanel" aria-labelledby="profileDocumentsTab" tabindex="0" hidden>
+            <div class="profile-section-header"><div><h3>เอกสารประกอบ</h3><p>เก็บเอกสารส่วนตัวและดาวน์โหลดได้เฉพาะบัญชีของคุณ</p></div></div>
+            <div id="profileDocumentCards"></div>
+            <p class="profile-workspace-notice">การรับรองข้อมูลและลายเซ็นยังไม่เปิดใช้งาน อยู่ระหว่างยืนยันข้อกำหนด การอัปโหลดเอกสารไม่ได้หมายถึงการรับรองสำเนา</p>
+          </div>
+          </div>
+          <div class="profile-workspace-toolbar profile-unified-actions" role="group" aria-label="บันทึกประวัติ" aria-describedby="profileSaveState">
+            <p id="profileSaveActionState" class="profile-save-state" aria-live="off" data-state="loading">กำลังโหลดประวัติ</p>
+            <p class="profile-save-help">ไม่มีการบันทึกอัตโนมัติ · รูป Resume เอกสาร และ PDF ยืนยันแยก</p>
+
+            <button id="profileSaveAll" class="btn-primary" type="button" aria-describedby="profileSaveState profileWorkspaceStatus" disabled>บันทึกประวัติ</button>
+          </div>
+        </section>
+
+        <!-- ==============================
+           Resume
+           ============================== -->
+
+        <section class="content-panel" id="panel-resume-builder">
+          <button type="button" class="btn-secondary" id="resumeBuilderReturn"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> กลับไป Resume ของคุณ</button>
+          <div class="panel-header"><h2>Resume Builder</h2><p>สร้าง Resume ส่วนตัว · Classic v1 · แก้ไข Draft โดยไม่เปลี่ยน Profile หรือฉบับที่เลือกใช้ Matching</p></div>
+          <div id="resumeBuilder"></div>
+        </section>
+        <section class="content-panel" id="panel-job-matching">
+          <div class="panel-header">
+            <h2>ค้นหาสถานประกอบการ</h2>
+
+            <p>ค้นหาตำแหน่งฝึกงานและสหกิจศึกษาที่เหมาะกับทักษะของคุณ</p>
+          </div>
+
+          <div class="section-card">
+            <div class="section-card-header">
+              <h3>ข้อมูลสำหรับวิเคราะห์</h3>
+              <button type="button" class="btn-secondary" id="editJobMatchingProfileBtn">แก้ไขข้อมูลทักษะ</button>
+            </div>
+            <dl class="job-matching-source">
+              <div><dt>สาขาวิชา</dt><dd id="jobMatchingMajor">ยังไม่ได้ระบุ</dd></div>
+              <div><dt>Computer Skills / Related Skills</dt><dd id="jobMatchingSkills">ยังไม่ได้ระบุ</dd></div>
+            </dl>
+          </div>
+
+          <div class="section-card">
+            <div class="section-card-header job-matching-results-header">
+              <h3 id="jobMatchingResultsTitle">งานแนะนำสำหรับคุณ · สูงสุด 10 อันดับ</h3>
+              <div class="job-matching-actions job-matching-modes" role="group" aria-label="โหมดวิเคราะห์ตำแหน่งงาน">
+                <button type="button" class="btn-secondary" id="jobMatchingSkillsBtn" aria-pressed="false" aria-describedby="jobMatchingAvailability">ทักษะ Profile</button>
+                <button type="button" class="btn-secondary" id="jobMatchingResumeBtn" aria-pressed="false" aria-describedby="jobMatchingAvailability" disabled>Resume</button>
+                <button type="button" class="btn-secondary" id="jobMatchingCombinedBtn" aria-pressed="false" aria-describedby="jobMatchingAvailability">ทักษะ + Resume</button>
+              </div>
+            </div>
+            <p id="jobMatchingAvailability" class="job-matching-note" role="status" aria-live="polite">กำลังตรวจแหล่งข้อมูล Resume…</p>
+            <details class="job-matching-method">
+              <summary>วิธีวิเคราะห์และแหล่งข้อมูล</summary>
+              <p id="jobMatchingModeHelp" class="job-matching-note">Skills: Normalized Skills 70% + Semantic 30% · Resume: Technical Skills 45% + Job Title 35% + Semantic 20% · Combined: Profile 30% + Resume 70% หากขาดแหล่งข้อมูลใช้แหล่งที่พร้อม 100% ส่วนองค์ประกอบที่ขาดคิดเป็น 0 โดยไม่แจกน้ำหนักเพิ่ม</p>
+              <div id="jobMatchingAnalysis" hidden></div>
+            </details>
+            <p class="job-contact-advice">กรุณาติดต่อสถานประกอบการก่อนเขียนคำร้อง</p>
+            <p class="message" id="jobMatchingMessage" role="status" aria-live="polite" aria-atomic="true">กดค้นหาเพื่อดูตำแหน่งงานที่เหมาะกับคุณ</p>
+            <button type="button" class="btn-secondary" id="jobMatchingRetry" hidden>ลองวิเคราะห์อีกครั้ง</button>
+            <div class="job-matching-loading" id="jobMatchingLoading" aria-hidden="true" hidden>
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+              <h4 class="job-matching-loading-title" id="jobMatchingLoadingTitle">กำลังวิเคราะห์ตำแหน่งงานที่เหมาะกับคุณ</h4>
+              <p class="job-matching-loading-caption" id="jobMatchingLoadingCaption">ระบบกำลังเปรียบเทียบทักษะของคุณกับตำแหน่งงานที่เปิดรับ</p>
+              <div class="job-matching-progress" hidden>
+                <strong class="job-matching-progress-value" id="jobMatchingProgressValue">0%</strong>
+                <div class="job-matching-progress-track" id="jobMatchingProgressTrack" role="progressbar" aria-label="ความคืบหน้าการรอผลวิเคราะห์" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <span class="job-matching-progress-fill" id="jobMatchingProgressFill"></span>
+                </div>
+                <p class="job-matching-progress-note" id="jobMatchingProgressNote">เปอร์เซ็นต์แสดงการรอการตอบกลับ ไม่ใช่ความคืบหน้าการวิเคราะห์จริง</p>
+              </div>
+              <div class="job-matching-skeletons">
+                <article class="job-matching-skeleton-card"><span></span><span></span><span></span></article>
+                <article class="job-matching-skeleton-card"><span></span><span></span><span></span></article>
+                <article class="job-matching-skeleton-card"><span></span><span></span><span></span></article>
+              </div>
+            </div>
+            <p id="jobMatchingResultSource" class="job-matching-result-source" hidden></p>
+            <div id="jobMatchingResults" class="job-matching-results" aria-labelledby="jobMatchingResultsTitle" aria-busy="false"></div>
+            <div id="jobMatchingEmpty" class="empty-state" hidden>
+              <h4>วิเคราะห์เสร็จแล้ว แต่ยังไม่มีประกาศที่มีคะแนนความสอดคล้องของข้อความถึงเกณฑ์แนะนำ</h4>
+              <p>ลองตรวจสอบทักษะที่บันทึกไว้ หรือค้นหาประกาศทั้งหมดด้านล่าง ผลนี้ไม่ใช่การตัดสินคุณสมบัติ</p>
+            </div>
+          </div>
+
+          <section class="section-card" aria-labelledby="jobBrowserTitle">
+            <div class="section-card-header"><h3 id="jobBrowserTitle">ประกาศรับสมัครงานทั้งหมด</h3></div>
+            <p class="job-matching-note">ค้นหาประกาศทั่วไปแยกจากอันดับงานแนะนำ ไม่มีคะแนนจากการวิเคราะห์ในส่วนนี้</p>
+            <form id="jobBrowserForm" class="job-browser-form" role="search">
+              <label>ตำแหน่ง บริษัท หรือทักษะ<input type="search" name="q" maxlength="255" placeholder="ค้นหาตำแหน่งหรือสถานประกอบการ" /></label>
+              <label>จังหวัด<select name="province" aria-label="จังหวัดของประกาศ"><option value="">ทุกจังหวัด</option></select></label>
+              <label>หมวดหมู่<select name="category"><option value="">ทุกหมวดหมู่</option></select></label>
+              <button type="submit" class="btn-primary">ค้นหา</button>
+              <button type="reset" class="btn-secondary">ล้างตัวกรอง</button>
+            </form>
+            <p id="jobBrowserMessage" class="message" role="status" aria-live="polite"></p>
+            <div id="jobBrowserResults" aria-busy="false" aria-labelledby="jobBrowserTitle"></div>
+            <div id="jobBrowserPagination" class="coop-workspace-pager" aria-label="หน้าประกาศงาน"></div>
+          </section>
+
+          <div class="section-card resume-workspace" id="resumeWorkspace" aria-busy="false">
+            <div class="resume-heading"><h3 tabindex="-1">Resume ของคุณ</h3></div>
+            <div class="resume-active-source" role="status" aria-live="polite" aria-atomic="true">
+              <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+              <div><strong>Resume ที่ใช้ Matching</strong><p id="resumeMatchingNotice">กำลังตรวจสอบแหล่ง Resume ที่ใช้งาน…</p></div>
+            </div>
+            <div class="resume-mode-options" role="group" aria-label="วิธีจัดการ Resume" aria-describedby="resumeModeHelp">
+              <button type="button" class="resume-mode-card is-active" data-resume-mode="upload" aria-pressed="true" aria-controls="resumeUploadMode">
+                <i class="fa-solid fa-file-arrow-up resume-mode-icon" aria-hidden="true"></i>
+                <span><strong>อัปโหลด Resume PDF</strong><small>ใช้ไฟล์ที่เตรียมไว้ · ดูตัวอย่างและจัดการไฟล์</small></span>
+                <i class="fa-solid fa-circle-check resume-mode-check" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="resume-mode-card" data-resume-mode="builder" aria-pressed="false" aria-controls="resumeBuilderMode">
+                <i class="fa-solid fa-file-pen resume-mode-icon" aria-hidden="true"></i>
+                <span><strong>สร้าง Resume เอง</strong><small>สร้างร่างใหม่ หรือจัดการ Resume ที่บันทึกไว้</small></span>
+                <i class="fa-solid fa-circle-check resume-mode-check" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p class="job-matching-note" id="resumeModeHelp">เลือกวิธีจัดการได้โดยไม่เปลี่ยน Resume ที่ใช้ Matching · อัปโหลดไฟล์หรือกดใช้ Matching ใน Builder เพื่อเปลี่ยนฉบับที่ใช้งาน</p>
+            <button type="button" class="btn-secondary" id="resumeReload" hidden><i class="fa-solid fa-arrow-rotate-right" aria-hidden="true"></i> ลองโหลด Resume อีกครั้ง</button>
+            <div class="resume-saved-file" id="resumeSavedFile" hidden>
+              <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+              <div class="resume-saved-info"><strong id="resumeSavedName"></strong><div class="resume-file-meta"><span id="resumeSavedSize"></span><span id="resumeSavedDate"></span></div><span id="resumeSavedStatus"></span></div>
+              <div class="resume-actions" id="resumeActions">
+                <button type="button" class="btn-secondary" data-resume-action="preview"><i class="fa-solid fa-eye" aria-hidden="true"></i> ดูตัวอย่าง</button>
+                <button type="button" class="btn-secondary" data-resume-action="download"><i class="fa-solid fa-download" aria-hidden="true"></i> ดาวน์โหลด</button>
+                <button type="button" class="btn-secondary" data-resume-action="replace"><i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i> แทนที่ไฟล์</button>
+                <button type="button" class="btn-secondary resume-delete" data-resume-action="delete"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> ลบ Resume</button>
+              </div>
+            </div>
+            <div id="resumeUploadMode" class="resume-mode-content">
+            <div class="upload-box resume-dropzone" id="resumeUploadArea" hidden>
+              <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+              <div class="resume-file-picker">
+              <input
+                type="file"
+                id="resumeFile"
+                accept=".pdf,application/pdf"
+                class="resume-native-input"
+                aria-describedby="resumeFileName resumeFileSize resumeMessage resumeMatchingNotice"
+                aria-label="เลือกไฟล์เรซูเม่ PDF"
+              />
+              <label for="resumeFile" class="btn-secondary resume-file-label"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>เลือกไฟล์ PDF</label>
+              <div class="resume-file-summary" role="status" aria-live="polite"><strong id="resumeFileName">ลาก PDF มาวาง หรือเลือกไฟล์</strong><span id="resumeFileSize">PDF เท่านั้น · สูงสุด 10 MB</span></div>
+              <button type="button" class="btn-secondary resume-clear-file" id="resumeClearFile" aria-label="ยกเลิกไฟล์ที่เลือกก่อนอัปโหลด" title="ยกเลิกไฟล์ที่เลือก" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+              </div>
+
+              <button type="button" class="btn-primary" id="uploadResumeBtn" disabled>
+                <i class="fa-solid fa-upload" aria-hidden="true"></i>
+                อัปโหลดเรซูเม่
+              </button>
+              <button type="button" class="btn-secondary" id="resumeCancelReplace" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i> ยกเลิกแทนที่ไฟล์</button>
+            </div>
+            </div>
+            <div id="resumeBuilderMode" class="resume-mode-content resume-builder-entry" hidden>
+              <h4>Resume Builder · Classic v1</h4>
+              <p>สร้างและเก็บ Resume ได้หลายร่าง พร้อมแก้ไข ดูตัวอย่าง ดาวน์โหลด ทำสำเนา และเลือกฉบับสำหรับ Matching ผ่านหน้าจัดการเดิม</p>
+              <div class="resume-builder-actions">
+                <button type="button" class="btn-primary" data-open-resume-builder="new"><i class="fa-solid fa-plus" aria-hidden="true"></i> สร้าง Resume ใหม่</button>
+                <button type="button" class="btn-secondary" data-open-resume-builder="manage"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> จัดการ Resume ที่บันทึกไว้</button>
+              </div>
+              <p class="job-matching-note">การบันทึก Draft ไม่เปลี่ยน snapshot ที่ใช้ Matching · ร่างที่กำลังแก้ไขจะคงอยู่เมื่อกลับมาจากหน้าค้นหา</p>
+            </div>
+            <div id="resumeCleanup" class="resume-cleanup" role="status" hidden></div>
+            <p class="message" id="resumeMessage" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <!-- ==============================
+           Request
+           ============================== -->
+
+        <section class="content-panel" id="panel-request">
+          <div class="panel-header">
+            <h2>คำร้องสหกิจศึกษา</h2>
+
+            <p>จัดเตรียมเอกสาร ยื่นและติดตามสถานะคำร้องสหกิจศึกษา</p>
+          </div>
+
+          <section id="studentConsentDocuments" aria-label="เอกสารประกอบสหกิจศึกษา"></section>
+          <p class="message" id="coopRequestMessage" role="status" aria-live="polite"></p>
+          <button type="button" class="btn-secondary coop-request-retry" id="coopRequestsRefresh" hidden><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> ลองโหลดคำร้องอีกครั้ง</button>
+
+          <div class="section-card coop-request-current" id="coopRequestCurrent" tabindex="-1" hidden>
+            <div class="request-card-head coop-current-card-head">
+              <div>
+                <p class="coop-current-eyebrow"><i class="fa-solid fa-file-signature" aria-hidden="true"></i> คำร้องสหกิจศึกษาปัจจุบัน</p>
+                <h4 id="coopCurrentHeading">คำร้องสหกิจศึกษาปัจจุบัน</h4>
+                <p id="coopCurrentSubheading">ข้อมูลคำร้องที่กำลังดำเนินการของคุณ</p>
+              </div>
+              <span class="coop-status-badge" id="coopCurrentStatus"></span>
+            </div>
+            <div class="coop-stepper" id="coopCurrentStepper" aria-label="ความคืบหน้าคำร้องสหกิจศึกษา"></div>
+            <div class="coop-request-summary">
+              <div><span>สถานประกอบการ</span><strong id="coopCurrentCompany"></strong></div>
+              <div><span>จังหวัด</span><strong id="coopCurrentProvince"></strong></div>
+              <div><span>วันที่ยื่นคำร้อง</span><strong id="coopCurrentSubmittedAt"></strong></div>
+              <div><span>วันเริ่มสหกิจศึกษา</span><strong id="coopCurrentStartDate"></strong></div>
+              <div><span>วันสิ้นสุดสหกิจศึกษา</span><strong id="coopCurrentEndDate"></strong></div>
+              <div class="coop-request-summary-full"><span>วิธีจัดส่งหนังสือ</span><strong id="coopCurrentDeliveryMethods"></strong></div>
+            </div>
+            <p class="coop-status-summary" id="coopCurrentStatusSummary" role="status" aria-live="polite"></p>
+            <div id="coopCurrentAcademic"></div>
+            <div id="coopCurrentDocuments"></div>
+            <div class="request-actions">
+              <button type="button" class="btn-secondary" id="viewCurrentCoopRequestBtn">
+                <i class="fa-solid fa-eye" aria-hidden="true"></i> ดูรายละเอียดคำร้อง
+              </button>
+              <button type="button" class="btn-secondary" id="createAnotherCoopRequestBtn">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> เขียนคำร้องสหกิจ
+              </button>
+              <button type="button" class="btn-danger-outline" id="cancelCoopRequestBtn">
+                <i class="fa-solid fa-ban" aria-hidden="true"></i> ยกเลิกคำร้อง
+              </button>
+            </div>
+          </div>
+
+          <section id="studentAnnualSchedule" class="annual-schedule-widget" aria-label="ปฏิทินกิจกรรมสหกิจศึกษา"></section>
+          <div class="section-card coop-request-empty" id="coopRequestEmpty">
+            <div class="coop-request-empty-layout">
+              <span class="coop-request-empty-icon"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i></span>
+              <div>
+                <h4>ยังไม่มีคำร้องสหกิจศึกษา</h4>
+                <p>สร้างคำร้องเพื่อเริ่มดำเนินการออกฝึกสหกิจศึกษา</p>
+              </div>
+              <button type="button" class="btn-primary" id="createRequestBtn">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                สร้างคำร้อง
+              </button>
+            </div>
+          </div>
+
+          <div class="section-card coop-request-history" id="coopRequestHistory" tabindex="-1" hidden>
+            <div class="request-card-head">
+              <div>
+                <h4><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> ประวัติคำร้องสหกิจศึกษา</h4>
+              </div>
+              <span class="coop-request-count" id="coopRequestHistoryCount" aria-live="polite"></span>
+            </div>
+            <div class="table-wrapper coop-history-table-wrapper" id="coopRequestHistoryTable" tabindex="0" role="region" aria-label="ตารางข้อมูล เลื่อนแนวนอนเพื่อดูคอลัมน์ทั้งหมด" hidden>
+              <table class="data-table">
+                <thead><tr><th>สถานประกอบการ</th><th>จังหวัด</th><th>วันที่ยื่น</th><th>สถานะ</th><th>การดำเนินการ</th></tr></thead>
+                <tbody id="coopRequestHistoryBody"></tbody>
+              </table>
+            </div>
+            <p class="coop-history-empty" id="coopRequestHistoryEmpty" hidden>ยังไม่มีประวัติคำร้อง</p>
+          </div>
+        </section>
+
+        <!-- ==============================
+           Daily log
+           ============================== -->
+
+        <section class="content-panel" id="panel-daily">
+          <div class="panel-header daily-header">
+            <span class="daily-header-icon" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span>
+            <div>
+              <h2>บันทึกการปฏิบัติงาน</h2>
+              <p>จัดการข้อมูลการปฏิบัติงานและบันทึกผลการปฏิบัติงานสหกิจศึกษา</p>
+            </div>
+            <span class="daily-header-caption"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> บันทึกทุกวัน · ส่งทุกสัปดาห์</span>
+          </div>
+
+          <div class="section-card internship-toolbar" aria-label="เลือกสัปดาห์และส่งบันทึก">
+            <div class="daily-date-control">
+              <label for="dailyWeekDate">เลือกวันที่เพื่อดูสัปดาห์หรือประวัติ</label>
+              <div class="daily-date-actions">
+                <input type="date" id="dailyWeekDate" aria-describedby="dailyWeekSummary" />
+                <button type="button" class="btn-secondary" id="dailyReload" hidden><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> ลองโหลดอีกครั้ง</button>
+              </div>
+            </div>
+            <div class="daily-submit-actions">
+              <button type="button" class="btn-primary" id="submitDailyWeek" aria-describedby="dailyActionHelp" disabled><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> ส่งบันทึกประจำสัปดาห์ให้พี่เลี้ยง</button>
+              <button type="button" class="btn-secondary" id="dailyResendLink" aria-describedby="dailyMentorHint" disabled><i class="fa-solid fa-link" aria-hidden="true"></i> ส่งลิงก์ตรวจให้พี่เลี้ยงอีกครั้ง</button>
+            </div>
+            <p id="dailyActionHelp" class="daily-action-help">กำลังตรวจสอบข้อมูลสำหรับการส่งบันทึก</p>
+          </div>
+
+          <aside class="daily-guide" aria-labelledby="dailyGuideTitle">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            <div><h3 id="dailyGuideTitle">คำแนะนำการบันทึกและส่งงาน</h3><p>นักศึกษาควรบันทึกการปฏิบัติงานทุกวัน และส่งบันทึกประจำสัปดาห์ในช่วงวันจันทร์–วันอาทิตย์ ตามเวลาไทย หากไม่ได้ปฏิบัติงานในวันใด ให้ระบุเหตุผลให้ชัดเจน</p></div>
+          </aside>
+
+          <div class="daily-summary-grid" aria-label="สรุปสัปดาห์ที่เลือก">
+            <article class="section-card daily-summary-card">
+              <span class="daily-summary-icon" aria-hidden="true"><i class="fa-solid fa-calendar-week"></i></span>
+              <h3>สัปดาห์ที่เลือก</h3><p id="dailyWeekSummary" class="daily-summary-value">กำลังโหลด…</p><p class="daily-summary-hint">วันจันทร์–วันอาทิตย์ · เวลาไทย</p>
+            </article>
+            <article class="section-card daily-summary-card">
+              <span class="daily-summary-icon daily-icon-green" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+              <h3>สถานะการส่ง</h3><p id="dailySubmissionStatus" class="daily-summary-value">กำลังโหลด…</p><p id="dailyCompletion" class="daily-summary-hint">กำลังตรวจสอบบันทึก</p>
+            </article>
+            <article class="section-card daily-summary-card">
+              <span class="daily-summary-icon daily-icon-purple" aria-hidden="true"><i class="fa-solid fa-user-tie"></i></span>
+              <h3>ข้อมูลพี่เลี้ยง</h3><p id="dailyMentorName" class="daily-summary-value">กำลังโหลด…</p><p id="dailyMentorHint" class="daily-summary-hint">กำลังตรวจสอบข้อมูลพี่เลี้ยง</p>
+            </article>
+            <article class="section-card daily-summary-card">
+              <span class="daily-summary-icon daily-icon-orange" aria-hidden="true"><i class="fa-solid fa-clock"></i></span>
+              <h3>อัปเดตล่าสุด</h3><p id="dailyLastUpdated" class="daily-summary-value">กำลังโหลด…</p><p id="dailyUpdatedHint" class="daily-summary-hint">จากข้อมูลบันทึกและการตรวจ</p>
+            </article>
+          </div>
+          <p id="dailyStatus" class="internship-status" role="status" aria-live="polite"></p>
+
+          <section class="section-card daily-records" aria-labelledby="dailyRecordsTitle">
+            <div class="section-card-header">
+              <div><h3 id="dailyRecordsTitle"><i class="fa-solid fa-list-check" aria-hidden="true"></i> รายการบันทึกประจำวัน</h3><p>บันทึกงานในแต่ละวันของสัปดาห์ที่เลือก และติดตามสถานะการตรวจจากพี่เลี้ยง</p></div>
+              <button type="button" class="btn-secondary" id="dailyAddLog" disabled><i class="fa-solid fa-plus" aria-hidden="true"></i> เพิ่มบันทึกประจำวัน</button>
+            </div>
+            <div id="dailyEmpty" class="empty-state" hidden>
+              <i class="fa-solid fa-file-circle-plus daily-empty-icon" aria-hidden="true"></i>
+              <h4 id="dailyEmptyTitle">ยังไม่มีบันทึกการปฏิบัติงานในสัปดาห์นี้</h4>
+              <p id="dailyEmptyDescription">เมื่อมีบันทึกการปฏิบัติงาน รายการจะแสดงที่นี่ เลือกวันที่ด้านล่างเพื่อเริ่มบันทึก</p>
+            </div>
+            <div class="table-wrapper" id="dailyTableWrapper" tabindex="0" role="region" aria-label="ตารางบันทึกประจำวัน เลื่อนแนวนอนเพื่อดูคอลัมน์ทั้งหมด">
+            <table class="data-table">
+              <caption class="daily-sr-only">บันทึกประจำวันในสัปดาห์ที่เลือก</caption>
+              <thead>
+                <tr>
+                  <th scope="col">วันที่</th>
+                  <th scope="col">งานที่ปฏิบัติ</th>
+                  <th scope="col">สถานะ</th>
+                  <th scope="col">การดำเนินการ</th>
+                </tr>
+              </thead>
+
+              <tbody id="dailyLogTableBody">
+                <tr class="empty-table-row">
+                  <td colspan="4">กำลังโหลดบันทึกการปฏิบัติงาน…</td>
+                </tr>
+              </tbody>
+            </table>
+            </div>
+          </section>
+          <section id="dailyEditor" class="internship-editor" hidden aria-labelledby="dailyEditorTitle">
+            <h3 id="dailyEditorTitle">บันทึกการปฏิบัติงาน</h3>
+            <p id="dailyEntryDate"></p>
+            <form id="dailyForm">
+              <input type="hidden" id="dailyDate" />
+              <fieldset id="dailyFieldset">
+                <legend>ส่วนที่ 1 (สำหรับนักศึกษา)</legend>
+                <label>ประเภทวัน <select id="dailyKind"><option value="working">วันทำงาน</option><option value="non_working">ไม่ได้ปฏิบัติงาน (วันหยุด / ลา / เหตุผลอื่น)</option></select></label>
+                <div id="dailyWorkingFields">
+                  <label>งานที่ได้รับมอบหมาย <textarea id="daily_assigned_work" maxlength="5000"></textarea></label>
+                  <label>ผลการปฏิบัติงาน <textarea id="daily_work_result" maxlength="5000"></textarea></label>
+                  <label>ปัญหาและอุปสรรค <textarea id="daily_problems" maxlength="5000" placeholder="หากไม่มีปัญหา ระบุ ไม่มีปัญหา"></textarea></label>
+                  <label>การแก้ไข <textarea id="daily_solutions" maxlength="5000" placeholder="หากไม่ต้องแก้ไข ระบุ ไม่ต้องแก้ไข"></textarea></label>
+                </div>
+                <div id="dailyNonWorkingFields" hidden><label>เหตุผลที่ไม่ได้ปฏิบัติงาน <textarea id="daily_non_working_reason" maxlength="5000"></textarea></label></div>
+                <label>หมายเหตุ <textarea id="daily_notes" maxlength="5000"></textarea></label>
+              </fieldset>
+              <button type="submit" class="btn-primary" id="saveDailyLogBtn">บันทึกประจำวัน</button>
+            </form>
+          </section>
+          <section class="section-card daily-history-card" aria-labelledby="dailyHistoryTitle">
+            <div class="section-card-header"><div><h3 id="dailyHistoryTitle"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> ประวัติการส่งและข้อเสนอแนะจากผู้ดูแล</h3><p>ติดตามการส่งและผลการตรวจของสัปดาห์ที่เลือก</p></div></div>
+            <div id="dailyHistory"></div>
+          </section>
+        </section>
+
+        <!-- ==============================
+           Coop project
+           ============================== -->
+
+        <section class="content-panel" id="panel-coop">
+          <div class="panel-header">
+            <h2>โครงการสหกิจศึกษา</h2>
+
+            <p>จัดการหัวข้อโครงการ เอกสาร และกำหนดการสอบหัวข้อโครงการสหกิจศึกษา</p>
+          </div>
+
+          <section class="section-card coop-project-card" aria-labelledby="coopProjectInfoTitle">
+            <div class="section-card-header">
+              <div>
+                <h3 id="coopProjectInfoTitle"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> ข้อมูลโครงการสหกิจศึกษา</h3>
+                <p>ดูแลอาจารย์ที่ปรึกษาและหัวข้อโครงการของคุณ</p>
+              </div>
+            </div>
+            <div class="form-group project-advisor-field">
+              <label for="projectAdvisor">อาจารย์ที่ปรึกษาโครงการ</label>
+              <p id="projectAdvisorSelectionHelp" class="project-help">เมื่อเลือกอาจารย์ ระบบจะส่งคำขอยืนยันทันที การยืนยันอาจารย์แยกจากผลตรวจเอกสารและสถานะสอบ</p>
+              <select id="projectAdvisor" disabled aria-describedby="projectAdvisorSelectionHelp projectAdvisorStatus projectAdvisorHelp">
+                <option value="">-- เลือกอาจารย์ --</option>
+              </select>
+              <p id="projectAdvisorStatus" class="project-advisor-status" role="status" aria-live="polite" aria-busy="true"><span class="coop-status-badge project-advisor-badge">กำลังโหลดสถานะอาจารย์...</span></p>
+              <p id="projectAdvisorHelp" class="project-help">เลือกอาจารย์เพื่อส่งคำขอยืนยัน หัวข้อโครงการบันทึกและแก้ไขได้ทันที</p>
+              <p class="message" id="projectAdvisorMessage" role="status"></p>
+              <button type="button" class="btn-secondary" id="retryProjectAdvisorBtn" hidden>ลองโหลดข้อมูลอาจารย์อีกครั้ง</button>
+            </div>
+
+            <div class="form-group project-topic-field">
+              <label for="projectTitle">หัวข้อโครงการ</label>
+
+              <input
+                type="text"
+                id="projectTitle"
+                disabled
+                maxlength="500"
+                aria-describedby="projectTitleHelp"
+                placeholder="กรอกหัวข้อโครงการ"
+              />
+              <p id="projectTitleHelp" class="project-help">บันทึกและแก้ไขหัวข้อได้ โดยไม่ต้องรออาจารย์ยืนยัน</p>
+            </div>
+
+            <div class="project-actions">
+              <button type="button" class="btn-primary" id="saveProjectBtn" disabled>
+                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                บันทึกหัวข้อ
+              </button>
+
+              <p class="message" id="projectMessage" role="status"></p>
+              <button type="button" class="btn-secondary" id="retryProjectBtn" hidden>ลองโหลดหัวข้ออีกครั้ง</button>
+            </div>
+            <section id="studentProjectExamSchedule" aria-label="กำหนดการสอบหัวข้อโครงการและคณะกรรมการ" aria-live="polite"><p class="coop-help">กำลังโหลดกำหนดการสอบ...</p></section>
+          </section>
+
+          <section id="co09Student" aria-label="การสอบหัวข้อโครงการสหกิจศึกษา CO-09"></section>
+
+          <!-- Retain the upload section ID for existing anchors and navigation callers. -->
+          <section id="panel-report-upload" class="section-card project-upload-card" aria-labelledby="coopProjectUploadTitle">
+            <div class="section-card-header">
+              <div>
+                <h3 id="coopProjectUploadTitle"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> เอกสารผลงานโครงการ</h3>
+                <p>อัปโหลดรูปเล่มและโปสเตอร์ เปิดดูไฟล์ปัจจุบัน หรือเลือกไฟล์ใหม่เพื่อเปลี่ยนไฟล์เดิม</p>
+              </div>
+            </div>
+            <div class="project-upload-grid">
+              <div class="form-group project-file-card">
+                <label for="projectBookFile"><i class="fa-solid fa-book" aria-hidden="true"></i> เล่มโครงการ</label>
+                <p id="projectBookHelp" class="project-help">PDF ขนาดไม่เกิน 10MB</p>
+
+                <input
+                  type="file"
+                  id="projectBookFile"
+                  accept=".pdf,application/pdf"
+                  aria-describedby="projectBookHelp"
+                />
+                <div class="project-current-file" id="projectBookCurrent" aria-live="polite">กำลังโหลดไฟล์...</div>
+                <form class="form-group" data-project-link="project-book" novalidate>
+                  <label for="projectBookLink">ลิงก์ Overleaf ของเล่มโครงการ</label>
+                  <input id="projectBookLink" type="url" maxlength="2000" placeholder="https://www.overleaf.com/..." aria-describedby="projectBookLinkHelp" disabled>
+                  <p id="projectBookLinkHelp" class="project-help">ตรวจสอบสิทธิ์การแชร์เพื่อให้อาจารย์ที่เกี่ยวข้องเปิดเอกสารได้</p>
+                  <div class="project-actions">
+                    <button type="submit" class="btn-primary" data-link-save disabled>บันทึกลิงก์</button>
+                    <a class="btn-secondary project-file-preview" data-link-open target="_blank" rel="noopener noreferrer" hidden>เปิดลิงก์ที่บันทึก</a>
+                  </div>
+                  <p class="message" data-link-message role="status" aria-live="polite">กำลังโหลดลิงก์...</p>
+                </form>
+              </div>
+
+              <div class="form-group project-file-card">
+                <label for="posterFile"><i class="fa-solid fa-image" aria-hidden="true"></i> โปสเตอร์</label>
+                <p id="posterHelp" class="project-help">PDF, PNG หรือ JPEG ขนาดไม่เกิน 10MB</p>
+
+                <input
+                  type="file"
+                  id="posterFile"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  aria-describedby="posterHelp"
+                />
+                <div class="project-current-file" id="posterCurrent" aria-live="polite">กำลังโหลดไฟล์...</div>
+                <form class="form-group" data-project-link="poster" novalidate>
+                  <label for="posterLink">ลิงก์ Google Drive สำหรับโปสเตอร์</label>
+                  <input id="posterLink" type="url" maxlength="2000" placeholder="https://drive.google.com/..." aria-describedby="posterLinkHelp" disabled>
+                  <p id="posterLinkHelp" class="project-help">ตรวจสอบสิทธิ์การแชร์เพื่อให้อาจารย์ที่เกี่ยวข้องเปิดเอกสารได้</p>
+                  <div class="project-actions">
+                    <button type="submit" class="btn-primary" data-link-save disabled>บันทึกลิงก์</button>
+                    <a class="btn-secondary project-file-preview" data-link-open target="_blank" rel="noopener noreferrer" hidden>เปิดลิงก์ที่บันทึก</a>
+                  </div>
+                  <p class="message" data-link-message role="status" aria-live="polite">กำลังโหลดลิงก์...</p>
+                </form>
+              </div>
+            </div>
+
+            <div class="project-actions">
+              <button type="button" class="btn-primary" id="uploadProjectBtn">
+                <i class="fa-solid fa-upload" aria-hidden="true"></i>
+                อัปโหลดไฟล์ที่เลือก
+              </button>
+
+              <p class="message" id="projectUploadMessage" role="status"></p>
+              <button type="button" class="btn-secondary" id="retryProjectFilesBtn" hidden>ลองโหลดรายการไฟล์อีกครั้ง</button>
+            </div>
+          </section>
+        </section>
+
+        <!-- ==============================
+     Mentor
+     ============================== -->
+        <section class="content-panel" id="panel-mentor">
+          <div class="panel-header">
+            <h2>ข้อมูลพี่เลี้ยง</h2>
+
+            <p>จัดการข้อมูลพี่เลี้ยงสำหรับสหกิจศึกษา</p>
+          </div>
+
+          <div class="section-card">
+            <div class="request-card-head">
+              <div>
+                <h4 id="studentWorkMentorHeading">
+                  <span class="student-work-section-icon"><i class="fa-solid fa-user-tie" aria-hidden="true"></i></span>
+                  ข้อมูลพี่เลี้ยง
+                </h4>
+
+                <p>ข้อมูลที่ใช้ติดต่อและประสานงานระหว่างสหกิจศึกษา</p>
+              </div>
+            </div>
+
+            <div id="mentorEmpty" class="mentor-empty" hidden>
+              <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+              <h3>ยังไม่มีข้อมูลพี่เลี้ยง</h3>
+              <p>เพิ่มข้อมูลติดต่อพี่เลี้ยงเพื่อส่งอีเมลให้ตรวจสอบและยืนยัน</p>
+            </div>
+            <div id="mentorDetails" class="info-grid" hidden>
+              <div class="info-item">
+                <span>Email</span>
+
+                <strong id="mentorEmail">-</strong>
+              </div>
+
+              <div class="info-item">
+                <span>ชื่อ</span>
+
+                <strong id="mentorFirstName">-</strong>
+              </div>
+
+              <div class="info-item">
+                <span>นามสกุล</span>
+
+                <strong id="mentorLastName">-</strong>
+              </div>
+
+              <div class="info-item">
+                <span>ตำแหน่ง</span>
+
+                <strong id="mentorPosition">-</strong>
+              </div>
+
+              <div class="info-item mentor-verification-status" id="mentorVerificationStatusItem" hidden>
+                <span>สถานะการยืนยัน</span>
+
+                <strong id="mentorVerificationStatus" class="mentor-status-badge">
+                  <i aria-hidden="true"></i>
+                  <span id="mentorVerificationStatusLabel"></span>
+                </strong>
+
+                <p id="mentorVerificationHint" class="mentor-verification-hint" hidden></p>
+
+                <button type="button" class="btn-mock-sm mentor-resend-button" id="btnResendMentorVerification" hidden>
+                  <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                  <span id="mentorResendButtonLabel">ส่งอีเมลยืนยันอีกครั้ง</span>
+                </button>
+              </div>
+            </div>
+
+            <p
+              class="message mentor-message"
+              id="mentorMessage"
+              role="status"
+              aria-live="polite"
+            ></p>
+            <button id="mentorRetry" class="btn-mock-sm" type="button" hidden>ลองโหลดข้อมูลอีกครั้ง</button>
+            <p id="mentorSyncNote" class="mentor-sync-note" hidden>ตรวจสอบสถานะทุก 10 วินาทีขณะเปิดเมนูนี้</p>
+
+            <div class="request-actions">
+              <button type="button" class="btn-mock-sm solid" id="btnAddMentor">
+                <i class="fa-solid fa-plus"></i>
+                เพิ่มข้อมูลพี่เลี้ยง
+              </button>
+
+              <button type="button" class="btn-mock-sm" id="btnEditMentor">
+                <i class="fa-solid fa-pen"></i>
+                แก้ไขข้อมูลพี่เลี้ยง
+              </button>
+
+              <button
+                type="button"
+                class="btn-danger-outline"
+                id="btnDeleteMentor"
+                style="cursor: pointer"
+              >
+                <i class="fa-solid fa-trash"></i>
+                ลบข้อมูลพี่เลี้ยง
+              </button>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ==============================
+           Evaluate
+           ============================== -->
+
+        <section class="content-panel" id="panel-work-location" aria-label="สถานที่ปฏิบัติงาน"></section>
+        <section class="content-panel" id="panel-company-recommendation" aria-label="แนะนำสถานประกอบการ"></section>
+        <section class="content-panel" id="panel-evaluate">
+          <div class="panel-header">
+            <h2>ประเมินสถานประกอบการ</h2>
+            <p>แบบประเมินสถานประกอบการสำหรับนักศึกษาสหกิจศึกษา</p>
+          </div>
+
+          <div class="section-card evaluation-information">
+            <div class="section-card-header">
+              <h3><i class="fa-solid fa-building" aria-hidden="true"></i> ข้อมูลนักศึกษาและสถานประกอบการ</h3>
+            </div>
+            <dl class="evaluation-info-grid">
+              <div><dt>ชื่อนักศึกษา</dt><dd id="evaluationStudentName">-</dd></div>
+              <div><dt>ชื่อพี่เลี้ยง</dt><dd id="evaluationMentorName">-</dd></div>
+              <div><dt>รหัสนักศึกษา</dt><dd id="evaluationStudentId">-</dd></div>
+              <div><dt>ตำแหน่งพี่เลี้ยง</dt><dd id="evaluationMentorPosition">-</dd></div>
+              <div><dt>สาขาวิชา</dt><dd id="evaluationMajor">-</dd></div>
+              <div><dt>ช่วงเวลาปฏิบัติงาน</dt><dd id="evaluationWorkPeriod">-</dd></div>
+              <div><dt>ชื่อสถานประกอบการ</dt><dd id="evaluationCompany">-</dd></div>
+              <div><dt>วันที่ประเมิน</dt><dd id="evaluationDate">-</dd></div>
+            </dl>
+          </div>
+
+          <form id="companyEvaluationForm" novalidate>
+            <p id="evaluationScoreHelp" class="evaluation-help">เลือกคะแนน 1–10 ให้ครบทั้ง 5 ข้อ สามารถกลับมาแก้ไขแบบประเมินที่บันทึกแล้วได้</p>
+            <fieldset class="section-card evaluation-category">
+              <legend>หมวดที่ 1 การมอบหมายงานและความพร้อม</legend>
+              <div class="evaluation-question">
+                <label for="evaluationQ1"><span class="evaluation-question-number">1.</span> ความเข้าใจที่ได้รับจากงานสหกิจศึกษา เกี่ยวกับงานที่ปฏิบัติ</label>
+                <div class="evaluation-score-control">
+                  <select id="evaluationQ1" name="q1_score" required disabled aria-describedby="evaluationScoreHelp">
+                    <option value="">เลือกคะแนน</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                  </select>
+                  <span aria-hidden="true">/10</span>
+                </div>
+              </div>
+              <div class="evaluation-question">
+                <label for="evaluationQ2"><span class="evaluation-question-number">2.</span> งานที่ได้รับมอบหมายตรงตามสาขาวิชาของนักศึกษา</label>
+                <div class="evaluation-score-control">
+                  <select id="evaluationQ2" name="q2_score" required disabled aria-describedby="evaluationScoreHelp">
+                    <option value="">เลือกคะแนน</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                  </select>
+                  <span aria-hidden="true">/10</span>
+                </div>
+              </div>
+              <div class="evaluation-question">
+                <label for="evaluationQ3"><span class="evaluation-question-number">3.</span> มีการชี้แจงขั้นตอนการปฏิบัติงาน ก่อนเริ่มการปฏิบัติงาน</label>
+                <div class="evaluation-score-control">
+                  <select id="evaluationQ3" name="q3_score" required disabled aria-describedby="evaluationScoreHelp">
+                    <option value="">เลือกคะแนน</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                  </select>
+                  <span aria-hidden="true">/10</span>
+                </div>
+              </div>
+            </fieldset>
+            <fieldset class="section-card evaluation-category">
+              <legend>หมวดที่ 2 การดำเนินงานและการสนับสนุน</legend>
+              <div class="evaluation-question">
+                <label for="evaluationQ4"><span class="evaluation-question-number">4.</span> มีแผนการปฏิบัติงานชัดเจน</label>
+                <div class="evaluation-score-control">
+                  <select id="evaluationQ4" name="q4_score" required disabled aria-describedby="evaluationScoreHelp">
+                    <option value="">เลือกคะแนน</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                  </select>
+                  <span aria-hidden="true">/10</span>
+                </div>
+              </div>
+              <div class="evaluation-question">
+                <label for="evaluationQ5"><span class="evaluation-question-number">5.</span> มีการปรับปรุงแผนปฏิบัติงานเมื่อเกิดปัญหาในการปฏิบัติ</label>
+                <div class="evaluation-score-control">
+                  <select id="evaluationQ5" name="q5_score" required disabled aria-describedby="evaluationScoreHelp">
+                    <option value="">เลือกคะแนน</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                  </select>
+                  <span aria-hidden="true">/10</span>
+                </div>
+              </div>
+            </fieldset>
+            <div class="section-card evaluation-comment-card">
+              <label for="evaluationComment">ข้อเสนอแนะเพิ่มเติม <span class="evaluation-help">(ไม่บังคับ)</span></label>
+              <textarea id="evaluationComment" rows="5" maxlength="2000" disabled aria-describedby="evaluationCommentHelp" placeholder="ข้อเสนอแนะเพื่อพัฒนาการปฏิบัติงานและการดูแลนักศึกษา"></textarea>
+              <p id="evaluationCommentHelp" class="evaluation-help">ไม่เกิน 2,000 ตัวอักษร</p>
+            </div>
+            <div class="section-card evaluation-summary-card">
+              <h3>สรุปผลการประเมิน</h3>
+              <div class="evaluation-summary-grid" aria-live="polite" aria-atomic="true">
+                <div><span>คะแนนรวม</span><strong id="evaluationTotal">0 / 50</strong></div>
+                <div><span>ค่าเฉลี่ย</span><strong id="evaluationAverage">0.00 / 10</strong></div>
+              </div>
+              <p class="evaluation-help">คะแนนรวมระหว่างเลือกคำตอบ ค่าเฉลี่ยคำนวณจากทั้ง 5 ข้อ</p>
+              <div class="evaluation-actions">
+                <p class="message" id="evaluationMessage" role="status" aria-live="polite"></p>
+                <button type="submit" class="btn-primary" id="saveEvaluationBtn" disabled>บันทึกแบบประเมิน</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- ==============================
+           Transfer company
+           ============================== -->
+
+        <section class="content-panel" id="panel-transfer">
+          <div class="panel-header">
+            <h2>ขอย้ายสถานประกอบการ</h2>
+
+            <p>ส่งคำร้องขอย้ายสถานประกอบการ</p>
+          </div>
+
+          <div class="section-card">
+            <div class="form-group">
+              <label for="transferReason">
+                เหตุผลในการขอย้ายสถานประกอบการ
+              </label>
+
+              <textarea
+                id="transferReason"
+                rows="6"
+                placeholder="กรอกเหตุผล..."
+              ></textarea>
+            </div>
+
+            <button type="button" class="btn-danger" id="submitTransferBtn">
+              <i class="fa-solid fa-paper-plane"></i>
+              ส่งคำร้อง
+            </button>
+
+            <p class="message" id="transferMessage"></p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ==============================
+       Modal เพิ่มบันทึก
+       ============================== -->
+
+    <!-- ==============================
+     Modal แก้ไขประวัตินักศึกษา
+     ============================== -->
+
+    <div class="modal-overlay" id="profileEditModal" aria-hidden="true">
+      <div class="modal-box profile-edit-modal" role="dialog" aria-modal="true" aria-labelledby="profileEditModalTitle" aria-describedby="profileEditHelp" tabindex="-1">
+        <div class="modal-header">
+          <div><h3 id="profileEditModalTitle">รูปโปรไฟล์</h3><p id="profileEditHelp">เลือกรูปและยืนยันอัปโหลดแยก ส่วนข้อมูลประวัติกรอกได้โดยตรงในหน้าหลัก</p></div>
+          <button type="button" class="modal-close" id="closeProfileEditModal" aria-label="ปิด"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <form id="profileEditForm" novalidate>
+<div
+              class="profile-form-section profile-image-form-section"
+              id="profileImageEditorSection"
+            >
+              <div class="profile-form-title">
+                <i class="fa-solid fa-camera"></i>
+                <div>
+                  <h4>รูปโปรไฟล์</h4>
+                  <p>เลือกรูปใหม่และอัปโหลดเมื่อพร้อม</p>
+                </div>
+              </div>
+
+              <div class="modal-profile-image-editor">
+                <div class="modal-profile-image-preview" aria-live="polite">
+                  <i
+                    id="modalProfileImagePlaceholder"
+                    class="fa-solid fa-user"
+                    aria-hidden="true"
+                  ></i>
+                  <img id="modalProfileImage" alt="รูปโปรไฟล์นักศึกษา" hidden />
+                </div>
+
+                <div class="modal-profile-image-actions">
+                  <label for="profileImageInput" class="btn-secondary">
+                    <i class="fa-solid fa-image"></i>
+                    เลือกรูปใหม่
+                  </label>
+                  <input
+                    type="file"
+                    id="profileImageInput"
+                    accept="image/jpeg,image/png,image/webp"
+                  />
+                  <small>รองรับ JPG, PNG และ WEBP ขนาดไม่เกิน 5 MB</small>
+                  <button
+                    type="button"
+                    class="btn-primary"
+                    id="uploadProfileImageBtn"
+                    disabled
+                  >
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    อัปโหลดรูป
+                  </button>
+                  <button type="button" class="btn-secondary" id="removeProfileImageBtn" disabled>นำรูปออก</button>
+                  <p
+                    class="message"
+                    id="profileImageMessage"
+                    aria-live="polite"
+                  ></p>
+                </div>
+              </div>
+            </div>
+            <!-- Non-editable compatibility state for the existing draft adapter; one visible editor per field. -->
+            <div hidden>
+<input type="hidden" id="editPrefix" name="prefix" />
+<input type="hidden" id="editBirthDate" name="birth_date" />
+<input type="hidden" id="editHeight" name="height_cm" />
+<input type="hidden" id="editWeight" name="weight_kg" />
+<input type="hidden" id="editNationality" name="nationality" />
+<input type="hidden" id="editEthnicity" name="ethnicity" />
+<input type="hidden" id="editReligion" name="religion" />
+<input type="hidden" id="editBloodType" name="blood_type" />
+<input type="hidden" id="editMedicalConditions" name="medical_conditions" />
+<input type="hidden" id="editAllergies" name="allergies" />
+<input type="hidden" id="editSpecialAbilities" name="special_abilities" />
+<input type="hidden" id="editRelatedSkills" name="related_skills" />
+<input type="hidden" id="editHometownAddress" name="hometown_address" />
+<input type="hidden" id="editHometownPhone" name="hometown_phone" />
+<input type="hidden" id="editCurrentAddress" name="current_address" />
+<input type="hidden" id="editCurrentPhone" name="current_phone" />
+<input type="hidden" id="editFatherName" name="father_name" />
+<input type="hidden" id="editFatherAge" name="father_age" />
+<input type="hidden" id="editFatherOccupation" name="father_occupation" />
+<input type="hidden" id="editMotherName" name="mother_name" />
+<input type="hidden" id="editMotherAge" name="mother_age" />
+<input type="hidden" id="editMotherOccupation" name="mother_occupation" />
+<input type="hidden" id="editParentAddress" name="parent_address" />
+<input type="hidden" id="editParentPhone" name="parent_phone" />
+<input type="hidden" id="editEmergencyName" name="emergency_name" />
+<input type="hidden" id="editEmergencyRelation" name="emergency_relation" />
+<input type="hidden" id="editEmergencyAddress" name="emergency_address" />
+<input type="hidden" id="editEmergencyPhone" name="emergency_phone" />
+              <button id="saveProfileBtn" type="button" disabled>บันทึกประวัติ</button>
+            </div>
+            <p class="message" id="profileEditMessage" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelProfileEditBtn" type="button" class="btn-secondary">ปิดหน้าต่าง</button>
+          <button id="reloadProfileConflictBtn" type="button" class="btn-secondary" hidden>ทิ้งการแก้ไขและโหลดล่าสุด</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="coopRequestModal" aria-hidden="true">
+      <div class="modal-box coop-request-modal" role="dialog" aria-modal="true" aria-labelledby="coopRequestModalTitle">
+        <div class="modal-header coop-request-modal-head">
+          <div><h3 id="coopRequestModalTitle">ขอจัดทำหนังสือขอความอนุเคราะห์รับนักศึกษาสหกิจศึกษา</h3><p>แบบคำร้องสำหรับยื่นต่อหัวหน้าภาควิชาเทคโนโลยีสารสนเทศ</p></div>
+          <button type="button" class="modal-close" id="closeCoopRequestModal" aria-label="ปิด"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <form id="coopRequestForm" novalidate>
+          <div class="modal-body coop-request-modal-body">
+            <section class="coop-form-section coop-student-section">
+              <h4>ข้อมูลนักศึกษา <small>ข้อมูลจากระบบ</small></h4>
+              <div class="coop-readonly-grid">
+                <div><span>ชื่อ-นามสกุล</span><strong id="coopStudentName">ไม่พบข้อมูล</strong></div>
+                <div><span>รหัสนักศึกษา</span><strong id="coopStudentId">ไม่พบข้อมูล</strong></div>
+                <div><span>ชั้นปี</span><strong id="coopStudentYear">ไม่พบข้อมูล</strong></div>
+                <div><span>GPA</span><strong id="coopStudentGpa">ไม่พบข้อมูล</strong></div>
+                <div><span>เบอร์โทร</span><strong id="coopStudentPhone">ไม่พบข้อมูล</strong></div>
+                <div><span>Email</span><strong id="coopStudentEmail">ไม่พบข้อมูล</strong></div>
+              </div>
+            </section>
+            <section class="coop-form-section coop-system-section">
+              <h4>เรื่อง / เรียน <small>ข้อมูลระบบ</small></h4>
+              <div class="coop-readonly-grid">
+                <div class="coop-readonly-full"><span>เรื่อง</span><strong>ขอจัดทำหนังสือขอความอนุเคราะห์รับนักศึกษาสหกิจศึกษา</strong></div>
+                <div class="coop-readonly-full"><span>เรียน</span><strong>หัวหน้าภาควิชาเทคโนโลยีสารสนเทศ</strong></div>
+              </div>
+            </section>
+            <section class="coop-form-section coop-company-section">
+              <h4>ข้อมูลหน่วยงาน / สถานประกอบการ</h4>
+              <div class="coop-company-picker coop-form-full">
+                <label for="coopCompanySearch">ค้นหาสถานประกอบการที่มีอยู่</label>
+                <input id="coopCompanySearch" type="search" autocomplete="off" placeholder="พิมพ์ชื่อบริษัทอย่างน้อย 2 ตัวอักษร">
+                <div id="coopCompanySearchResults" class="coop-company-search-results" role="status" aria-live="polite"></div>
+                <button type="button" class="btn-secondary" id="coopManualCompanyBtn">ไม่พบสถานประกอบการที่ต้องการ — กรอกข้อมูลเอง</button>
+                <p class="message" id="coopCompanyDuplicateMessage" role="status" aria-live="polite"></p>
+                <div id="coopSelectedJobPosting" class="coop-selected-job" hidden></div>
+              </div>
+              <div class="coop-form-grid">
+                <div class="form-group coop-form-full"><label for="coopCompanyName">ชื่อบริษัท / หน่วยงาน <span aria-hidden="true">*</span></label><input id="coopCompanyName" name="company_name" maxlength="255" required></div>
+                <div class="form-group"><label for="coopCompanyProvince">จังหวัด <span aria-hidden="true">*</span></label><select id="coopCompanyProvince" name="company_province" required><option value="">เลือกจังหวัด</option><option>กรุงเทพมหานคร</option><option>กระบี่</option><option>กาญจนบุรี</option><option>กาฬสินธุ์</option><option>กำแพงเพชร</option><option>ขอนแก่น</option><option>จันทบุรี</option><option>ฉะเชิงเทรา</option><option>ชลบุรี</option><option>ชัยนาท</option><option>ชัยภูมิ</option><option>ชุมพร</option><option>เชียงราย</option><option>เชียงใหม่</option><option>ตรัง</option><option>ตราด</option><option>ตาก</option><option>นครนายก</option><option>นครปฐม</option><option>นครพนม</option><option>นครราชสีมา</option><option>นครศรีธรรมราช</option><option>นครสวรรค์</option><option>นนทบุรี</option><option>นราธิวาส</option><option>น่าน</option><option>บึงกาฬ</option><option>บุรีรัมย์</option><option>ปทุมธานี</option><option>ประจวบคีรีขันธ์</option><option>ปราจีนบุรี</option><option>ปัตตานี</option><option>พระนครศรีอยุธยา</option><option>พะเยา</option><option>พังงา</option><option>พัทลุง</option><option>พิจิตร</option><option>พิษณุโลก</option><option>เพชรบุรี</option><option>เพชรบูรณ์</option><option>แพร่</option><option>ภูเก็ต</option><option>มหาสารคาม</option><option>มุกดาหาร</option><option>แม่ฮ่องสอน</option><option>ยโสธร</option><option>ยะลา</option><option>ร้อยเอ็ด</option><option>ระนอง</option><option>ระยอง</option><option>ราชบุรี</option><option>ลพบุรี</option><option>ลำปาง</option><option>ลำพูน</option><option>เลย</option><option>ศรีสะเกษ</option><option>สกลนคร</option><option>สงขลา</option><option>สตูล</option><option>สมุทรปราการ</option><option>สมุทรสงคราม</option><option>สมุทรสาคร</option><option>สระแก้ว</option><option>สระบุรี</option><option>สิงห์บุรี</option><option>สุโขทัย</option><option>สุพรรณบุรี</option><option>สุราษฎร์ธานี</option><option>สุรินทร์</option><option>หนองคาย</option><option>หนองบัวลำภู</option><option>อ่างทอง</option><option>อำนาจเจริญ</option><option>อุดรธานี</option><option>อุตรดิตถ์</option><option>อุทัยธานี</option><option>อุบลราชธานี</option></select></div>
+                <div class="form-group"><label for="coopLetterRecipientName">เรียนถึง <span aria-hidden="true">*</span></label><input id="coopLetterRecipientName" name="letter_recipient_name" maxlength="255" required></div>
+                <div class="form-group"><label for="coopRecipientPosition">ตำแหน่ง / หน่วยงานผู้รับหนังสือ</label><input id="coopRecipientPosition" name="letter_recipient_position_department" maxlength="255"></div>
+                <div class="form-group coop-form-full"><label for="coopCompanyAddress">ที่อยู่ <span aria-hidden="true">*</span></label><textarea id="coopCompanyAddress" name="company_address" required></textarea></div>
+                <div class="form-group"><label for="coopWorkStartDate">วันเริ่มปฏิบัติงาน <span aria-hidden="true">*</span></label><input type="date" id="coopWorkStartDate" name="work_start_date" required></div>
+                <div class="form-group"><label for="coopWorkEndDate">วันสิ้นสุดปฏิบัติงาน <span aria-hidden="true">*</span></label><input type="date" id="coopWorkEndDate" name="work_end_date" required></div>
+              </div>
+            </section>
+            <fieldset class="coop-form-section coop-delivery-methods" aria-describedby="coopDeliveryMethodsHelp"><legend>การดำเนินการจัดส่งหนังสือ <span aria-hidden="true">*</span></legend><p id="coopDeliveryMethodsHelp">กรุณาทำเครื่องหมาย ✓ เลือกได้มากกว่า 1 วิธี</p>
+              <div class="coop-check-row">
+                <label class="coop-check-item"><input type="checkbox" name="delivery_methods" value="self_submit"> <span>นักศึกษานำหนังสือไปยื่นด้วยตนเอง</span></label>
+                <label class="coop-check-item"><input type="checkbox" name="delivery_methods" value="postal"> <span>ให้ภาควิชาจัดส่งให้ทางไปรษณีย์</span></label>
+                <label class="coop-check-item"><input type="checkbox" name="delivery_methods" value="email"> <span>จัดส่งให้ทาง E-mail</span></label>
+              </div>
+            </fieldset>
+            <section class="coop-form-section coop-course-section">
+              <h4>รายวิชาที่ต้องผ่านเกณฑ์ก่อนออกฝึกปฏิบัติงานสหกิจศึกษา</h4>
+              <div id="coopPrerequisiteContext" aria-label="ข้อมูลเกณฑ์จากระบบ"></div>
+              <button id="coopCatalogRetry" type="button" class="btn-secondary" hidden>ลองโหลดรายวิชาอีกครั้ง</button>
+              <p class="coop-unavailable" id="coopPrerequisiteNotice">ระบบเติมผลเดิมที่เคยตรวจยืนยันให้อัตโนมัติ กรอกเฉพาะผลการเรียนที่ยังไม่มีข้อมูล แล้วตรวจสถานะคุณสมบัติก่อนยื่นคำร้อง</p>
+              <div class="coop-course-table-wrap" tabindex="0" role="region" aria-label="รายวิชาและคุณสมบัติที่ต้องผ่าน"><table role="table" class="coop-course-table" aria-describedby="coopPrerequisiteContext coopPrerequisiteNotice"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">รายวิชา</th><th role="columnheader" scope="col">เกรดขั้นต่ำ</th><th role="columnheader" scope="col">ผลการเรียน</th><th role="columnheader" scope="col">สถานะคุณสมบัติ</th></tr></thead><tbody role="rowgroup" id="coopPrerequisiteCourses"></tbody></table></div>
+            </section>
+            <section class="coop-form-section coop-signer-section">
+              <h4>ลงชื่อผู้ยื่นคำร้อง</h4>
+              <div class="coop-readonly-grid"><div><span>ลงชื่อ</span><strong id="coopSignerName">ไม่พบข้อมูล</strong></div><div><span>ชื่อ-สกุล</span><strong id="coopSignerFullName">ไม่พบข้อมูล</strong></div></div>
+            </section>
+            <section class="coop-form-section coop-approval-section coop-form-participants">
+              <h4>อาจารย์ที่ปรึกษาประจำชั้น</h4>
+              <div class="coop-readonly-grid coop-advisor-grid">
+                <div class="coop-readonly-full"><span>อาจารย์ที่ปรึกษาประจำชั้น</span><strong id="coopAdvisorName">ยังไม่ได้กำหนดอาจารย์ที่ปรึกษาประจำชั้น</strong></div>
+                <div><span>วันที่ในแบบฟอร์ม</span><strong id="coopRequestFormDate"></strong></div>
+              </div>
+              <p class="coop-unavailable" id="coopClassAdvisorStatus" role="status" aria-live="polite" hidden></p>
+              <button type="button" class="btn-secondary" id="coopClassAdvisorRetry" hidden>ตรวจสอบอาจารย์อีกครั้ง</button>
+            </section>
+            <section class="coop-form-section coop-approval-section coop-form-participants">
+              <h4>ความเห็นชอบของหัวหน้าภาควิชา</h4>
+              <div id="coopPreviewHeadApproval" class="coop-readonly-grid" role="status" aria-live="polite"></div>
+            </section>
+            <p class="message" id="coopRequestFormMessage" role="alert" aria-live="assertive"></p>
+          </div>
+          <div class="modal-footer coop-request-modal-foot"><p id="coopSubmissionCounts" class="coop-submission-counts" role="status" aria-live="polite">ยังไม่มีผลประเมินล่าสุด</p><button type="button" class="btn-secondary" id="cancelCoopRequestModal">ปิด</button><button type="submit" class="btn-primary" id="saveCoopRequestBtn"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i><span>ยื่นคำร้อง</span></button></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="coopRequestDetailModal" aria-hidden="true">
+      <div class="modal-box coop-request-modal" role="dialog" aria-modal="true" aria-labelledby="coopRequestDetailTitle" aria-describedby="coopRequestDetailDescription">
+        <div class="modal-header coop-request-modal-head">
+          <div>
+            <h3 id="coopRequestDetailTitle">ขอจัดทำหนังสือขอความอนุเคราะห์รับนักศึกษาสหกิจศึกษา</h3>
+            <p id="coopRequestDetailDescription">รายละเอียดคำร้องสหกิจศึกษาจากระบบ</p>
+          </div>
+          <button type="button" class="modal-close" id="closeCoopRequestDetailModal" aria-label="ปิด"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <div class="modal-body" id="coopRequestDetailContent" aria-busy="false">
+          <p class="message" id="coopRequestDetailMessage" role="status" aria-live="polite"></p>
+          <button type="button" class="btn-secondary" id="coopRequestDetailRetry" hidden>ลองโหลดรายละเอียดอีกครั้ง</button>
+          <div id="coopRequestDetailData" hidden>
+            <div class="coop-detail-status"><span>สถานะคำร้อง</span><strong class="coop-status-badge" id="coopDetailStatus"></strong></div>
+            <section class="coop-form-section coop-system-section"><h4>เรื่อง / เรียน</h4><div class="coop-readonly-grid" id="coopDetailDocument"></div></section>
+            <div class="coop-detail-columns"><section class="coop-form-section coop-student-section"><h4>ข้อมูลนักศึกษา</h4><div class="coop-readonly-grid" id="coopDetailStudent"></div></section>
+            <section class="coop-form-section coop-company-section"><h4>ข้อมูลหน่วยงาน / สถานประกอบการ</h4><div class="coop-readonly-grid" id="coopDetailRequest"></div></section></div>
+            <section class="coop-form-section coop-delivery-detail"><h4>การดำเนินการจัดส่งหนังสือ</h4><div class="coop-detail-chip-list" id="coopDetailDeliveryMethods"></div></section>
+            <section class="coop-form-section coop-course-section"><h4>รายวิชาที่ต้องผ่านเกณฑ์ก่อนออกฝึกปฏิบัติงานสหกิจศึกษา</h4><p class="coop-unavailable">ข้อมูลรายวิชา ณ วันยื่นคำร้อง</p><p class="coop-unavailable" id="coopDetailPrerequisiteProgram"></p><div class="coop-course-table-wrap" tabindex="0" role="region" aria-label="ตารางข้อมูล เลื่อนแนวนอนเพื่อดูคอลัมน์ทั้งหมด"><table class="coop-course-table"><thead><tr><th>รายวิชา</th><th>ผลการเรียน</th><th>สถานะ</th></tr></thead><tbody id="coopDetailPrerequisites"></tbody></table></div></section>
+            <section class="coop-form-section" id="coopAcademicDetail" aria-live="polite"></section>
+            <section class="coop-form-section coop-signer-section"><h4>ลงชื่อผู้ยื่นคำร้อง</h4><div class="coop-readonly-grid" id="coopDetailSigner"></div></section>
+            <section class="coop-form-section coop-approval-section"><h4>ความเห็นชอบของอาจารย์ที่ปรึกษา</h4><div id="coopDetailAdvisorApproval" class="coop-readonly-grid" aria-live="polite"></div></section>
+            <section class="coop-form-section coop-approval-section"><h4>ความเห็นชอบของหัวหน้าภาควิชา</h4><div id="coopDetailHeadApproval" class="coop-readonly-grid" aria-live="polite"></div></section>
+            <section class="coop-form-section"><h4>ประวัติการดำเนินการ</h4><ol id="coopDetailReviewHistory"></ol></section>
+            <section class="coop-form-section"><div id="coopDetailDocuments"></div></section>
+            <section class="coop-form-section coop-progress-section"><h4>สถานะการดำเนินการ</h4><div class="coop-stepper" id="coopDetailStepper"></div></section>
+          </div>
+        </div>
+        <div class="modal-footer coop-request-modal-foot"><button type="button" class="btn-secondary" id="closeCoopRequestDetailFooterBtn">ปิด</button></div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="mentorModal" aria-hidden="true">
+      <div class="modal-box mentor-modal" role="dialog" aria-modal="true" aria-labelledby="mentorModalTitle">
+        <div class="modal-header">
+          <div>
+            <h3 id="mentorModalTitle">เพิ่มข้อมูลพี่เลี้ยง</h3>
+            <p id="mentorModalDescription">กรอกข้อมูลสำหรับติดต่อพี่เลี้ยงสหกิจศึกษา</p>
+          </div>
+          <button type="button" class="modal-close" id="closeMentorModal" aria-label="ปิด">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <form id="mentorForm" novalidate>
+          <div class="modal-body">
+            <div class="mentor-form-grid">
+              <div class="form-group mentor-form-full">
+                <label for="mentorFormEmail">อีเมล</label>
+                <input type="email" id="mentorFormEmail" name="email" autocomplete="email" required />
+              </div>
+              <div class="form-group">
+                <label for="mentorFormFirstName">ชื่อ</label>
+                <input type="text" id="mentorFormFirstName" name="first_name" autocomplete="given-name" required />
+              </div>
+              <div class="form-group">
+                <label for="mentorFormLastName">นามสกุล</label>
+                <input type="text" id="mentorFormLastName" name="last_name" autocomplete="family-name" required />
+              </div>
+              <div class="form-group mentor-form-full">
+                <label for="mentorFormPosition">ตำแหน่ง</label>
+                <input type="text" id="mentorFormPosition" name="position" autocomplete="organization-title" required />
+              </div>
+            </div>
+            <p class="message" id="mentorFormMessage" role="alert" aria-live="assertive"></p>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-secondary" id="cancelMentorModal">ยกเลิก</button>
+            <button type="submit" class="btn-primary" id="saveMentorBtn">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>บันทึกข้อมูล</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <!-- ==============================
+       Footer
+       ============================== -->
+
+    <footer class="footer">
+      <p>
+        © Development of a Web Platform for Co-operative Education Management
+      </p>
+    </footer>
+
+    <div data-coop-assistant-role="student"></div>
+    <script type="module" src="/src/ui/coopAssistant.js"></script>
+    <script type="module" src="/src/pages/student_coop.js"></script>
+  </body>
+</html>

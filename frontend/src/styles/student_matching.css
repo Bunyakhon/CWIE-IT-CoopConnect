@@ -1,0 +1,159 @@
+/* Scoped S03/S04/S19 presentation; shared theme and capacity view remain authoritative. */
+:is(#panel-job-matching, .student-job-modal) .job-matching-modes {
+  display: flex; flex-wrap: wrap; gap: 4px; padding: 5px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+}
+:is(#panel-job-matching, .student-job-modal) .job-matching-modes button {
+  flex: 1 1 auto; min-height: 42px; padding: 9px 14px; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--muted); white-space: nowrap;
+}
+:is(#panel-job-matching, .student-job-modal) .job-matching-modes button[aria-pressed="true"] {
+  background: var(--primary); color: var(--white); box-shadow: 0 2px 6px rgb(15 23 42 / 10%);
+}
+:is(#panel-job-matching, .student-job-modal) .job-matching-modes button[aria-busy="true"] { background: var(--surface); color: var(--primary); }
+:is(#panel-job-matching, .student-job-modal) .job-matching-modes button:disabled { opacity: .55; cursor: not-allowed; }
+:is(#panel-job-matching, .student-job-modal) :is(button, summary, a):focus-visible,
+#resumeWorkspace .resume-file-picker:focus-within { outline: 3px solid var(--primary); outline-offset: 3px; }
+:is(#panel-job-matching, .student-job-modal) .job-matching-method { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; }
+:is(#panel-job-matching, .student-job-modal) .job-matching-method summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+:is(#panel-job-matching, .student-job-modal) .job-matching-method .job-matching-note { margin: 10px 0 0; }
+:is(#panel-job-matching, .student-job-modal) .job-matching-result-source { padding: 10px 14px; font-weight: 600; border-radius: 10px; }
+:is(#panel-job-matching, .student-job-modal) .job-matching-results { align-items: stretch; gap: 18px; }
+:is(#panel-job-matching, .student-job-modal) .job-recommendation-card { display: flex; flex-direction: column; min-width: 0; height: 100%; box-sizing: border-box; padding: 20px; gap: 12px; border-radius: 16px; }
+:is(#panel-job-matching, .student-job-modal) .job-recommendation-heading { display: flex; align-items: flex-start; gap: 12px; }
+:is(#panel-job-matching, .student-job-modal) .job-matching-rank { flex: 0 0 auto; display: inline-flex; justify-content: center; align-items: center; min-width: 40px; height: 36px; padding: 0 8px; border-radius: 10px; font-size: 1rem; }
+:is(#panel-job-matching, .student-job-modal) .job-recommendation-identity { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+:is(#panel-job-matching, .student-job-modal) .job-matching-title { font-size: 1.1rem; line-height: 1.5; margin: 0; }
+:is(#panel-job-matching, .student-job-modal) .job-matching-company { margin: 4px 0; line-height: 1.5; }
+:is(#panel-job-matching, .student-job-modal) .job-card-category { display: block; color: var(--primary); font-size: .82rem; font-weight: 600; }
+:is(#panel-job-matching, .student-job-modal) .job-source-label { display: block; margin-top: 4px; font-size: .75rem; }
+:is(#panel-job-matching, .student-job-modal) .job-recommendation-score { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: .8rem; }
+:is(#panel-job-matching, .student-job-modal) .job-recommendation-score strong { flex: 0 0 auto; font-size: 1.55rem; }
+:is(#panel-job-matching, .student-job-modal) .job-score-track { height: 6px; margin: 0; }
+:is(#panel-job-matching, .student-job-modal) .job-recommendation-card .job-matching-metadata--facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; padding: 14px 0; border-block: 1px solid var(--border); }
+:is(#panel-job-matching, .student-job-modal) .job-card-fact { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
+:is(#panel-job-matching, .student-job-modal) .job-card-fact > i { flex: 0 0 16px; margin-top: 4px; color: var(--primary); font-size: .85rem; }
+:is(#panel-job-matching, .student-job-modal) .job-card-fact > div { min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+:is(#panel-job-matching, .student-job-modal) .job-card-fact small { font-size: .72rem; color: var(--muted); }
+:is(#panel-job-matching, .student-job-modal) .job-card-fact > div > span { font-size: .84rem; }
+:is(#panel-job-matching, .student-job-modal) .job-card-fact:last-child { grid-column: 1 / -1; }
+:is(#panel-job-matching, .student-job-modal) .job-card-evidence { min-height: 62px; }
+:is(#panel-job-matching, .student-job-modal) .job-card-evidence p { margin: 0 0 8px; }
+:is(#panel-job-matching, .student-job-modal) .job-card-details { padding: 10px 0; overflow-wrap: anywhere; }
+:is(#panel-job-matching, .student-job-modal) .job-card-details summary { cursor: pointer; color: var(--primary); font-weight: 600; }
+:is(#panel-job-matching, .student-job-modal) .job-card-details p { white-space: pre-wrap; line-height: 1.7; }
+:is(#panel-job-matching, .student-job-modal) .job-card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; margin-top: auto; padding-top: 10px; gap: 8px; }
+:is(#panel-job-matching, .student-job-modal) .job-card-actions .job-matching-coop-request { grid-column: 1 / -1; }
+:is(#panel-job-matching, .student-job-modal) .job-card-actions button { min-width: 0; min-height: 42px; font-size: .82rem; overflow-wrap: anywhere; }
+#resumeWorkspace { min-width: 0; scroll-margin-top: 24px; }
+#resumeWorkspace .resume-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+#resumeWorkspace .resume-heading h3 { margin: 0; }
+#resumeWorkspace .resume-active-source { display: flex; gap: 12px; align-items: flex-start; margin: 18px 0; padding: 16px; border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: var(--radius-sm); background: var(--primary-soft); }
+#resumeWorkspace .resume-active-source > i { color: var(--primary); margin-top: 4px; }
+#resumeWorkspace .resume-active-source > div { min-width: 0; overflow-wrap: anywhere; }
+#resumeWorkspace .resume-active-source strong { color: var(--primary-dark); font-size: .9rem; }
+#resumeWorkspace .resume-active-source p { margin: 6px 0 0; color: var(--text); font-size: .84rem; line-height: 1.7; }
+#resumeWorkspace .resume-active-source:is([data-kind="unknown"], [data-kind="profile"]) { background: var(--bg); }
+#resumeWorkspace .resume-mode-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+#resumeWorkspace .resume-mode-card { display: flex; align-items: flex-start; gap: 12px; min-width: 0; width: 100%; padding: 18px; border: 2px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+#resumeWorkspace .resume-mode-card > span { flex: 1; min-width: 0; display: grid; gap: 6px; overflow-wrap: anywhere; }
+#resumeWorkspace .resume-mode-card strong { font-size: .95rem; }
+#resumeWorkspace .resume-mode-card small { color: var(--muted); font-size: .8rem; line-height: 1.6; font-weight: 400; }
+#resumeWorkspace .resume-mode-icon { color: var(--primary); font-size: 1.4rem; margin-top: 2px; }
+#resumeWorkspace .resume-mode-check { color: var(--primary); opacity: 0; margin-top: 3px; }
+#resumeWorkspace .resume-mode-card.is-active { border-color: var(--primary); background: var(--primary-soft); box-shadow: var(--shadow-sm); }
+#resumeWorkspace .resume-mode-card.is-active .resume-mode-check { opacity: 1; }
+#resumeWorkspace .resume-mode-card:hover:not(:disabled) { border-color: var(--primary); }
+#resumeWorkspace :is(.resume-mode-card, .resume-builder-actions button):focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+#resumeWorkspace .resume-mode-card:disabled { opacity: .6; cursor: not-allowed; }
+#resumeWorkspace .resume-mode-content { margin-top: 18px; }
+#resumeWorkspace .resume-builder-entry { padding: 20px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
+#resumeWorkspace .resume-builder-entry h4 { margin: 0 0 10px; color: var(--primary-dark); }
+#resumeWorkspace .resume-builder-entry p { color: var(--muted); font-size: .85rem; line-height: 1.7; overflow-wrap: anywhere; }
+#resumeWorkspace .resume-builder-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 18px; }
+#resumeWorkspace .resume-builder-actions button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; white-space: nowrap; }
+#panel-resume-builder #resumeBuilderReturn { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px; min-height: 44px; white-space: normal; }
+#resumeWorkspace .resume-saved-file { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; align-items: start; padding: 16px; margin-top: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); }
+#resumeWorkspace .resume-saved-file > i { color: var(--primary); font-size: 1.8rem; padding-top: 4px; }
+#resumeWorkspace .resume-saved-info { min-width: 0; display: grid; gap: 8px; overflow-wrap: anywhere; }
+#resumeWorkspace .resume-file-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--muted); }
+#resumeWorkspace #resumeSavedStatus { font-size: .8rem; color: var(--color-success); }
+#resumeWorkspace .resume-saved-file[data-status="failed"] #resumeSavedStatus { color: var(--color-danger); }
+#resumeWorkspace .resume-saved-file:not([data-status="ready"]):not([data-status="failed"]) #resumeSavedStatus { color: var(--muted); }
+#resumeWorkspace .resume-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; }
+#resumeWorkspace .resume-actions button { flex: 1 0 auto; min-height: 44px; padding: 10px 14px; font-size: .875rem; }
+#resumeWorkspace :is(.resume-actions button, #uploadResumeBtn, #resumeCancelReplace, #resumeReload, .resume-file-label, .resume-clear-file) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; word-break: normal; }
+#resumeWorkspace .resume-actions .resume-delete { color: var(--white); background: var(--color-danger); border-color: var(--color-danger); }
+#resumeWorkspace .resume-actions .resume-delete:hover:not(:disabled) { color: var(--white); background: var(--color-danger-hover); border-color: var(--color-danger-hover); }
+#resumeWorkspace button:disabled { opacity: .55; cursor: not-allowed; }
+#resumeWorkspace #resumeUploadArea { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 12px; padding: 18px; margin-top: 12px; min-height: 0; border: 1px dashed var(--border); border-radius: 12px; text-align: left; background: var(--bg); }
+#resumeWorkspace #resumeUploadArea > i { font-size: 1.65rem; margin: 0; color: var(--primary); }
+#resumeWorkspace #resumeUploadArea.is-dragging { border-color: var(--primary); }
+#resumeWorkspace .resume-file-picker { flex: 1 1 260px; display: flex; align-items: center; gap: 12px; min-width: 0; max-width: none; margin: 0; padding: 0; border: 0; background: transparent; }
+#resumeWorkspace .resume-file-summary { min-width: 0; overflow-wrap: anywhere; }
+#resumeWorkspace .resume-file-summary strong { font-size: .88rem; }
+#resumeWorkspace .resume-file-summary span { display: block; font-size: .78rem; }
+#resumeWorkspace .resume-clear-file { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+#resumeWorkspace #uploadResumeBtn, #resumeWorkspace #resumeCancelReplace, #resumeWorkspace #resumeReload { margin: 0; min-height: 44px; font-size: .875rem; }
+#resumeWorkspace .resume-cleanup { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: .85rem; }
+#resumeWorkspace [hidden] { display: none !important; }
+.resume-preview-modal { width: min(960px, 96vw); }
+.resume-preview-modal iframe { width: 100%; height: min(68vh, 800px); border: 1px solid var(--border); border-radius: 8px; }
+@media (max-width: 640px) {
+  :is(#panel-job-matching, .student-job-modal) .job-matching-results-header { align-items: stretch; flex-direction: column; }
+  :is(#panel-job-matching, .student-job-modal) .job-matching-modes { width: 100%; box-sizing: border-box; }
+  :is(#panel-job-matching, .student-job-modal) .job-matching-modes button { padding: 9px 6px; font-size: .78rem; }
+  :is(#panel-job-matching, .student-job-modal) .job-recommendation-card { padding: 16px; }
+  #resumeWorkspace .resume-file-picker { flex-wrap: wrap; }
+  #resumeWorkspace .resume-file-summary { flex: 1 1 140px; }
+  #resumeWorkspace #resumeUploadArea > button { width: 100%; }
+  #resumeWorkspace .resume-mode-options { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #resumeWorkspace .resume-mode-card, #resumeWorkspace .resume-builder-entry { padding: 14px; }
+  #resumeWorkspace .resume-builder-actions { flex-direction: column; }
+  #resumeWorkspace .resume-builder-actions button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#panel-job-matching, .student-job-modal) *, :is(#panel-job-matching, .student-job-modal) *::before, :is(#panel-job-matching, .student-job-modal) *::after { animation: none !important; transition: none !important; }
+}
+
+/* The same card renderer lives in the body portal for student company/job details. */
+.student-job-modal { width: min(1040px, 100%); max-width: calc(100vw - 24px); color: var(--text); background: var(--surface); }
+.student-job-modal > header, .student-job-modal > footer { position: sticky; z-index: 2; flex-shrink: 0; background: var(--surface); }
+.student-job-modal > header { top: 0; display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 12px; }
+.student-job-modal > footer { bottom: 0; gap: 10px; }
+.student-job-modal > header h2 { color: var(--primary-dark); margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.student-job-modal .f05-modal-heading { min-width: 0; }
+.student-job-modal .f05-modal-heading-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--primary); background: var(--primary-soft); }
+.student-job-modal .f05-modal-heading-icon svg { width: 22px; height: 22px; }
+.student-job-modal > header .student-job-modal-close { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; min-width: 40px; padding: 0; border: 1px solid var(--border); border-radius: 9px; color: var(--text); background: var(--surface); }
+.student-job-modal .student-job-modal-close i { display: inline-block; width: 1em; height: 1em; line-height: 1; font-size: 18px; color: inherit; }
+.student-job-modal .coop-workspace-modal-body { min-width: 0; max-width: 100%; padding: 20px; overflow-x: hidden; overflow-y: auto; }
+.student-job-modal .coop-workspace-modal-body > p:empty { display: none; }
+.student-job-modal .student-company-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.student-job-modal .student-job-card-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.student-job-modal .job-recommendation-card { border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm); }
+.student-job-modal .job-card-details p { white-space: pre-wrap; }
+.student-job-modal .job-card-actions :is(button, a) { border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; font: inherit; font-size: .85rem; line-height: 1.5; cursor: pointer; }
+.student-job-modal .job-card-actions .btn-secondary { background: var(--surface); color: var(--primary); }
+.student-job-modal .job-card-actions .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--white); }
+.student-job-modal .job-card-actions button:disabled { opacity: .6; cursor: not-allowed; }
+.student-job-modal .job-contact-details { padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+.student-job-modal .job-contact-fields { display: grid; grid-template-columns: minmax(90px, .3fr) minmax(0, 1fr); gap: 8px 12px; }
+.student-job-modal .job-contact-fields dd { margin: 0; overflow-wrap: anywhere; }
+.student-job-modal .job-development-label { padding: 8px 12px; border-radius: 8px; background: var(--primary-soft); color: var(--muted); font-size: .82rem; }
+.student-job-modal .job-matching-note { font-size: .83rem; color: var(--muted); line-height: 1.6; }
+:is(#panel-job-matching, .student-job-modal) .job-score-breakdown { margin: 8px 0 14px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+:is(#panel-job-matching, .student-job-modal) .job-score-breakdown summary { font-weight: 600; cursor: pointer; color: var(--primary); }
+:is(#panel-job-matching, .student-job-modal) .job-score-breakdown h5 { margin: 14px 0 8px; font-size: .85rem; }
+:is(#panel-job-matching, .student-job-modal) .job-score-components { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 7px 12px; margin: 0 0 12px; font-size: .78rem; }
+:is(#panel-job-matching, .student-job-modal) .job-score-components dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+:is(#panel-job-matching, .student-job-modal) .job-skill-chips--unproven .job-skill-chip { border: 1px dashed var(--border); color: var(--muted); background: var(--bg); }
+@media (max-width: 640px) {
+  .student-job-modal { max-width: calc(100vw - 12px); max-height: 94dvh; }
+  .student-job-modal > header, .student-job-modal > footer { padding: 12px; }
+  .student-job-modal .coop-workspace-modal-body { padding: 12px; }
+  .student-job-modal .job-contact-fields { grid-template-columns: minmax(0, 1fr); }
+  .student-job-modal .job-card-actions { grid-template-columns: minmax(0, 1fr); }
+  :is(#panel-job-matching, .student-job-modal) .job-score-components { grid-template-columns: minmax(0, 1fr); }
+  :is(#panel-job-matching, .student-job-modal) .job-score-components dd { margin-bottom: 5px; }
+}

@@ -1,0 +1,15 @@
+.env*
+.git
+__pycache__
+*.py[cod]
+.venv
+venv
+.pytest_cache
+tests
+*.log
+data/raw/**
+data/models/**
+data/embeddings/**
+data/processed/**
+!data/processed/chatbot/
+!data/processed/chatbot/faq_seed.json

@@ -1,0 +1,63 @@
+.public-search-page .public-search-main { padding-top: 32px; padding-bottom: 120px; }
+.public-search-page .public-search-heading { margin-bottom: var(--space-6); }
+.public-search-page h1 { color: var(--text); font-size: var(--ui-text-title); line-height: 1.4; }
+.public-search-page .public-search-heading p { color: var(--muted); margin-top: var(--space-2); }
+.public-search-page .public-search-form { padding: var(--space-6); background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.public-search-page .public-search-form > label { font-weight: 600; }
+.public-search-page .public-search-bar { display: flex; gap: var(--space-3); margin-top: var(--space-2); }
+.public-search-page .public-search-bar input { flex: 1; min-width: 0; }
+.public-search-page .public-search-bar button { flex: 0 0 auto; border: 0; min-height: 44px; padding-inline: 22px; cursor: pointer; }
+.public-search-page .public-filter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+.public-search-page .filter-field { min-width: 0; }
+.public-search-page .public-advanced-filters { margin-top: var(--space-4); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+.public-search-page summary { min-height: 44px; padding-block: 10px; cursor: pointer; color: var(--primary); font-weight: 600; }
+.public-search-page .public-filter-footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
+.public-search-page #resetSearch { margin-left: auto; cursor: pointer; }
+.public-search-page .public-filter-footer > button { min-height: 44px; border: 0; cursor: pointer; }
+.public-search-page .public-query-summary { color: var(--muted); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
+.public-search-page .public-search-results { margin-top: 32px; container: public-results / inline-size; }
+.public-search-page .public-results-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-4); }
+.public-search-page .public-results-heading h2 { font-size: var(--ui-text-section); scroll-margin-top: 150px; }
+.public-search-page #resultsCount { color: var(--muted); }
+.public-search-page .public-job-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: stretch; }
+.public-search-page .job-card { width: auto; min-width: 0; margin: 0; gap: var(--space-3); animation: none; }
+.public-search-page .job-card:hover { transform: none; }
+.public-search-page .job-card-top { justify-content: flex-start; align-items: flex-start; }
+.public-search-page .job-company-heading { min-width: 0; }
+.public-search-page .company-name { margin: 0; color: var(--text); font-weight: 600; }
+.public-search-page .job-company-location { color: var(--muted); font-size: var(--ui-text-sm); margin-top: 2px; }
+.public-search-page .job-title { font-size: var(--ui-text-card); }
+.public-search-page .job-tags { margin: 0; gap: 6px; }
+.public-search-page .job-tags .tag { margin: 0; background: var(--primary-soft); color: var(--primary); padding: 4px 8px; font-size: var(--ui-text-sm); }
+.public-search-page .job-compensation { padding-top: var(--space-2); }
+.public-search-page .job-capacity { padding-top: 0; }
+.public-search-page .public-search-feedback { padding: 40px 16px; text-align: center; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--white); color: var(--muted); }
+.public-search-page .public-search-feedback button { display: inline-flex; align-items: center; border: 0; min-height: 44px; margin-top: var(--space-4); cursor: pointer; }
+.public-search-page .public-search-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); margin-top: var(--space-6); }
+.public-search-page .public-page-numbers { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; }
+.public-search-page .public-search-pagination button { min-width: 44px; min-height: 44px; border: 1px solid var(--border); background: var(--white); cursor: pointer; }
+.public-search-page .public-search-pagination [aria-current="page"] { color: var(--white); background: var(--primary); border-color: var(--primary); }
+.public-search-page .public-search-pagination button:disabled { opacity: .5; cursor: default; }
+.public-search-page #pageStatus { flex: 1 1 100%; text-align: center; color: var(--muted); font-size: var(--ui-text-sm); }
+.public-search-page .public-skeleton-card { display: grid; gap: var(--space-4); padding: var(--space-4); min-height: 300px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--white); }
+.public-search-page .public-skeleton-line { display: block; height: 18px; border-radius: var(--radius-sm); background: var(--border); }
+.public-search-page .public-skeleton-line:nth-child(2n) { width: 65%; }
+.public-search-page summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+@container public-results (min-width: 540px) {
+  .public-search-page .public-job-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container public-results (min-width: 810px) {
+  .public-search-page .public-job-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container public-results (min-width: 1080px) {
+  .public-search-page .public-job-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 800px) {
+  .public-search-page .public-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 550px) {
+  .public-search-page .public-search-form { padding: var(--space-4); }
+  .public-search-page .public-filter-grid { grid-template-columns: minmax(0, 1fr); }
+  .public-search-page .public-search-bar button { padding-inline: 16px; }
+  .public-search-page #resetSearch { margin-left: 0; }
+}

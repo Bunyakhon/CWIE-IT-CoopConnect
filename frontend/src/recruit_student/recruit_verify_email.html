@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ยืนยันอีเมลสถานประกอบการ | CWIE-IT CoopConnect</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <link rel="stylesheet" href="/src/styles/recruit.css" />
+    <link rel="stylesheet" href="/src/styles/company_management.css" />
+  </head>
+  <body class="recruit-page recruit-verification-page organization-page">
+    <header class="navbar">
+      <div class="nav-container">
+        <a href="/index.html" class="brand">
+          <img src="/images/logo_kiwi.png" alt="โลโก้ CWIE-IT CoopConnect" class="brand-logo" />
+          <div class="brand-text"><strong>CWIE-IT CoopConnect</strong><span>ระบบจัดการสหกิจศึกษา</span></div>
+        </a>
+      </div>
+    </header>
+
+    <main class="recruit-verification-main">
+      <section class="recruit-verification-card org-access-card" aria-labelledby="verificationTitle">
+        <div class="recruit-verification-icon" id="verificationIcon" aria-hidden="true"></div>
+        <div id="verificationResult" role="status" aria-live="polite" aria-atomic="true" aria-busy="true">
+          <p class="recruit-verification-eyebrow">CWIE-IT CoopConnect FOR ORGANIZATIONS</p>
+          <h1 id="verificationTitle">กำลังตรวจสอบลิงก์ยืนยันอีเมล</h1>
+          <p id="verificationMessage">กรุณารอสักครู่ ระบบกำลังยืนยันอีเมลของสถานประกอบการ</p>
+        </div>
+        <ol id="verificationSteps" class="org-progress-steps" aria-label="ขั้นตอนประกาศรับสมัคร" hidden>
+          <li class="is-complete"><span data-org-icon="check"></span><span>ส่งข้อมูลประกาศ</span></li>
+          <li class="is-complete"><span data-org-icon="check"></span><span>ยืนยันอีเมล</span></li>
+          <li aria-current="step"><span data-org-icon="clock"></span><span>รอเจ้าหน้าที่พิจารณา</span></li>
+          <li><span data-org-icon="circle"></span><span>เผยแพร่ประกาศ</span></li>
+        </ol>
+        <div class="org-card-actions">
+          <a id="verificationManagement" class="company-button company-button--primary" href="/src/company_management/company_management.html" hidden>ไปยังพื้นที่จัดการสถานประกอบการ <span data-org-icon="arrowRight"></span></a>
+          <a class="company-button" href="/index.html">กลับสู่หน้าแรก</a>
+        </div>
+        <p id="verificationManagementHelp" class="org-card-help" hidden>ขอลิงก์จัดการผ่านอีเมลที่ยืนยันแล้ว เพื่อเข้าสู่พื้นที่จัดการของบริษัทบนอุปกรณ์นี้</p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-copyright"><p>© CWIE-IT CoopConnect — Co-operative Education Management System</p></div>
+    </footer>
+
+    <script type="module" src="/src/pages/recruitVerifyEmail.js"></script>
+  </body>
+</html>

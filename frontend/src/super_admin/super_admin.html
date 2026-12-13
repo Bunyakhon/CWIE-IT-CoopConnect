@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ผู้ดูแลระบบ | CWIE-IT CoopConnect</title>
+  <link rel="stylesheet" href="/src/styles/main.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/src/styles/super_admin.css">
+</head>
+<body class="super-admin-page">
+  <a class="admin-skip" href="#adminMain">ข้ามไปเนื้อหา</a>
+  <header class="navbar" id="adminHeader">
+    <div class="nav-container">
+      <a href="/index.html" class="brand"><img src="/images/logo_kiwi.png" alt="โลโก้ CWIE-IT CoopConnect" class="brand-logo"><div class="brand-text"><strong>CWIE-IT CoopConnect</strong><span>ระบบจัดการสหกิจศึกษา</span></div></a>
+      <div class="nav-right">
+        <span id="adminName">กำลังตรวจสอบบัญชี...</span>
+        <a id="adminTeacherDashboard" class="admin-button secondary" href="/src/teacher_coop/teacher_coop.html" hidden>กลับไปหน้าอาจารย์</a>
+        <button id="adminLogout" type="button" class="admin-button secondary">ออกจากระบบ</button>
+        <button id="adminMenuToggle" type="button" class="admin-button secondary admin-menu-toggle" aria-controls="adminSidebar" aria-expanded="false"><span data-admin-icon="menu" aria-hidden="true"></span>เมนู</button>
+      </div>
+    </div>
+  </header>
+  <div id="adminDrawerBackdrop" class="admin-drawer-backdrop" hidden></div>
+  <div class="admin-layout">
+    <aside class="admin-sidebar" id="adminSidebar" aria-labelledby="adminSidebarTitle" tabindex="-1" inert>
+      <div class="admin-sidebar-heading"><div><p class="admin-eyebrow">ADMIN WORKSPACE</p><h1 id="adminSidebarTitle">ผู้ดูแลระบบ</h1></div><button id="adminMenuClose" class="admin-button secondary admin-menu-toggle" type="button" aria-label="ปิดเมนู">ปิด</button></div>
+      <p class="admin-muted">จัดการระบบสหกิจศึกษา</p>
+      <label class="admin-workspace-label">พื้นที่ทำงาน<select id="adminWorkspace" disabled><option value="system">บริหารระบบ</option><option value="teacher">อาจารย์</option><option value="project_advisor">ที่ปรึกษาโครงการ</option><option value="department_head">หัวหน้าภาควิชา</option><option value="department_staff">เจ้าหน้าที่ภาควิชา</option><option value="chair">ประธานสหกิจศึกษา</option></select></label>
+      <nav aria-label="เมนูผู้ดูแลระบบ" id="adminNav">
+        <p class="admin-nav-group">ภาพรวมและการเข้าถึง</p>
+        <a href="#overview" data-panel="overview" hidden><span data-admin-icon="overview" aria-hidden="true"></span><span>ภาพรวมระบบ<small>สรุปข้อมูลและงานที่รอ</small></span></a>
+        <a href="#accounts" data-panel="accounts" hidden><span data-admin-icon="accounts" aria-hidden="true"></span><span>จัดการบัญชีผู้ใช้งาน<small>ค้นหาและดูรายละเอียดบัญชี</small></span></a>
+        <a href="#permissions" data-panel="permissions" hidden><span data-admin-icon="permissions" aria-hidden="true"></span><span>บทบาทและสิทธิ์<small>ตรวจสอบสิทธิ์ที่ได้รับ</small></span></a>
+        <p class="admin-nav-group">ข้อมูลและการดำเนินการ</p>
+        <a href="#workspaces" id="adminCriteriaShortcut" hidden><i class="fa-solid fa-list-check" aria-hidden="true"></i><span>จัดการเกณฑ์การออกสหกิจศึกษา<small>หลักสูตรและปีการศึกษาตามสิทธิ์</small></span></a>
+        <a href="#week5" data-panel="week5" hidden><i class="fa-solid fa-users-gear" aria-hidden="true"></i><span>ที่ปรึกษาและการมอบหมาย<small>คำขอ การยืนยัน และประธานสหกิจ</small></span></a>
+        <a href="#data" data-panel="data" hidden><span data-admin-icon="data" aria-hidden="true"></span><span>จัดการข้อมูลระบบ<small>ข้อมูลกลางและโมดูลสหกิจ</small></span></a>
+        <a href="#settings" data-panel="settings" hidden><span data-admin-icon="settings" aria-hidden="true"></span><span>ตั้งค่าระบบ<small>ค่าการใช้งานที่รองรับ</small></span></a>
+        <a href="#audit" data-panel="audit" hidden><span data-admin-icon="audit" aria-hidden="true"></span><span>ประวัติการดำเนินการ<small>บันทึกจากระบบผู้ดูแล</small></span></a>
+        <p class="admin-nav-group">บัญชี</p>
+        <a href="#self" data-panel="self" hidden><span data-admin-icon="self" aria-hidden="true"></span><span>บัญชีของฉัน<small>ข้อมูลบัญชีและความปลอดภัย</small></span></a>
+      </nav>
+      <div class="admin-sidebar-footer"><span class="admin-badge">Local Development</span><p class="admin-scope">สิทธิ์ผู้ดูแลระบบแยกจากสิทธิ์อนุมัติงานสหกิจศึกษา</p><button id="adminSidebarLogout" class="admin-button secondary" type="button">ออกจากระบบ</button></div>
+    </aside>
+    <main class="admin-main" id="adminMain" tabindex="-1">
+      <div class="admin-heading"><div><p class="admin-eyebrow">พื้นที่จัดการระบบ / <span id="adminBreadcrumb">ภาพรวมระบบ</span></p><h2 id="adminTitle">ภาพรวมระบบ</h2><p id="adminSubtitle" class="admin-muted">ข้อมูลบัญชีและการดำเนินงานจากระบบปัจจุบัน</p><p id="adminAccountCount" class="admin-directory-count" aria-live="polite" hidden></p></div><div class="admin-header-actions"><button class="admin-button secondary" id="adminReload" type="button"><span data-admin-icon="reload" aria-hidden="true"></span>รีเฟรชข้อมูล</button><button id="adminAddAccount" class="admin-button" type="button" hidden>+ เพิ่มบัญชีผู้ใช้งาน</button></div></div>
+      <p id="adminStatus" role="status" aria-live="polite">กำลังตรวจสอบสิทธิ์...</p>
+      <section id="admin-overview" data-admin-panel="overview" aria-label="ภาพรวมระบบ">
+        <div class="admin-section-heading"><h3>ข้อมูลสรุป</h3><span id="adminUpdated" class="admin-muted"></span></div>
+        <p class="admin-muted admin-count-note">อาจารย์รวมหัวหน้าภาควิชา · สิทธิ์ Super Admin อาจเป็นบัญชีอาจารย์เดิม จึงไม่นำยอดแต่ละบทบาทมารวมซ้ำ</p>
+        <div id="adminStats" class="admin-stats" aria-busy="true"></div>
+        <div class="admin-dashboard-grid">
+          <section class="admin-card" aria-labelledby="adminDistributionTitle"><div class="admin-section-heading"><h3 id="adminDistributionTitle">บัญชีในระบบ</h3><span class="admin-badge">ไม่นับซ้ำ</span></div><div id="adminDistribution"></div></section>
+          <section class="admin-card" aria-labelledby="adminPendingTitle"><h3 id="adminPendingTitle">คำร้องที่อยู่ระหว่างตรวจสอบ</h3><p class="admin-muted">จำนวนคำร้องตามสถานะ ไม่ใช่สิทธิ์อนุมัติของบัญชีนี้</p><div id="adminPending"></div></section>
+          <section class="admin-card" aria-labelledby="adminQuickTitle"><h3 id="adminQuickTitle">ทางลัดการทำงาน</h3><div id="adminQuickActions" class="admin-link-list"></div></section>
+          <section class="admin-card" aria-labelledby="adminRecentTitle"><div class="admin-section-heading"><h3 id="adminRecentTitle">การดำเนินการล่าสุด</h3><a href="#audit" data-admin-requires="audit.read" hidden>ดูประวัติทั้งหมด</a></div><div id="adminRecent"></div></section>
+        </div>
+      </section>
+      <section id="admin-accounts" data-admin-panel="accounts" aria-label="จัดการบัญชี" hidden>
+        <div id="adminAccountTabs" class="admin-account-tabs" role="tablist" aria-label="ประเภทบัญชีผู้ใช้งาน">
+          <button id="adminTabStudent" type="button" role="tab" aria-selected="true" aria-controls="adminDirectoryPanel" data-account-tab="student">นักศึกษา</button>
+          <button id="adminTabTeacher" type="button" role="tab" aria-selected="false" aria-controls="adminDirectoryPanel" tabindex="-1" data-account-tab="teacher">อาจารย์</button>
+          <button id="adminTabStaff" type="button" role="tab" aria-selected="false" aria-controls="adminDirectoryPanel" tabindex="-1" data-account-tab="department_staff">เจ้าหน้าที่ภาควิชา</button>
+          <button id="adminTabAdmin" type="button" role="tab" aria-selected="false" aria-controls="adminDirectoryPanel" tabindex="-1" data-account-tab="super_admin">ผู้ดูแลระบบ</button>
+          <button id="adminTabAll" type="button" role="tab" aria-selected="false" aria-controls="adminDirectoryPanel" tabindex="-1" data-account-tab="all">ทั้งหมด</button>
+        </div>
+        <div id="adminDirectoryPanel" role="tabpanel" aria-labelledby="adminTabStudent" tabindex="0">
+        <p id="adminTabNotice" class="admin-muted admin-count-note">เลือกประเภทบัญชีเพื่อจัดการ · เปลี่ยนแท็บจะล้างตัวกรองและกลับหน้าแรก</p>
+        <p id="adminCatalogueNotice" class="admin-pending" role="status" hidden>ยังโหลดคำอธิบายสิทธิ์ไม่ได้ การแก้ไข Permissions ยังไม่พร้อม กรุณาค้นหาหรือลองโหลดอีกครั้ง</p>
+        <form id="adminSearch" class="admin-filters admin-card admin-directory-filters" role="search" aria-label="ค้นหาบัญชีนักศึกษา">
+          <label>ค้นหาบัญชี<input id="adminQuery" type="search" maxlength="100" autocomplete="off" placeholder="ชื่อ นามสกุล อีเมล หรือรหัสนักศึกษา"></label>
+          <label id="adminRoleFilter" hidden>บทบาท<select id="adminRole"><option value="all">ทุกบทบาท</option></select></label>
+          <label id="adminMajorFilter">สาขาวิชา<select id="adminMajor"><option value="all">ทุกสาขา</option><option value="IT">IT</option><option value="INE">INE</option></select></label>
+          <label id="adminYearFilter">ชั้นปี<select id="adminYear"><option value="all">ทุกชั้นปี</option><option value="1">ปี 1</option><option value="2">ปี 2</option><option value="3">ปี 3</option><option value="4">ปี 4</option></select></label>
+          <label id="adminDepartmentFilter" hidden>ภาควิชา<input id="adminDepartment" type="search" maxlength="255" placeholder="ค้นหาภาควิชา"></label>
+          <label id="adminPositionFilter" hidden>ตำแหน่ง<input id="adminPosition" type="search" maxlength="255" placeholder="ค้นหาตำแหน่ง"></label>
+          <label>สถานะบัญชี<select id="adminActive"><option value="all">ทุกสถานะ</option><option value="true">ใช้งานอยู่</option><option value="false">ปิดใช้งาน</option></select></label>
+          <div class="admin-filter-actions"><button id="adminSearchSubmit" class="admin-button" type="submit">ค้นหา</button><button id="adminSearchReset" class="admin-button secondary" type="button">ล้างตัวกรอง</button></div>
+        </form>
+        <div class="admin-directory-meta"><h3 id="adminDirectoryTitle">บัญชีนักศึกษา</h3><span id="adminActiveFilters" class="admin-muted" aria-live="polite"></span></div>
+        <div id="adminAccountsFeedback" class="admin-directory-feedback" role="status" aria-live="polite" hidden><h4 id="adminAccountsFeedbackTitle"></h4><p id="adminAccountsFeedbackMessage"></p><small id="adminAccountsDiagnostic"></small><button id="adminAccountsRetry" class="admin-button secondary" type="button" hidden>ลองโหลดอีกครั้ง</button></div>
+        <div id="adminAccountsTable" class="admin-table-wrap" tabindex="0" role="region" aria-label="รายชื่อบัญชีผู้ใช้งาน"><table class="admin-table admin-directory-table"><caption class="admin-sr-only">บัญชีผู้ใช้งานตามเงื่อนไขค้นหา</caption><thead><tr><th scope="col">ผู้ใช้งาน</th><th id="adminDirectoryInfoColumn" scope="col">สาขา / ชั้นปี</th><th scope="col">สถานะบัญชี</th><th id="adminDirectoryExtraColumn" scope="col">บทบาท</th><th scope="col">การจัดการ</th></tr></thead><tbody id="adminUsers"></tbody></table></div>
+        <div class="admin-pagination" aria-label="แบ่งหน้าบัญชี"><button id="adminPrevious" class="admin-button secondary" type="button" disabled>ก่อนหน้า</button><span id="adminPage" aria-live="polite"></span><button id="adminNext" class="admin-button secondary" type="button" disabled>ถัดไป</button></div>
+        </div>
+      </section>
+      <section data-admin-panel="week5" id="adminWeek5" aria-label="ที่ปรึกษาและการมอบหมาย" hidden></section>
+      <section data-admin-panel="permissions" aria-label="บทบาทและสิทธิ์" hidden>
+        <section class="admin-card"><h3>บทบาทในระบบ</h3><p class="admin-muted">บทบาทเจ้าของบัญชีและขอบเขตงานเดิมยังคงตรวจจาก Backend ทุกครั้ง</p><div id="adminRoles" class="admin-module-grid"></div></section>
+        <section class="admin-card"><h3>ตารางสิทธิ์ผู้ดูแลของบัญชีนี้</h3><div id="adminPermissionList"></div><p id="adminRoleNotice" class="admin-muted"></p></section>
+        <section id="adminRoleManager" class="admin-card" hidden><h3>จัดการบทบาทและสิทธิ์บัญชี</h3><p class="admin-muted">Teacher ใช้ Head flag และ Admin membership เดิม; ที่ปรึกษาเป็นความสัมพันธ์กับนักศึกษา ไม่ใช่ Role Login ใหม่ การเปลี่ยนสิทธิ์ต้องยืนยันรหัสผ่านและบันทึก Audit</p><form id="adminRoleSearch" class="admin-filters"><label>ค้นหาบัญชี<input id="adminRoleQuery" type="search" maxlength="100" placeholder="ชื่อหรืออีเมล"></label><button class="admin-button" type="submit">ค้นหา</button></form><div id="adminRoleAccounts"></div><div class="admin-pagination"><button id="adminRolePrevious" class="admin-button secondary" type="button" disabled>ก่อนหน้า</button><span id="adminRolePage"></span><button id="adminRoleNext" class="admin-button secondary" type="button" disabled>ถัดไป</button></div></section>
+      </section>
+      <section data-admin-panel="workspaces" aria-label="พื้นที่ปฏิบัติงาน Super Admin" hidden><section class="admin-card"><span class="admin-badge">ตัวตน Super Admin</span><h3 id="adminWorkspaceTitle">พื้นที่ปฏิบัติงาน</h3><p class="admin-muted">ใช้สิทธิ์ผู้ดูแลที่ตรวจจาก Backend ไม่มีการสวมบัญชีหรือเปลี่ยน Role ของคุณ</p><div id="adminWorkspaceModules" class="admin-module-grid"></div></section><section class="admin-card"><form id="adminWorkspaceSearch" class="admin-filters"><label>ค้นหา<input id="adminWorkspaceQuery" type="search" maxlength="100" placeholder="ชื่อ รหัส หรือรายการ"></label><button class="admin-button" type="submit">ค้นหา</button></form><div id="adminWorkspaceRows"></div><div class="admin-pagination"><button id="adminWorkspacePrevious" class="admin-button secondary" type="button" disabled>ก่อนหน้า</button><span id="adminWorkspacePage"></span><button id="adminWorkspaceNext" class="admin-button secondary" type="button" disabled>ถัดไป</button></div><div id="adminWorkspaceDetail" tabindex="-1"></div></section></section>
+      <section data-admin-panel="data" aria-label="จัดการข้อมูลระบบ" hidden>
+        <section class="admin-card"><h3>ข้อมูลระบบและโมดูลสหกิจศึกษา</h3><p class="admin-muted">ใช้โมดูลเดิมตามสิทธิ์จริง ไม่เปลี่ยนผู้ดูแลระบบเป็นผู้อนุมัติโดยอัตโนมัติ</p><div id="adminDataModules" class="admin-module-grid"></div></section>
+        <section class="admin-card"><h3>ขอบเขตที่ยังรอรองรับ</h3><div class="admin-module-grid">
+          <article class="admin-module"><span class="admin-badge">อ่านได้ใน Workspace / รอ Schema ผู้บันทึก</span><h4>เอกสารและหนังสือส่งตัว</h4><p>อ่านเอกสารและฉบับหนังสือผ่าน Workspace โดยตรวจสิทธิ์รวม การออกหนังสือด้วย Admin รอ Schema ที่เก็บผู้บันทึกจริง</p></article>
+          <article class="admin-module"><span class="admin-badge">ยังไม่มี Admin workflow</span><h4>สอบจบ 100%</h4><p>ยังไม่มีหน้าจัดตารางสอบจบในพื้นที่ผู้ดูแล ไม่ใช้ตารางสอบหัวข้อ CO-09 แทนการสอบจบ</p></article>
+          <article class="admin-module"><span class="admin-badge">รอรองรับผู้บันทึก / คงการยอมรับเดิม</span><h4>ที่ปรึกษาและการอนุมัติสหกิจ</h4><p>เปิดดูข้อมูลได้ใน Workspace; ผลอนุมัติด้วย Admin ติด Actor Integrity ที่ปรึกษาโครงการคงใช้คำขอและการยอมรับของอาจารย์</p></article>
+        </div><p class="admin-pending">Student Profile คงใช้ owner workflow; Head flag / Admin membership และที่ปรึกษาชั้นเรียนจัดการได้ตาม Backend guard โดยไม่ย้าย Actor</p></section>
+        <section id="adminCo09Section" class="admin-card" aria-label="จัดตารางสอบหัวข้อ CO-09" hidden><section id="co09Manager" aria-label="จัดตารางสอบหัวข้อ CO-09"></section></section>
+      </section>
+      <section data-admin-panel="settings" aria-label="ตั้งค่าระบบ" hidden>
+        <section class="admin-card"><span class="admin-badge">การแสดงผลรายการ</span><h3>ตั้งค่าการใช้งาน</h3><p class="admin-muted">แสดงเฉพาะค่าที่ระบบรองรับ การแก้ไขต้องยืนยันรหัสผ่านและบันทึกประวัติ</p><div id="adminSettings"></div></section>
+        <section class="admin-card"><h3>ความปลอดภัยและการเชื่อมต่อ</h3><p class="admin-muted">จัดการโดยผู้ดูแลสภาพแวดล้อมแยกจากหน้านี้ ไม่มีการแสดงหรือแก้ไข Secrets และ Database Credentials ผ่านเว็บไซต์</p></section>
+      </section>
+      <section data-admin-panel="audit" aria-label="ประวัติการดำเนินการ" hidden>
+        <form id="adminAuditSearch" class="admin-filters admin-card"><label>การดำเนินการ<select id="adminAuditAction"><option value="all">ทุกการดำเนินการ</option><option value="account.create">เพิ่มบัญชี</option><option value="account.delete">ลบบัญชี</option><option value="account.roles">เปลี่ยนบทบาท / ความสัมพันธ์</option><option value="account.update">แก้ไขข้อมูลบัญชี</option><option value="account.status">เปลี่ยนสถานะบัญชี</option><option value="account.permissions">เปลี่ยนสิทธิ์ผู้ดูแล</option><option value="membership.status">เปลี่ยนสถานะสิทธิ์ผู้ดูแล</option><option value="setting.update">เปลี่ยนค่าระบบ</option><option value="account.password">เปลี่ยนรหัสผ่าน</option><option value="session.logout">ออกจากระบบ</option></select></label><label>ประเภทเป้าหมาย<select id="adminAuditTarget"><option value="all">ทุกประเภท</option><option value="student">นักศึกษา</option><option value="teacher">อาจารย์</option><option value="department_staff">เจ้าหน้าที่ภาควิชา</option><option value="super_admin">Super Admin</option><option value="setting">การตั้งค่า</option></select></label><button class="admin-button" type="submit">กรองประวัติ</button><button id="adminAuditReset" class="admin-button secondary" type="button">ล้างตัวกรอง</button></form>
+        <p class="admin-muted admin-count-note">Central Audit แสดงเฉพาะรายการที่บันทึกสำเร็จ · ผู้ดำเนินการอ้างอิงรหัสผู้ดูแล · เวลา Asia/Bangkok · ไม่ใช่ประวัติ Login หรือผลการดำเนินการที่ล้มเหลว</p>
+        <div class="admin-table-wrap" tabindex="0" role="region" aria-label="ประวัติการดำเนินการ เลื่อนแนวนอนเพื่อดูคอลัมน์ทั้งหมด"><table class="admin-table admin-audit-table"><caption>ประวัติการดำเนินการของผู้ดูแล</caption><thead><tr><th scope="col">เวลา</th><th scope="col">การดำเนินการ</th><th scope="col">ผู้ดำเนินการ / เป้าหมาย</th><th scope="col">รายการเปลี่ยนแปลง</th><th scope="col">ผล</th></tr></thead><tbody id="adminAudit"></tbody></table></div>
+        <div class="admin-pagination" aria-label="แบ่งหน้าประวัติ"><button id="adminAuditPrevious" class="admin-button secondary" type="button" disabled>ก่อนหน้า</button><span id="adminAuditPage" aria-live="polite"></span><button id="adminAuditNext" class="admin-button secondary" type="button" disabled>ถัดไป</button></div>
+      </section>
+      <section data-admin-panel="self" aria-label="บัญชีของฉัน" hidden><section class="admin-card"><span class="admin-badge">Application Super Admin</span><h3>ข้อมูลบัญชีของฉัน</h3><div id="adminSelf"></div><button id="adminChangePassword" class="admin-button" type="button">เปลี่ยนรหัสผ่านของฉัน</button><p class="admin-muted">ใช้กระบวนการเปลี่ยนรหัสผ่านเดิมของบัญชี เปลี่ยนแล้วต้องเข้าสู่ระบบใหม่ทุก session</p></section></section>
+    </main>
+  </div>
+  <div id="adminAccountOverlay" class="admin-account-overlay" hidden><section id="adminAccountDetail" class="admin-account-drawer" role="dialog" aria-labelledby="adminDetailTitle" hidden tabindex="-1"><div class="admin-section-heading"><div><p class="admin-eyebrow">ข้อมูลบัญชี</p><h3 id="adminDetailTitle">รายละเอียดบัญชี</h3></div><button id="adminDetailClose" class="admin-button secondary" type="button" aria-label="ปิดรายละเอียดบัญชี">ปิด</button></div><div id="adminDetailBody" aria-live="polite"></div><p id="adminAccountNotice" class="admin-muted"></p><div id="adminDetailActions" class="admin-actions" hidden><button id="adminEditAccount" class="admin-button" type="button">แก้ไขข้อมูล</button><button id="adminToggleAccount" class="admin-button secondary" type="button">เปลี่ยนสถานะบัญชี</button><button id="adminRecoverTeacher" class="admin-button lifecycle-success" type="button" hidden>เปิดใช้งานบัญชี</button><button id="adminEditPermissions" class="admin-button secondary" type="button">จัดการสิทธิ์ Admin</button><button id="adminToggleMembership" class="admin-button secondary" type="button">เปลี่ยนสิทธิ์ผู้ดูแล</button><button id="adminManageRoles" class="admin-button secondary" type="button" hidden>กำหนด / ถอดบทบาท</button><button id="adminDeleteAccount" class="admin-button danger" type="button" hidden>ตรวจผลกระทบก่อนลบบัญชี</button></div><section id="adminDeletionPlan" hidden aria-live="polite"></section></section></div>
+  <dialog id="adminEditor" class="admin-dialog" aria-labelledby="adminEditorTitle"><form id="adminEditorForm"><h2 id="adminEditorTitle">ยืนยันการเปลี่ยนแปลง</h2><p id="adminEditorDescription"></p><div id="adminEditorFields"></div><label>รหัสผ่าน Super Admin ปัจจุบัน<input id="adminConfirmPassword" type="password" autocomplete="current-password" required maxlength="100"></label><p id="adminEditorError" role="alert"></p><div class="admin-actions"><button class="admin-button secondary" id="adminEditorCancel" type="button">ยกเลิก</button><button class="admin-button" type="submit">ตรวจสอบและยืนยัน</button></div></form></dialog>
+  <script type="module" src="/src/pages/superAdmin.js"></script>
+</body>
+</html>

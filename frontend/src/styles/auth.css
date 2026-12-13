@@ -1,0 +1,480 @@
+/* =========================================
+   KIWI - auth.css
+   Login + Register styles
+   ========================================= */
+
+/* =========================================
+   LOGIN PAGE
+   ========================================= */
+
+.login-page,
+.register-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(20, 80, 163, 0.11), transparent 28rem),
+    #f7f9fc;
+}
+
+/* =========================================
+   AUTH WRAPPER
+   ========================================= */
+
+.auth-wrapper {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+}
+
+/* =========================================
+   AUTH CARD
+   ========================================= */
+
+.auth-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 36px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  /* Keep form rhythm independent of the bundled font's normal line metrics. */
+  line-height: 1.5;
+  box-shadow: var(--shadow-md);
+  animation: auth-enter 420ms ease-out both;
+}
+
+/* =========================================
+   AUTH HEADER
+   ========================================= */
+
+.auth-header {
+  margin-bottom: 26px;
+  text-align: center;
+}
+
+.auth-header h1 {
+  margin-bottom: 8px;
+  color: var(--text);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.auth-header p {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+/* =========================================
+   GOOGLE BUTTON
+   ========================================= */
+
+.btn-google,
+.google-login__retry,
+.google-login__cancel {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #344054;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.5;
+  transition: 0.2s ease;
+}
+
+.btn-google:hover:not(:disabled),
+.google-login__retry:hover:not(:disabled),
+.google-login__cancel:hover:not(:disabled) {
+  border-color: #b7c4d8;
+  background: #f8fafc;
+}
+
+.google-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: block;
+}
+
+/* =========================================
+   DIVIDER
+   ========================================= */
+
+.divider {
+  width: 100%;
+  margin: 24px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #98a2b3;
+  font-size: 0.82rem;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.divider span {
+  white-space: nowrap;
+}
+
+/* =========================================
+   AUTH FORM
+   ========================================= */
+
+.auth-form {
+  width: 100%;
+}
+
+.form-group {
+  margin-bottom: 18px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 7px;
+  color: #344054;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.google-login__link label {
+  display: block;
+  margin: 18px 0;
+  color: #344054;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* =========================================
+   INPUT
+   ========================================= */
+
+.input-icon-wrapper {
+  width: 100%;
+  height: 48px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #ffffff;
+  transition: 0.2s ease;
+}
+
+.input-icon-wrapper:focus-within {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 4px rgba(20, 80, 163, 0.08);
+}
+
+.input-icon-wrapper:has(input:invalid:not(:placeholder-shown)) {
+  border-color: #d92d20;
+}
+
+.input-icon-wrapper:has(input:valid:not(:placeholder-shown)) {
+  border-color: #72b98e;
+}
+
+.input-icon {
+  position: absolute;
+  left: 15px;
+  color: #98a2b3;
+  font-size: 0.9rem;
+}
+
+.input-icon-wrapper input {
+  width: 100%;
+  height: 100%;
+  padding: 0 44px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.input-icon-wrapper input::placeholder {
+  color: #98a2b3;
+}
+
+.google-login__link input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  margin-top: 7px;
+  padding: 0 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 400;
+  transition: 0.2s ease;
+}
+
+.google-login__link input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(20, 80, 163, 0.08);
+}
+
+/* =========================================
+   SHOW PASSWORD
+   ========================================= */
+
+.toggle-password {
+  width: 42px;
+  height: 42px;
+  position: absolute;
+  right: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #667085;
+  font-size: 0.9rem;
+}
+
+.toggle-password:hover {
+  color: var(--primary);
+}
+
+.caps-lock-notice {
+  margin-top: 7px;
+  color: #b54708;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.form-group:has(input[required]) > label::after {
+  content: " *";
+  color: #d92d20;
+}
+
+/* =========================================
+   FORM ACTIONS
+   ========================================= */
+
+.form-actions {
+  width: 100%;
+  margin: 4px 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.remember-me {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #475467;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.remember-me input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary);
+}
+
+.forgot-password {
+  color: var(--primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.forgot-password:hover {
+  text-decoration: underline;
+}
+
+/* =========================================
+   SUBMIT BUTTON
+   ========================================= */
+
+.btn-submit,
+.google-link-confirmation .app-confirm-modal__confirm {
+  width: 100%;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: none;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(20, 80, 163, 0.18);
+  transition: 0.2s ease;
+}
+
+.btn-submit:hover:not(:disabled),
+.google-link-confirmation .app-confirm-modal__confirm:hover:not(:disabled) {
+  background: var(--primary-dark);
+  transform: translateY(-1px);
+}
+
+.btn-submit:active {
+  transform: translateY(0);
+}
+
+/* =========================================
+   LOGIN MESSAGE
+   ========================================= */
+
+.login-message {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 0.82rem;
+}
+
+.login-message.error {
+  color: #d92d20;
+}
+
+.login-message.success {
+  color: #039855;
+}
+
+/* =========================================
+   AUTH FOOTER
+   ========================================= */
+
+.auth-footer {
+  margin-top: 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.auth-footer a {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-footer a:hover {
+  text-decoration: underline;
+}
+
+/* =========================================
+   LOGIN RESPONSIVE
+   ========================================= */
+
+@media (max-width: 600px) {
+  .auth-wrapper {
+    padding: 30px 16px;
+  }
+  .auth-card {
+    padding: 28px 20px;
+    border-radius: 14px;
+  }
+  .auth-header h1 {
+    font-size: 1.7rem;
+  }
+  .form-actions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+.register-message {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 0.82rem;
+}
+
+.register-message.error {
+  color: #d92d20;
+}
+
+.register-message.success {
+  color: #039855;
+}
+
+.login-message:not(:empty),
+.register-message:not(:empty) {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  line-height: 1.5;
+  animation: auth-message-in 180ms ease-out;
+}
+
+.login-message.error:not(:empty),
+.register-message.error:not(:empty) {
+  background: #fff1f0;
+}
+
+.login-message.success:not(:empty),
+.register-message.success:not(:empty) {
+  background: #ecfdf3;
+}
+
+@keyframes auth-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes auth-message-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.google-login { margin: 20px 0; min-width: 0; }
+.auth-card .auth-form[hidden], #googleDivider[hidden],
+#googleLogin .btn-google[hidden], .google-login__button[hidden] { display: none; }
+.google-login__button { display: flex; justify-content: center; overflow: hidden; }
+.google-login__link p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+.google-login__retry, .google-login__cancel { margin-top: 18px; }
+.google-login__retry[hidden], .google-login__link[hidden] { display: none; }
+.google-login .login-message[role="alert"] { color: #d92d20; background: #fff1f0; }
+.login-message, .register-message, .google-login__link { overflow-wrap: anywhere; }
+
+.google-link-confirmation .app-confirm-modal__icon { color: var(--primary); background: var(--primary-soft); }
+.google-link-confirmation .app-confirm-modal__confirm { width: auto; flex: 1; }
+.google-link-confirmation #appConfirmMessage { white-space: pre-line; }
+
+/* Noto Sans Thai screen sizing. Document/print sizes above remain unchanged. */
+@media screen {
+  .google-login__link input { font-size: 1rem; }
+  .caps-lock-notice { font-size: var(--ui-text-sm); }
+}
+/* Shared UI scale and responsive refinement; document/print layout is unchanged. */
+@media screen {
+  .auth-header h1 { font-size: var(--ui-text-title); }
+  .auth-header p, .google-login__link p, .auth-footer { font-size: var(--ui-text-label); }
+  .form-group label, .google-login__link label { font-size: var(--ui-text-label); }
+  .input-icon-wrapper input, .google-login__link input { min-width: 0; font-size: var(--ui-text-body); }
+  .btn-google, .google-login__retry, .google-login__cancel, .btn-submit { font-size: var(--ui-text-body); height: auto; min-height: 48px; }
+  .btn-submit { padding: 10px 14px; }
+  .toggle-password { width: 44px; height: 44px; flex-shrink: 0; }
+  .caps-lock-notice, .divider, .remember-me, .forgot-password, .login-message, .register-message { font-size: var(--ui-text-sm); }
+  .remember-me, .forgot-password { min-height: 44px; display: inline-flex; align-items: center; }
+  .form-actions { flex-wrap: wrap; }
+  .divider, .input-icon-wrapper input::placeholder { color: var(--muted); }
+  @media (max-width: 767px) {
+    .auth-wrapper { padding: 28px 12px; }
+    .auth-card { padding: 28px 18px; }
+    .form-actions { align-items: flex-start; flex-direction: column; gap: 4px; }
+  }
+}

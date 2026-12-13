@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>พื้นที่ทำงานอาจารย์ | CWIE-IT CoopConnect</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="/src/styles/student_coop.css" />
+    <link rel="stylesheet" href="/src/styles/teacher_coop.css" />
+    <link rel="stylesheet" href="/src/styles/supervision.css" />
+    <link rel="stylesheet" href="/src/styles/teacher_workspace.css" />
+    <link rel="stylesheet" href="/src/styles/teacher_design.css" />
+    <link rel="stylesheet" href="/src/styles/teacher_dashboard.css" />
+  </head>
+  <body class="teacher-page" data-workflow-role="teacher" data-teacher-view="teacherOverview">
+    <header class="navbar"><div class="nav-container">
+      <button id="teacherMenuToggle" class="teacher-icon-button teacher-menu-toggle" type="button" aria-label="เปิดเมนูอาจารย์" aria-controls="teacherSidebar" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>
+      <a href="/index.html" class="brand"><img src="/images/logo_kiwi.png" alt="โลโก้ CWIE-IT CoopConnect" class="brand-logo" /><div class="brand-text"><strong>CWIE-IT CoopConnect</strong><span>ระบบจัดการสหกิจศึกษา</span></div></a>
+      <div class="nav-right"><span class="teacher-user-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><div class="nav-user-info"><small>พื้นที่ทำงานอาจารย์</small><span id="teacherName">กำลังตรวจสอบผู้ใช้งาน...</span></div><button class="btn-logout" id="teacherLogout" type="button">ออกจากระบบ</button></div>
+    </div></header>
+    <a class="teacher-skip-link" href="#teacherWorkspace">ข้ามไปยังงานที่เลือก</a>
+    <div id="teacherDrawerOverlay" class="teacher-drawer-overlay" hidden></div>
+    <div class="dashboard-layout">
+      <aside class="dashboard-sidebar" id="teacherSidebar" tabindex="-1" aria-labelledby="teacherSidebarTitle"><div class="sidebar-header"><div><span class="sidebar-title" id="teacherSidebarTitle">พื้นที่ทำงานอาจารย์</span><small>สหกิจศึกษา · CWIE-IT CoopConnect</small></div><button id="teacherSidebarToggle" class="teacher-icon-button teacher-sidebar-toggle" type="button" aria-controls="teacherSidebar" aria-expanded="true" aria-label="ย่อเมนู" title="ย่อเมนู" hidden></button><button id="teacherMenuClose" class="teacher-icon-button teacher-menu-close" type="button" aria-label="ปิดเมนูอาจารย์"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
+        <nav class="sidebar-menu" aria-label="เมนูอาจารย์">
+          <div class="teacher-menu-group" role="group" aria-labelledby="teacherWorkMenuHeading">
+            <p class="teacher-menu-label" id="teacherWorkMenuHeading">พื้นที่ทำงาน</p>
+            <a class="sidebar-item active" href="#teacherOverview" aria-current="page">ภาพรวม</a>
+          </div>
+          <div class="teacher-menu-group" role="group" aria-labelledby="teacherStudentMenuHeading">
+            <p class="teacher-menu-label" id="teacherStudentMenuHeading">จัดการนักศึกษา</p>
+            <a class="sidebar-item" href="#coopApprovals">คำร้องสหกิจศึกษา</a>
+            <a class="sidebar-item" href="#teacherCoopSearch">ค้นหาข้อมูลสหกิจศึกษา</a>
+            <a class="sidebar-item" href="#advisorRequests">คำขอเป็นที่ปรึกษา</a>
+            <a class="sidebar-item" href="#teacherAdvising"><i class="fa-solid fa-user-check" aria-hidden="true"></i> จัดการที่ปรึกษาและการยืนยัน</a>
+            <a class="sidebar-item" href="#coopChairman" id="coopChairmanLink" hidden><i class="fa-solid fa-users-gear" aria-hidden="true"></i> จัดสรรที่ปรึกษา (ประธาน)</a>
+            <a class="sidebar-item" href="#teacherStudents">นักศึกษาในความดูแล</a>
+          </div>
+          <div class="teacher-menu-group" role="group" aria-labelledby="teacherSupervisionMenuHeading">
+            <p class="teacher-menu-label" id="teacherSupervisionMenuHeading">การนิเทศและประเมิน</p>
+            <a class="sidebar-item" href="#supervisionScheduling">นัดหมายนิเทศ</a>
+            <a class="sidebar-item" href="#supervisionResults">บันทึกผลนิเทศ</a>
+            <a class="sidebar-item" href="#projectDocuments">เอกสารโครงการ</a>
+            <a class="sidebar-item" href="#teacherEvaluations">การประเมิน</a>
+          </div>
+          <div class="teacher-menu-group" id="teacherAccountMenu" role="group" aria-labelledby="teacherAccountMenuHeading">
+            <p class="teacher-menu-label" id="teacherAccountMenuHeading">บัญชีผู้ใช้</p>
+            <a class="sidebar-item" href="#own-account">ข้อมูลส่วนตัว</a>
+          </div>
+          <div class="teacher-menu-group" id="teacherHeadWorkspaceMenu" role="group" aria-labelledby="teacherHeadWorkspaceHeading" hidden>
+            <p class="teacher-menu-label" id="teacherHeadWorkspaceHeading">สลับพื้นที่ทำงาน</p>
+            <a class="sidebar-item teacher-head-workspace-link" href="/src/department_head/department_head.html">กลับพื้นที่หัวหน้าภาควิชา</a>
+          </div>
+        </nav>
+      </aside>
+      <main class="dashboard-content" id="teacherWorkspace" tabindex="-1" aria-label="งานที่เลือก">
+        <section id="teacherCoopSearch" hidden aria-label="ค้นหาข้อมูลสหกิจศึกษา"></section>
+        <section id="teacherAdvising" data-coop-advising-role="teacher" hidden aria-label="จัดการที่ปรึกษาและการยืนยัน"></section>
+        <section id="coopChairman" data-coop-advising-role="chairman" hidden aria-label="จัดสรรที่ปรึกษาโครงงานตามสิทธิ์ประธาน"></section>
+        <section id="teacherOverview" aria-labelledby="teacherOverviewHeading">
+          <div class="teacher-heading teacher-dashboard-heading"><div><p class="teacher-eyebrow">พื้นที่ทำงาน / ภาพรวม</p><h1 id="teacherOverviewHeading">ภาพรวมงานสหกิจศึกษา</h1><p>ติดตามคำร้อง คำขอเป็นที่ปรึกษา และนักศึกษาในความดูแลของคุณ</p><p class="teacher-dashboard-greeting">สวัสดี, <span id="teacherWelcomeName">กำลังโหลดข้อมูลบัญชี...</span></p></div><span class="teacher-dashboard-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></span></div>
+          <p id="teacherOverviewMessage" class="teacher-message" role="status" aria-live="polite"></p>
+          <div class="teacher-dashboard-recovery"><button id="teacherDashboardRetry" class="teacher-button teacher-button--primary" type="button" hidden>ลองโหลดอีกครั้ง</button><a id="teacherOverviewSignIn" class="teacher-button" href="/login.html" hidden>เข้าสู่ระบบอีกครั้ง</a></div>
+          <div class="teacher-summary-grid" aria-label="สรุปงานอาจารย์">
+            <button class="teacher-summary-card" type="button" data-dashboard-shortcut="coop" data-state="loading" aria-busy="true" disabled><span class="teacher-summary-icon" data-kind="coop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8 12h8M8 16h5"/></svg></span><h2>คำร้องรอพิจารณา</h2><div class="teacher-dashboard-metric"><strong id="teacherCoopMetric" aria-live="polite">…</strong><span>รายการ</span></div><p>คำร้องที่รอคุณพิจารณาในฐานะอาจารย์ที่ปรึกษาประจำชั้น</p><span class="teacher-card-link">ดูคำร้องรอพิจารณา <span aria-hidden="true">↓</span></span></button>
+            <button class="teacher-summary-card" type="button" data-dashboard-shortcut="advisor" data-state="loading" aria-busy="true" disabled><span class="teacher-summary-icon" data-kind="advisor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 7v6M17 10h6"/></svg></span><h2>คำขอเป็นที่ปรึกษา</h2><div class="teacher-dashboard-metric"><strong id="teacherAdvisorMetric" aria-live="polite">…</strong><span>รายการ</span></div><p>คำขอรอการยืนยันที่นักศึกษาส่งถึงคุณ</p><span class="teacher-card-link">ดูคำขอรอการยืนยัน <span aria-hidden="true">↓</span></span></button>
+            <a class="teacher-summary-card" href="#teacherStudents" data-teacher-view data-state="loading" aria-busy="true"><span class="teacher-summary-icon" data-kind="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11v6c4 3 8 3 12 0v-6M22 9v8"/></svg></span><h2>นักศึกษาในความดูแล</h2><div class="teacher-dashboard-metric"><strong id="teacherStudentMetric" aria-live="polite">…</strong><span>คน</span></div><p>นักศึกษาสหกิจที่คุณเป็นที่ปรึกษาโครงการ / อาจารย์นิเทศ</p><span class="teacher-card-link">เปิดนักศึกษาในความดูแล <span aria-hidden="true">↗</span></span></a>
+          </div>
+          <div class="teacher-dashboard-columns">
+            <section class="teacher-workspace-card teacher-action-center" aria-labelledby="teacherTaskHeading">
+              <div class="teacher-card-heading"><div><p class="teacher-eyebrow">ศูนย์รวมงานของคุณ</p><h2 id="teacherTaskHeading" tabindex="-1">รายการที่ต้องดำเนินการ</h2><p>งานที่รอการพิจารณาหรือดำเนินการจากคุณ</p></div></div>
+              <div class="teacher-task-filters" role="group" aria-label="กรองประเภทงานที่รอดำเนินการ">
+                <button class="teacher-button" type="button" data-dashboard-type="all" aria-pressed="true" aria-controls="teacherDashboardTasks" disabled>ทั้งหมด <span data-dashboard-count>—</span></button>
+                <button class="teacher-button" type="button" data-dashboard-type="coop" aria-pressed="false" aria-controls="teacherDashboardTasks" disabled>คำร้องสหกิจศึกษา <span data-dashboard-count>—</span></button>
+                <button class="teacher-button" type="button" data-dashboard-type="advisor" aria-pressed="false" aria-controls="teacherDashboardTasks" disabled>คำขอเป็นที่ปรึกษา <span data-dashboard-count>—</span></button>
+              </div>
+              <p class="teacher-dashboard-order">เรียงตามวันที่ส่งเก่าสุดก่อน · รายการที่ไม่ระบุวันที่อยู่ท้าย</p>
+              <div id="teacherDashboardTasks" class="teacher-dashboard-tasks" aria-live="polite" aria-busy="true"><p class="teacher-dashboard-state">กำลังโหลดรายการที่ต้องดำเนินการ…</p></div>
+              <div class="teacher-dashboard-pagination"><p id="teacherTaskRange" role="status"></p><div><button class="teacher-button" id="teacherTaskPrevious" type="button" disabled>ก่อนหน้า</button><button class="teacher-button" id="teacherTaskNext" type="button" disabled>ถัดไป</button></div></div>
+            </section>
+            <aside class="teacher-dashboard-side" aria-label="สรุปงานและทางลัด">
+              <section class="teacher-workspace-card teacher-dashboard-summary" aria-labelledby="teacherPendingSummaryHeading"><h2 id="teacherPendingSummaryHeading">สรุปงานที่รอดำเนินการ</h2><p>จำนวนทั้งหมดที่รอคุณดำเนินการ</p><dl><div><dt>คำร้องรอพิจารณา</dt><dd id="teacherSummaryCoop">กำลังโหลด…</dd></div><div><dt>คำขอเป็นที่ปรึกษารอยืนยัน</dt><dd id="teacherSummaryAdvisor">กำลังโหลด…</dd></div><div><dt>รวมงานที่รอดำเนินการ</dt><dd id="teacherSummaryTotal">กำลังโหลด…</dd></div></dl></section>
+              <section class="teacher-workspace-card teacher-dashboard-schedule" aria-labelledby="teacherUpcomingHeading"><span class="teacher-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v15H3V6a2 2 0 0 1 2-2M8 14h3M8 17h6"/></svg></span><h2 id="teacherUpcomingHeading">กำหนดการนิเทศ</h2><span class="teacher-neutral-badge">ยังไม่มีข้อมูลกำหนดการรวม</span><p>เปิดรายนักศึกษาเพื่อดูวันเวลา ครั้งที่นิเทศ และสถานะการยืนยันจากข้อมูลจริง</p><a class="teacher-button" href="#supervisionScheduling" data-teacher-view>เปิดนัดหมายนิเทศ <span aria-hidden="true">→</span></a></section>
+              <section class="teacher-workspace-card teacher-dashboard-shortcuts" aria-labelledby="teacherDashboardShortcutHeading"><h2 id="teacherDashboardShortcutHeading">ทางลัดงานสหกิจ</h2><a class="teacher-button" href="#projectDocuments" data-teacher-view>เอกสารโครงการ <span aria-hidden="true">↗</span></a><p>เล่มโครงการ โปสเตอร์ และ CO-09</p><a class="teacher-button" href="#supervisionResults" data-teacher-view>บันทึกผลนิเทศ <span aria-hidden="true">↗</span></a></section>
+            </aside>
+          </div>
+        </section>
+        <section id="coopApprovals" aria-labelledby="coopApprovalHeading" hidden>
+          <div class="teacher-heading"><div><p class="teacher-eyebrow">งานอาจารย์ <span aria-hidden="true">/</span> คำร้องสหกิจ</p><h1 id="coopApprovalHeading">คำร้องสหกิจศึกษา</h1><p>พิจารณาคำร้องของนักศึกษาที่คุณเป็นอาจารย์ที่ปรึกษาประจำชั้น เมื่ออนุมัติจะส่งต่อให้หัวหน้าภาควิชา</p></div></div>
+          <div class="teacher-workspace-card" aria-labelledby="teacherCoopListHeading">
+          <div class="teacher-card-heading"><div><h2 id="teacherCoopListHeading">รายการคำร้อง</h2><p>ตรวจสอบรายละเอียดและประวัติก่อนพิจารณาเป็นรายบุคคล</p></div></div>
+          <div class="teacher-toolbar"><label for="teacherCoopStatus">สถานะคำร้อง</label><select id="teacherCoopStatus" disabled><option value="all">ทุกสถานะ (ไม่กรอง)</option><option value="advisor_review">รออาจารย์ที่ปรึกษาพิจารณา</option><option value="department_head_review">รอหัวหน้าภาควิชาพิจารณา</option><option value="approved">อนุมัติแล้ว</option><option value="rejected">ไม่ได้รับการอนุมัติ</option><option value="cancelled">ยกเลิกแล้ว</option><option value="document_issued">ออกเอกสารแล้ว</option><option value="in_progress">กำลังปฏิบัติงาน</option><option value="submitted">สถานะเดิม: ยื่นคำร้อง</option><option value="staff_review">สถานะเดิม: รอเจ้าหน้าที่</option></select></div>
+          <p id="teacherCoopMessage" class="teacher-message" role="status" aria-live="polite"></p>
+          <a id="teacherCoopSignIn" class="teacher-button" href="/login.html" hidden>เข้าสู่ระบบอาจารย์อีกครั้ง</a>
+          <div id="teacherCoopList" class="teacher-request-list" aria-busy="true"></div>
+          <div class="teacher-pagination"><button class="teacher-button" id="teacherCoopPrevious" type="button" disabled>ก่อนหน้า</button><span id="teacherCoopPage"></span><button class="teacher-button" id="teacherCoopNext" type="button" disabled>ถัดไป</button></div>
+          </div>
+        </section>
+        <section id="advisorRequests" aria-labelledby="advisorRequestHeading" hidden>
+        <div class="teacher-heading"><div><p class="teacher-eyebrow">จัดการนักศึกษา <span aria-hidden="true">/</span> ที่ปรึกษาโครงการ</p><h1 id="advisorRequestHeading">คำขอเป็นที่ปรึกษา</h1><p>ยืนยันหรือปฏิเสธคำขอจากนักศึกษาที่เลือกคุณเป็นที่ปรึกษาโครงการสหกิจ</p></div></div>
+        <div class="teacher-workspace-card" aria-labelledby="teacherAdvisorListHeading">
+        <div class="teacher-card-heading"><div><h2 id="teacherAdvisorListHeading">รายการคำขอเป็นที่ปรึกษา</h2><p id="teacherAdvisorStatusHelp">คำขอปัจจุบันรวมรอการยืนยัน ยืนยันรับเป็นที่ปรึกษาแล้ว และปฏิเสธแล้ว ไม่รวมคำขอที่เก็บในประวัติ</p></div></div>
+        <div class="teacher-toolbar"><label for="teacherRequestStatus">สถานะคำขอปัจจุบัน</label><select id="teacherRequestStatus" aria-describedby="teacherAdvisorStatusHelp" disabled><option value="all">ทุกสถานะของคำขอปัจจุบัน</option><option value="pending">รอการยืนยัน</option><option value="confirmed">ยืนยันรับเป็นที่ปรึกษาแล้ว</option><option value="rejected">ปฏิเสธแล้ว</option></select></div>
+        <p id="teacherRequestMessage" class="teacher-message" role="status" aria-live="polite"></p>
+        <a id="teacherSignIn" class="teacher-button" href="/login.html" hidden>เข้าสู่ระบบอาจารย์อีกครั้ง</a>
+        <div id="teacherRequestList" class="teacher-request-list" aria-busy="true"></div>
+        <div class="teacher-pagination"><button class="teacher-button" id="teacherPrevious" type="button" disabled>ก่อนหน้า</button><span id="teacherPageNumber"></span><button class="teacher-button" id="teacherNext" type="button" disabled>ถัดไป</button></div>
+        </div>
+        </section>
+        <section id="supervisionScheduling" aria-labelledby="supervisionHeading" hidden>
+          <div class="teacher-heading"><div><p class="teacher-eyebrow" id="teacherSupervisionEyebrow">การนิเทศและประเมิน / นัดหมายนิเทศ</p><h1 id="supervisionHeading">นัดหมายนิเทศ</h1><p id="teacherSupervisionDescription">จัดการนัดนิเทศครั้งที่ 1–2 ตรวจสอบพี่เลี้ยง และติดตามการยืนยัน วันเวลาใช้ Asia/Bangkok</p></div></div>
+          <p class="teacher-scope-note">แสดงนักศึกษาที่คุณเป็นที่ปรึกษาโครงการ / อาจารย์นิเทศตามข้อมูลที่ยืนยันแล้ว รายชื่อนี้ยังไม่รวมความสัมพันธ์อาจารย์ที่ปรึกษาประจำชั้น ซึ่งใช้พิจารณาคำร้องในเมนูคำร้องสหกิจศึกษา</p>
+          <div class="teacher-workspace-card" aria-labelledby="teacherSupervisionListHeading">
+          <div class="teacher-card-heading"><div><h2 id="teacherSupervisionListHeading">นักศึกษาในความดูแล</h2><p id="teacherStudentListHelp">เลือกนักศึกษาเพื่อดูนัดหมาย ข้อมูลพี่เลี้ยง และผลนิเทศ</p></div></div>
+          <p id="supervisionMessage" class="supervision-message" role="status" aria-live="polite"></p>
+          <div class="teacher-student-picker" id="teacherSupervisionPicker"><label for="supervisionStudentSelect">เลือกนักศึกษา</label><select id="supervisionStudentSelect" class="teacher-button"></select></div>
+          <div id="supervisionStudents" class="teacher-student-grid"></div>
+          <div class="teacher-pagination"><button id="supervisionPrevious" type="button" class="teacher-button" disabled>ก่อนหน้า</button><button id="supervisionNext" type="button" class="teacher-button" disabled>ถัดไป</button></div>
+          </div>
+          <section id="supervisionDetail" hidden>
+            <div class="teacher-student-summary"><p class="teacher-eyebrow">ข้อมูลนักศึกษาที่เลือก</p><h2 id="supervisionStudentName"></h2><p id="supervisionPlacementInfo"></p><p id="supervisionMentorInfo"></p></div>
+            <div class="teacher-student-workspace-actions"><a class="teacher-button teacher-button--primary" href="#supervisionScheduling" data-teacher-view>นัดหมายนิเทศ</a><a class="teacher-button" href="#supervisionResults" data-teacher-view>บันทึกผลนิเทศ</a></div>
+            <p id="teacherNoAppointments" class="teacher-scope-note" hidden>ยังไม่มีนัดหมายของนักศึกษาคนนี้ เริ่มสร้างนัดในเมนูนัดหมายนิเทศก่อนบันทึกผล</p>
+            <div id="supervisionAppointments"></div>
+            <div class="teacher-workspace-card teacher-scheduling-workspace">
+            <div class="teacher-card-heading"><div><h3>สร้าง / แก้ไขนัดหมาย</h3><p>ตรวจสอบพี่เลี้ยงและรายละเอียดก่อนบันทึกนัด</p></div><button id="supervisionNew" type="button" class="teacher-button">เริ่มนัดใหม่</button></div>
+            <form id="supervisionForm">
+              <input id="supervisionVersion" type="hidden" />
+              <fieldset id="supervisionFieldset" class="supervision-form">
+                <legend>ข้อมูลนัดนิเทศ</legend>
+                <label>ครั้งนิเทศ<select id="supervisionVisit"><option value="1">ครั้งที่ 1</option><option value="2">ครั้งที่ 2</option></select></label>
+                <label>วันที่<input id="supervisionDate" type="date" required /></label>
+                <label>เวลา (Asia/Bangkok)<input id="supervisionTime" type="time" required /></label>
+                <label>หมายเหตุ<textarea id="supervisionNotes" maxlength="2000"></textarea></label>
+                <label id="supervisionReasonGroup" hidden>เหตุผลที่แก้ไข / เลื่อนนัด<textarea id="supervisionReason" maxlength="2000"></textarea></label>
+                <label class="supervision-check supervision-wide"><input id="supervisionMentorChecked" type="checkbox" required />ตรวจสอบข้อมูลพี่เลี้ยงที่ยืนยันแล้วก่อนนัดหมาย</label>
+                <label class="supervision-check supervision-wide"><input id="supervisionSubstitute" type="checkbox" />พี่เลี้ยงเดิมไม่สะดวก ใช้พี่เลี้ยงแทนสำหรับนัดนี้</label>
+                <div id="supervisionSubstituteFields" class="supervision-form supervision-wide" hidden>
+                  <label>อีเมลพี่เลี้ยงแทน<input id="substitute_email" type="email" maxlength="254" disabled /></label>
+                  <label>ชื่อ<input id="substitute_first_name" maxlength="254" disabled /></label>
+                  <label>นามสกุล<input id="substitute_last_name" maxlength="254" disabled /></label>
+                  <label>ตำแหน่ง<input id="substitute_position" maxlength="254" disabled /></label>
+                  <label class="supervision-wide">เหตุผลที่ใช้พี่เลี้ยงแทน<textarea id="substitute_reason" maxlength="2000" disabled></textarea></label>
+                </div>
+              </fieldset>
+              <div class="teacher-form-actions"><button id="supervisionSave" type="submit" class="teacher-button teacher-button--primary">บันทึกนัดหมาย</button></div>
+            </form>
+            </div>
+            <div class="teacher-workspace-card teacher-appointment-history"><div class="teacher-card-heading"><div><h3>ประวัติการนัดและการยืนยัน</h3><p>ติดตามการเปลี่ยนแปลงและสถานะการยืนยันของนัดหมาย</p></div></div><div id="supervisionHistory"></div></div>
+          </section>
+        </section>
+        <section id="projectDocuments" aria-labelledby="teacherDocumentsHeading" hidden>
+          <div class="teacher-heading"><div><p class="teacher-eyebrow">การนิเทศและประเมิน / เอกสารโครงการ</p><h1 id="teacherDocumentsHeading" tabindex="-1">เอกสารโครงการ</h1><p>ตรวจสอบเล่มโครงการ โปสเตอร์ และเอกสาร CO-09 ของนักศึกษาในความดูแล</p></div></div>
+          <div class="teacher-workspace-card">
+            <p id="teacherDocumentsMessage" class="teacher-message" role="status" aria-live="polite"></p>
+            <p class="teacher-scope-note">เลือกทุกปีและทุกภาคเพื่อดูนักศึกษารวมรายการที่ไม่ระบุปี/ภาค หรือเลือกไม่ระบุปีการศึกษาเพื่อค้นหากลุ่มนี้โดยตรง ปี/ภาคเป็นข้อมูลรอบสหกิจ ส่วนเอกสารแสดงฉบับปัจจุบัน</p>
+            <div id="teacherDocumentsList" class="teacher-request-list teacher-documents-list" aria-busy="false"></div>
+            <div class="teacher-pagination"><button id="teacherDocumentsPrevious" type="button" class="teacher-button" disabled>ก่อนหน้า</button><span id="teacherDocumentsPage"></span><button id="teacherDocumentsNext" type="button" class="teacher-button" disabled>ถัดไป</button></div>
+          </div>
+          <section id="teacherDocumentsDetail" class="teacher-workspace-card teacher-documents-detail" aria-labelledby="teacherDocumentsStudentHeading" hidden>
+            <h2 id="teacherDocumentsStudentHeading" tabindex="-1">รายละเอียดเอกสาร</h2>
+            <p id="teacherDocumentsDetailMessage" class="teacher-message" role="status" aria-live="polite"></p>
+            <button id="teacherDocumentsDetailRetry" type="button" class="teacher-button" hidden>โหลดรายละเอียดอีกครั้ง</button>
+            <div id="teacherDocumentsIdentity"></div><div id="teacherDocumentsCards" class="teacher-document-cards"></div>
+          </section>
+        </section>
+        <section id="teacherEvaluations" aria-labelledby="teacherEvaluationHeading" hidden>
+          <div class="teacher-heading"><div><p class="teacher-eyebrow">การนิเทศและประเมิน / การประเมิน</p><h1 id="teacherEvaluationHeading">การประเมิน</h1><p>หมวดงานประเมินสำหรับอาจารย์ที่ปรึกษาและอาจารย์นิเทศ</p></div><span class="teacher-neutral-badge">รอเกณฑ์การประเมิน / กำลังพัฒนา</span></div>
+          <div class="teacher-planned-grid"><article class="teacher-workspace-card teacher-planned-card"><h2>ประเมินนักศึกษา</h2><p>การประเมินผลการปฏิบัติงานสหกิจศึกษา</p><span class="teacher-neutral-badge">รอเกณฑ์การประเมิน / กำลังพัฒนา</span></article><article class="teacher-workspace-card teacher-planned-card"><h2>ประเมินสถานประกอบการ</h2><p>การประเมินสถานประกอบการโดยอาจารย์</p><span class="teacher-neutral-badge">รอเกณฑ์การประเมิน / กำลังพัฒนา</span></article><article class="teacher-workspace-card teacher-planned-card"><h2>ประเมินในการนิเทศครั้งที่ 2</h2><p>แยกจากบันทึกผลนิเทศเชิงบรรยาย</p><span class="teacher-neutral-badge">รอเกณฑ์การประเมิน / กำลังพัฒนา</span></article><article class="teacher-workspace-card teacher-planned-card"><h2>ประเมินผลงานและสอบสุดท้าย</h2><p>บันทึกฝึกงาน เล่มโครงการ ชิ้นงาน โปสเตอร์ และสอบสุดท้าย</p><span class="teacher-neutral-badge">รอเกณฑ์การประเมิน / กำลังพัฒนา</span></article></div>
+        </section>
+      </main>
+    </div>
+    <div id="teacherStudentDetailOverlay" class="app-confirm-overlay teacher-coop-detail-overlay" hidden>
+      <section id="teacherStudentDetailDialog" class="app-confirm-modal teacher-coop-detail teacher-coop-detail-modal" role="dialog" aria-modal="true" aria-labelledby="teacherStudentDetailHeading" aria-describedby="teacherStudentDetailCode" tabindex="-1" hidden>
+        <header class="teacher-coop-detail-header">
+          <div><h2 id="teacherStudentDetailHeading">รายละเอียดนักศึกษา</h2><p id="teacherStudentDetailCode"></p></div>
+          <button id="teacherStudentDetailClose" type="button" class="teacher-button teacher-coop-detail-x" aria-label="ปิดรายละเอียดนักศึกษา">×</button>
+        </header>
+        <div id="teacherStudentDetailScroll" class="teacher-coop-detail-scroll" tabindex="0" role="region" aria-label="ข้อมูลนักศึกษาในความดูแล">
+          <p id="teacherStudentDetailMessage" role="status" aria-live="polite"></p>
+          <button id="teacherStudentDetailRetry" type="button" class="teacher-button" hidden>ลองโหลดอีกครั้ง</button>
+          <div id="teacherStudentDetailBody"></div>
+        </div>
+        <footer class="teacher-coop-detail-footer">
+          <div id="teacherStudentDetailActions" class="teacher-request-actions">
+            <button id="teacherStudentGoScheduling" type="button" class="teacher-button" hidden>ไปนัดนิเทศ</button>
+            <button id="teacherStudentGoResults" type="button" class="teacher-button" hidden>ไปบันทึกผลนิเทศ</button>
+          </div>
+          <button id="teacherStudentDetailCloseBottom" type="button" class="teacher-button">ปิด</button>
+        </footer>
+      </section>
+    </div>
+    <div id="teacherCoopDetailOverlay" class="app-confirm-overlay teacher-coop-detail-overlay" hidden>
+      <section id="teacherCoopDetail" class="app-confirm-modal teacher-coop-detail teacher-coop-detail-modal" role="dialog" aria-modal="true" aria-labelledby="teacherCoopDetailHeading" aria-describedby="teacherCoopDetailDescription" hidden tabindex="-1">
+        <header class="teacher-coop-detail-header">
+          <div><p class="teacher-eyebrow">คำร้องสหกิจศึกษา</p><h2 id="teacherCoopDetailHeading">รายละเอียดคำร้อง</h2><p id="teacherCoopDetailDescription">ตรวจสอบข้อมูลก่อนพิจารณาส่งต่อหัวหน้าภาควิชา</p></div>
+          <button id="teacherCoopCloseDetail" class="teacher-button teacher-coop-detail-x" type="button" aria-label="ปิดรายละเอียดคำร้อง">×</button>
+        </header>
+        <div id="teacherCoopDetailScroll" class="teacher-coop-detail-scroll" tabindex="0" role="region" aria-label="ข้อมูลรายละเอียดคำร้อง">
+          <p id="teacherCoopDetailMessage" role="status" aria-live="polite"></p>
+          <button id="teacherCoopDetailRetry" class="teacher-button" type="button" hidden>ลองโหลดอีกครั้ง</button>
+          <div id="teacherCoopDetailBody"></div>
+        </div>
+        <footer class="teacher-coop-detail-footer">
+          <div id="teacherCoopDetailActions"></div>
+          <button id="teacherCoopCloseDetailBottom" class="teacher-button" type="button">ปิด</button>
+        </footer>
+      </section>
+    </div>
+    <script type="module" src="/src/pages/teacherNavigation.js"></script>
+    <script type="module" src="/src/pages/coopAdvisingEntry.js"></script>
+    <script type="module" src="/src/pages/teacherCoopSearch.js"></script>
+    <script type="module" src="/src/pages/teacherDashboard.js"></script>
+    <script type="module" src="/src/pages/teacherCoop.js"></script>
+    <script type="module" src="/src/pages/roleAccount.js"></script>
+    <script type="module" src="/src/pages/teacherAdminNavigation.js"></script>
+    <script type="module" src="/src/pages/teacherCoopRequests.js"></script>
+    <script type="module" src="/src/pages/teacherSupervision.js"></script>
+    <script type="module" src="/src/pages/teacherProjectDocuments.js"></script>
+  </body>
+</html>

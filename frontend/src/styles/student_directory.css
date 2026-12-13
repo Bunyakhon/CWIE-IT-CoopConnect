@@ -1,0 +1,88 @@
+/* S16 only: shared tokens and table primitives; other role workspaces stay scoped. */
+#panel-job-matching .s16-directory { min-width: 0; max-width: 100%; }
+#panel-job-matching .s16-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+#panel-job-matching .s16-summary article { display: flex; align-items: center; gap: var(--space-3); min-width: 0; background: var(--white); border-color: var(--border); }
+#panel-job-matching .s16-summary article > svg { width: 24px; height: 24px; flex: 0 0 24px; color: var(--primary); }
+#panel-job-matching .s16-summary article > div { min-width: 0; overflow-wrap: anywhere; }
+#panel-job-matching .s16-summary article span { color: var(--muted); font-size: var(--font-size-sm); }
+#panel-job-matching .s16-summary strong { color: var(--primary-dark); font-size: 1.8rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+#panel-job-matching .s16-summary > p { grid-column: 1 / -1; }
+#panel-job-matching .s16-summary-note { color: var(--muted); font-size: var(--font-size-sm); margin: 0 0 var(--space-4); }
+#panel-job-matching .s16-summary-note:empty { display: none; }
+#panel-job-matching > .student-company-tabs { align-items: stretch; padding: var(--space-1); gap: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--white); }
+#panel-job-matching > .student-company-tabs button { flex: 1 1 180px; margin: 0; min-height: 44px; padding: 10px 12px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--muted); font: inherit; font-weight: 600; }
+#panel-job-matching > .student-company-tabs button[aria-pressed=true] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-dark); }
+#panel-job-matching > .student-company-tabs button:hover { background: var(--hover-surface); color: var(--primary); }
+#panel-job-matching .s16-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); margin: var(--space-4) 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
+#panel-job-matching .s16-toolbar > label { display: grid; gap: 6px; flex: 1 1 150px; min-width: 0; margin: 0; font-size: var(--font-size-sm); font-weight: 600; color: var(--text); }
+#panel-job-matching .s16-toolbar > label:first-child { flex: 2 1 240px; }
+#panel-job-matching .s16-toolbar :is(input, select) { width: 100%; min-width: 0; max-width: 100%; height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--white); color: var(--text); font: inherit; font-size: var(--font-size-sm); }
+#panel-job-matching .s16-search { display: block; position: relative; min-width: 0; }
+#panel-job-matching .s16-search > svg { position: absolute; left: 12px; top: 12px; width: 20px; height: 20px; color: var(--muted); pointer-events: none; }
+#panel-job-matching .s16-search > input { padding-left: 40px; }
+#panel-job-matching .s16-toolbar > button { flex: 0 0 auto; width: auto; margin: 0; min-height: 44px; padding: 10px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--white); color: var(--primary); font: inherit; font-size: var(--font-size-sm); font-weight: 600; }
+#panel-job-matching .s16-toolbar > button[type=submit] { background: var(--primary); border-color: var(--primary); color: var(--white); }
+#panel-job-matching .s16-toolbar > button:hover:not(:disabled) { border-color: var(--primary); filter: brightness(.97); }
+#panel-job-matching .s16-table-scroll { display: block; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--white); }
+#panel-job-matching .s16-data-table { display: table; width: 100%; min-width: 900px; table-layout: fixed; border-collapse: collapse; font-size: var(--font-size-sm); line-height: 1.6; }
+#panel-job-matching .s16-data-table[data-directory-kind=jobs] { min-width: 1120px; }
+#panel-job-matching .s16-data-table :is(th, td) { padding: 14px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; white-space: normal; overflow-wrap: anywhere; }
+#panel-job-matching .s16-data-table thead th { background: var(--primary-soft); color: var(--primary-dark); font-weight: 600; }
+#panel-job-matching .s16-data-table tbody th { font-weight: 400; }
+#panel-job-matching .s16-data-table tbody tr:hover > * { background: var(--hover-surface); }
+#panel-job-matching .s16-data-table tbody tr:last-child > * { border-bottom: 0; }
+#panel-job-matching .s16-data-table tr > :is(:first-child, :last-child),
+#panel-job-matching .s16-data-table[data-directory-kind=companies] tr > :nth-child(4),
+#panel-job-matching .s16-data-table[data-directory-kind=jobs] tr > :nth-child(5) { text-align: center; font-variant-numeric: tabular-nums; }
+#panel-job-matching .s16-data-table[data-directory-kind=companies] col:nth-child(1) { width: 5%; }
+#panel-job-matching .s16-data-table[data-directory-kind=companies] col:nth-child(2) { width: 24%; }
+#panel-job-matching .s16-data-table[data-directory-kind=companies] col:nth-child(3) { width: 14%; }
+#panel-job-matching .s16-data-table[data-directory-kind=companies] col:nth-child(4) { width: 20%; }
+#panel-job-matching .s16-data-table[data-directory-kind=companies] col:nth-child(5) { width: 27%; }
+#panel-job-matching .s16-data-table[data-directory-kind=companies] col:nth-child(6) { width: 10%; }
+#panel-job-matching .s16-data-table[data-directory-kind=jobs] col:nth-child(1) { width: 4%; }
+#panel-job-matching .s16-data-table[data-directory-kind=jobs] col:nth-child(2) { width: 20%; }
+#panel-job-matching .s16-data-table[data-directory-kind=jobs] col:nth-child(3) { width: 9%; }
+#panel-job-matching .s16-data-table[data-directory-kind=jobs] col:nth-child(4) { width: 12%; }
+#panel-job-matching .s16-data-table[data-directory-kind=jobs] col:nth-child(5) { width: 15%; }
+#panel-job-matching .s16-data-table[data-directory-kind=jobs] col:nth-child(6) { width: 10%; }
+#panel-job-matching .s16-data-table[data-directory-kind=jobs] col:nth-child(7) { width: 11%; }
+#panel-job-matching .s16-data-table[data-directory-kind=jobs] col:nth-child(8) { width: 11%; }
+#panel-job-matching .s16-data-table[data-directory-kind=jobs] col:nth-child(9) { width: 8%; }
+#panel-job-matching .s16-data-table:has(.job-capacity) :is(th,td) { padding-block:10px; }
+#panel-job-matching .s16-company-name { display: flex; align-items: flex-start; gap: var(--space-2); }
+#panel-job-matching .s16-company-name > svg { width: 20px; height: 20px; flex: 0 0 20px; color: var(--primary); }
+#panel-job-matching .s16-data-table .f05-cell-stack strong { color: var(--primary-dark); }
+#panel-job-matching .s16-recommendations { font-size: .8125rem; color: var(--muted); }
+#panel-job-matching .s16-recommendations strong { color: var(--primary-dark); }
+#panel-job-matching .s16-recommendations p { margin: 3px 0; }
+#panel-job-matching :is(.s16-work-modes, .s16-job-status) { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+#panel-job-matching .s16-work-modes > span, #panel-job-matching .s16-status { display: inline-flex; padding: 3px 7px; border-radius: var(--radius-sm); background: var(--primary-soft); color: var(--primary-dark); }
+#panel-job-matching .s16-status { color: var(--color-success); background: var(--color-success-soft); }
+#panel-job-matching .s16-job-status small { color: var(--muted); }
+#panel-job-matching .s16-more { display: inline-flex; align-items: center; justify-content: center; width: 36px; min-height: 36px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--white); color: var(--primary); }
+#panel-job-matching .s16-more svg { width: 18px; height: 18px; }
+#panel-job-matching .s16-table-state .f05-state { padding: 36px 16px; color: var(--muted); }
+#panel-job-matching .s16-table-state .f05-state :is(h3, p) { color: inherit; }
+#panel-job-matching .s16-table-state .f05-state-icon { color: var(--primary); background: var(--primary-soft); }
+#panel-job-matching .s16-table-state .f05-state-icon svg { width: 24px; height: 24px; }
+#panel-job-matching .s16-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin: var(--space-4) 0 0; color: var(--muted); font-size: var(--font-size-sm); }
+#panel-job-matching .s16-pager nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+#panel-job-matching .s16-pager button { width: auto; min-height: 36px; margin: 0; padding: 7px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--white); color: var(--primary); font: inherit; }
+#panel-job-matching .s16-pager button[aria-current=page] { opacity: 1; background: var(--primary); border-color: var(--primary); color: var(--white); }
+#panel-job-matching .s16-directory :is(button, input, select):disabled { cursor: not-allowed; opacity: .6; }
+#panel-job-matching .s16-directory :is(button, input, select):focus-visible,
+#panel-job-matching > .student-company-tabs button:focus-visible,
+#panel-job-matching .s16-table-scroll:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.s16-action-menu { max-height: calc(100dvh - 16px); overflow-y: auto; border-color: var(--border); background: var(--white); }
+.s16-action-menu .staff-action-menu-item { min-height: 40px; color: var(--primary); border-radius: var(--radius-sm); }
+.s16-action-menu .staff-action-menu-item[data-tone=success] { color: var(--color-success); }
+.s16-action-menu .staff-action-menu-item:is(:hover, :focus-visible):not(:disabled) { background: var(--hover-surface); outline: 2px solid var(--primary); outline-offset: -2px; }
+.s16-action-menu .staff-action-menu-item:disabled { color: var(--color-disabled); background: var(--color-disabled-surface); cursor: not-allowed; }
+.s16-action-menu .staff-action-reason { color: var(--muted); font-size: .75rem; padding: 4px 10px 8px; margin: 0; }
+@media (max-width: 600px) {
+  #panel-job-matching .s16-summary { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  #panel-job-matching .s16-toolbar { padding: var(--space-3); }
+  #panel-job-matching .s16-toolbar > label { flex-basis: 100%; }
+  #panel-job-matching .s16-pager { align-items: flex-start; }
+}

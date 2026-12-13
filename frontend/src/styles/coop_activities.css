@@ -1,0 +1,181 @@
+.activity-widget { min-width:0; }
+.activity-filters,.activity-form { display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0; }
+.activity-filters label,.activity-form label { display:flex;flex-direction:column;gap:6px;min-width:0; }
+.activity-form { padding:18px;border:1px solid #ddd;border-radius:12px; }
+.activity-form h3,.activity-form>p,.activity-form>div { grid-column:1/-1; }
+.activity-widget input,.activity-widget select,.activity-widget textarea { width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:6px;font:inherit; }
+.activity-widget button { cursor:pointer;max-width:100%; }
+.activity-widget button:disabled { cursor:wait;opacity:.55; }
+.activity-grid { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid #ddd;border-radius:8px;overflow:hidden;margin-bottom:16px; }
+.activity-day { min-height:100px;padding:6px;border:1px solid #eee;min-width:0; }
+.activity-weekday { background:#f1f7f3;text-align:center;padding:8px 0; }
+.activity-event { display:block;width:100%;border:0;border-radius:5px;padding:5px;margin:4px 0;background:#e3f4e9;color:#18572d;text-align:left;overflow-wrap:anywhere;white-space:normal; }
+.activity-draft { background:#fff0ce;color:#624c16; }.activity-canceled { background:#fee8e8;color:#8e2424;text-decoration:line-through; }
+.activity-card,#activityDetail { padding:16px;border:1px solid #ddd;border-radius:10px;margin:14px 0;overflow-wrap:anywhere; }
+#activityDetailBody p,.activity-card p { white-space:pre-wrap; }
+.activity-paging,#activityActions { display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0; }
+.activity-widget [hidden] { display:none!important; }
+@media(max-width:600px) { .activity-day { min-height:70px;padding:2px; }.activity-event { font-size:11px;padding:3px; }.activity-weekday { font-size:12px; }.activity-filters,.activity-form { grid-template-columns:1fr; }.activity-widget .teacher-heading { flex-wrap:wrap; } }
+@media(max-width:700px) {
+  body[data-workflow-role="department_staff"] .navbar { height:auto; }
+  body[data-workflow-role="department_staff"] .nav-container { height:auto;flex-wrap:wrap;padding:12px 14px;gap:12px; }
+  body[data-workflow-role="department_staff"] .nav-right { width:100%;justify-content:space-between;gap:12px; }
+  body[data-workflow-role="department_staff"] .btn-logout { width:auto;flex-shrink:0;padding:0 12px;white-space:nowrap; }
+}
+@media(max-width:600px) {
+  .activity-event { min-height:44px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical; }
+}
+
+/* Noto Sans Thai screen sizing. Document/print sizes above remain unchanged. */
+@media screen {
+  @media (max-width:600px) {
+    .activity-event { font-size: var(--ui-text-sm); }
+    .activity-weekday { font-size: var(--ui-text-sm); }
+  }
+}
+/* Shared UI scale and responsive refinement; document/print layout is unchanged. */
+@media screen {
+  .activity-filters, .activity-form { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+  .activity-filters label, .activity-form label { font-size: var(--ui-text-label); }
+  .activity-widget button { min-height: 44px; font-size: var(--ui-text-label); }
+  .activity-weekday, .activity-widget .activity-event { font-size: var(--ui-text-sm); }
+  .activity-widget .activity-event { display: block; overflow: visible; -webkit-line-clamp: unset; line-height: 1.6; }
+  .activity-grid { grid-template-columns: repeat(7, minmax(112px, 1fr)); max-width: 100%; overflow-x: auto; }
+  @media (max-width: 767px) {
+    .activity-filters, .activity-form { grid-template-columns: minmax(0, 1fr); }
+    /* Preserve the seven-day comparison and every event inside a local scroller. */
+    .activity-day { min-height: 100px; padding: 6px; }
+  }
+}
+
+/* Week 4 calendar controls share the existing dashboard tokens. */
+.activity-widget { font-size: var(--font-size-base); }
+.activity-widget .teacher-heading { align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.activity-widget .teacher-heading h1 { font-size: clamp(1.375rem, 2vw, 1.75rem); line-height: 1.4; margin: 0 0 var(--space-1); }
+.activity-widget .teacher-heading p { font-size: var(--font-size-base); line-height: 1.6; }
+.activity-widget :is(.activity-header-actions, .activity-month-navigation, .activity-form-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.activity-widget .activity-header-actions { flex: 0 1 auto; }
+.activity-widget .activity-month-navigation { justify-content: space-between; margin-block: var(--space-4); }
+.activity-widget .activity-month-navigation strong { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.activity-widget :is(input, select, textarea) { min-height: 44px; padding: 10px 12px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.activity-widget button:not(.activity-event) { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; color: var(--primary); background: var(--surface); }
+.activity-widget button[type="submit"], .activity-widget #activityNew { color: var(--white); background: var(--primary); border-color: var(--primary); }
+.activity-widget :is(button, input, select, textarea, [tabindex]):focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.activity-widget button:hover:not(:disabled, .activity-event) { background: var(--primary-soft); color: var(--primary-dark); }
+.activity-widget button:disabled { opacity: 1; background: var(--color-disabled-surface); color: var(--color-disabled); cursor: not-allowed; }
+.activity-widget .activity-status { display: inline-flex; padding: var(--space-1) var(--space-2); font-size: var(--font-size-sm); font-weight: 600; border-radius: var(--radius-sm); }
+.activity-widget :is(.activity-status[data-status="draft"], .activity-draft) { color: var(--color-warning); background: var(--color-warning-soft); }
+.activity-widget :is(.activity-status[data-status="published"], .activity-published) { color: var(--color-success); background: var(--color-success-soft); }
+.activity-widget :is(.activity-status[data-status="canceled"], .activity-canceled) { color: var(--color-danger); background: var(--color-danger-soft); }
+.activity-widget .activity-filters { padding: var(--space-4); gap: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.activity-widget .activity-grid { border-color: var(--border); border-radius: var(--radius-sm); }
+.activity-widget .activity-day { border-color: var(--border); }
+.activity-widget .activity-weekday { color: var(--muted); background: var(--bg); font-weight: 600; }
+.activity-widget .activity-event { padding: var(--space-2); margin-block: var(--space-2); border: 1px solid transparent; border-radius: var(--radius-sm); white-space: normal; overflow-wrap: anywhere; line-height: 1.6; }
+.activity-widget :is(.activity-card, #activityDetail, .activity-form) { margin-block: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.activity-widget :is(.activity-card h3, #activityDetail h3) { font-size: var(--font-size-lg); line-height: 1.5; overflow-wrap: anywhere; margin: 0 0 var(--space-2); }
+.activity-widget :is(.activity-form h2, #activityDetail h2) { grid-column: 1 / -1; font-size: var(--font-size-lg); margin: 0; }
+.activity-widget .activity-field-wide { grid-column: 1 / -1; }
+.activity-widget #activityHistory details { border-top: 1px solid var(--border); padding-block: var(--space-3); overflow-wrap: anywhere; }
+.activity-widget #activityHistory summary { cursor: pointer; min-height: 44px; line-height: 1.6; }
+@media (max-width: 600px) { .activity-widget .activity-header-actions { width: 100%; } .activity-widget .activity-header-actions > button { flex: 1 1 120px; } .activity-widget .activity-month-navigation strong { flex: 1 1 120px; } }
+
+.activity-widget .teacher-heading > .activity-header-actions { flex: 0 1 auto; justify-content: flex-end; }
+
+/* Shared calendar presentation; dates and API month values remain unchanged. */
+.activity-widget .activity-filters { align-items: end; gap: var(--space-3); padding: var(--space-3); }
+.activity-widget .activity-filters > button { justify-self: start; align-self: end; width: auto; }
+.activity-widget .activity-calendar-card { min-width: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.activity-widget .activity-month-navigation { margin: 0 0 var(--space-3); }
+.activity-widget .activity-month-navigation strong { text-align: start; font-size: var(--font-size-lg); }
+.activity-widget :is(.activity-month-actions, .activity-legend) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.activity-widget .activity-month-actions button { min-width: 44px; padding-inline: var(--space-3); }
+.activity-widget .activity-legend { margin-bottom: var(--space-3); }
+.activity-widget #activityMessage { margin-block: var(--space-2); color: var(--muted); font-size: var(--font-size-sm); }
+.activity-widget #activityRetry { margin-bottom: var(--space-3); }
+.activity-widget .activity-grid { margin-block: var(--space-3) 0; background: var(--surface); }
+.activity-widget .activity-day { min-height: 68px; padding: var(--space-2); border-color: color-mix(in srgb, var(--border) 50%, var(--surface)); }
+.activity-widget .activity-day.has-events { min-height: 100px; }
+.activity-widget .is-weekend { background: var(--bg); }
+.activity-widget .activity-blank { background: var(--bg); }
+.activity-widget .activity-day-number { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; border-radius: var(--radius-sm); font-size: var(--font-size-sm); }
+.activity-widget .activity-day.is-today { background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+.activity-widget .is-today .activity-day-number { color: var(--white); background: var(--primary); font-weight: 700; }
+.activity-widget .activity-empty { padding: var(--space-4); margin: var(--space-3) 0 0; border: 1px dashed var(--border); border-radius: var(--radius-sm); color: var(--muted); background: var(--bg); text-align: center; }
+.activity-widget .activity-paging { justify-content: flex-end; margin-bottom: 0; }
+@media (max-width: 600px) {
+  .activity-widget .activity-calendar-card { padding: var(--space-3); }
+  .activity-widget .activity-month-navigation { align-items: flex-start; }
+  .activity-widget .activity-month-navigation strong { flex-basis: 100%; }
+}
+
+/* Activity actions and the shared Staff form dialog use existing tokens. */
+.activity-widget button:not(.activity-event) { font-size: var(--font-size-sm); font-weight: 600; line-height: 1.5; }
+.activity-widget .teacher-button--primary { color: var(--white); background: var(--primary); border-color: var(--primary); }
+.activity-widget .teacher-button--primary:hover:enabled { color: var(--white); background: var(--primary-dark); }
+.activity-widget :is(#activityDiscard, #activityClose) { color: var(--muted); background: var(--surface); border-color: var(--border); }
+.activity-widget [data-intent="danger"] { color: var(--color-danger); background: var(--surface); border-color: var(--color-danger); }
+.activity-widget [data-intent="danger"]:hover:enabled { color: var(--color-danger); background: var(--color-danger-soft); }
+.activity-widget button:disabled { color: var(--color-disabled); background: var(--color-disabled-surface); border-color: var(--border); }
+.activity-widget :is(#activityDiscard, #activityClose, #activityPublish, #activitySaveDraft):disabled { color: var(--color-disabled); background: var(--color-disabled-surface); border-color: var(--border); }
+.activity-widget .activity-detail-fields { display: grid; grid-template-columns: minmax(72px, auto) minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin-block: var(--space-3); }
+.activity-widget .activity-detail-fields dt { color: var(--muted); }
+.activity-widget .activity-detail-fields dd { min-width: 0; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.activity-widget .activity-meeting-link { display: inline-block; padding-block: var(--space-3); color: var(--primary); overflow-wrap: anywhere; }
+.activity-form-dialog #activityForm { margin: 0; padding: 0; border: 0; border-radius: 0; }
+.activity-form-dialog .activity-form-actions { padding-top: var(--space-3); border-top: 1px solid var(--border); justify-content: flex-end; }
+.activity-form-dialog .coop-workspace-modal-body { min-width: 0; }
+.activity-form-dialog .coop-workspace-modal-body > [role="alert"] { color: var(--color-danger); overflow-wrap: anywhere; }
+.activity-form-dialog > footer:empty { display: none; }
+.activity-widget label.activity-checkbox { display: flex; flex-direction: row; align-items: center; gap: var(--space-2); min-height: 44px; }
+.activity-widget input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; padding: 0; flex: 0 0 20px; accent-color: var(--primary); }
+.activity-widget .activity-form fieldset { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-3); }
+.activity-widget :is(#activityTargetChoices,#activityPresentationChoices) { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)); gap: var(--space-2); margin-top: var(--space-2); }
+.activity-form-dialog section > button { margin: var(--space-1); }
+@media (max-width: 600px) {
+  .activity-widget .activity-detail-fields { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .activity-widget .activity-detail-fields dd { margin-bottom: var(--space-2); }
+}
+.activity-widget .activity-important { color: var(--color-danger); font-weight: 600; }
+.activity-widget .activity-format-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-2); }
+
+/* F06 management components only; Student/Public annual widgets retain their own tokens. */
+#activities .activity-widget, .activity-management-dialog {
+  --primary: #174D91; --primary-soft: #E8F0FB; --bg: #F4F6FA;
+  --surface: #FFFFFF; --text: #1E293B; --muted: #64748B; --border: #DBE3ED;
+  --radius-md: 12px; color: var(--text);
+}
+#activities .activity-widget .activity-calendar-card, #activities .activity-widget .activity-filters { border-radius: 12px; background: var(--surface); padding: 20px; }
+#activities .activity-widget #activityYearContext { color: var(--muted); font-size: .875rem; margin-top: 8px; }
+.activity-management-dialog { width: min(1100px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: var(--surface); }
+.activity-management-dialog > header { flex-shrink: 0; padding: 20px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.activity-management-dialog .coop-workspace-modal-body { overflow-y: auto; min-height: 0; padding: 24px; overscroll-behavior: contain; }
+.activity-management-dialog .activity-form { display: block; margin: 0; }
+.activity-management-dialog .activity-editor-section, .activity-management-dialog .activity-batch-row { margin: 0 0 24px; min-width: 0; padding: 20px; border: 1px solid var(--border); border-radius: 12px; }
+.activity-management-dialog :is(legend,summary) { color: var(--primary); font-weight: 600; }
+.activity-management-dialog summary { min-height: 44px; cursor: pointer; }
+.activity-management-dialog .activity-editor-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.activity-management-dialog label { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.activity-management-dialog .activity-form-actions { position: sticky; bottom: -24px; z-index: 2; margin: 0 -24px -24px; padding: 16px 24px; background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -4px 12px #1e293b0a; }
+.activity-management-dialog :is(.activity-description-preview,.activity-unsaved-preview) { min-width: 0; padding: 16px; margin-block: 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.activity-management-dialog .activity-group-card { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.activity-management-dialog .activity-group-card[data-header-tone="yellow"] { background: #fff2a6; }
+.activity-management-dialog .activity-group-card[data-header-tone="blue"] { background: #dceefc; }
+.activity-management-dialog .activity-group-card:has(input:checked) { outline: 2px solid var(--primary); outline-offset: -2px; }
+.activity-management-dialog .activity-batch-row > fieldset { display: flex; flex-wrap: wrap; gap: 12px; border: 1px solid var(--border); margin-block: 16px; }
+.activity-management-dialog .activity-batch-row > button { margin: 4px; }
+.activity-management-dialog > footer:not(:empty) { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--border); }
+.activity-management-dialog :is(input,select,textarea,button) { min-height: 44px; font: inherit; }
+.activity-management-dialog :is(input,select,textarea,button,a,summary,[tabindex]):focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.activity-management-dialog button.teacher-button--primary { background: var(--primary); color: #FFFFFF; border-color: var(--primary); }
+.activity-management-dialog button.teacher-button--primary:hover:enabled { background: var(--primary-dark); color: #FFFFFF; }
+.activity-management-dialog .activity-batch-rows { min-width: 0; }
+.activity-management-dialog button:disabled { background: var(--color-disabled-surface); border-color: var(--border); color: var(--color-disabled); cursor: not-allowed; }
+@media (max-width: 600px) {
+  .activity-management-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .activity-management-dialog .activity-editor-grid { grid-template-columns: minmax(0,1fr); }
+  .activity-management-dialog > header, .activity-management-dialog .coop-workspace-modal-body, .activity-management-dialog > footer:not(:empty) { padding: 16px; }
+  .activity-management-dialog .activity-editor-section, .activity-management-dialog .activity-batch-row { padding: 12px; }
+  .activity-management-dialog .activity-form-actions { bottom: -16px; margin: 0 -16px -16px; padding: 12px 16px; }
+  .activity-management-dialog .activity-form-actions > button { flex: 1 1 120px; }
+}
