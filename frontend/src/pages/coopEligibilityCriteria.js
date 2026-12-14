@@ -2,6 +2,7 @@
 import { mountStaffTeacherActions } from './staffTeacherActions.js';
 import { showConfirmModal, showToast } from '../ui/feedback.js';
 import '../styles/coop_prerequisite_catalog.css';
+import '../styles/c04_f06_actions.css';
 
 let fieldId = 0;
 const dateTime = value => value && Number.isFinite(new Date(value).getTime())
@@ -9,20 +10,25 @@ const dateTime = value => value && Number.isFinite(new Date(value).getTime())
 // One workspace and API contract for Staff and explicitly scoped Admins.
 export function mountEligibilityCriteria({ root, request, getToken, onUnauthorized = () => {} }) {
   const doc = root.ownerDocument, token = getToken(), ui = workspaceUi(doc), staff = doc.body.dataset.workflowRole === 'department_staff';
-  const { node, button } = ui, hadClass = root.classList.contains('prerequisite-catalog'), hadWorkspaceClass = root.classList.contains('coop-workspace');
-  root.classList.add('prerequisite-catalog', 'coop-workspace', 'criteria-workspace'); root.tabIndex = -1;
+  const actionScope=staff ? 'c04-f06-actions c04-criteria-actions' : 'c04-f06-actions';
+  const { node } = ui, hadClass = root.classList.contains('prerequisite-catalog'), hadWorkspaceClass = root.classList.contains('coop-workspace');
+  const styleAction = (el,intent='neutral',symbol) => {for (const cls of [...el.classList]) if (cls.startsWith('cwie-action--')) el.classList.remove(cls);el.classList.add('cwie-action',`cwie-action--${intent}`);if (symbol && !el.querySelector('i')) el.prepend(icon(symbol));return el;};
+  const button = (label,action,primary=false) => styleAction(ui.button(label,action,primary),primary ? 'add' : 'neutral');
+  root.classList.add('prerequisite-catalog', 'coop-workspace', 'criteria-workspace','c04-f06-actions'); root.tabIndex = -1;
+  if(staff)root.classList.add('c04-criteria-actions');
   const dialog = ui.modal(root);
-  dialog.panel.classList.add('prerequisite-catalog', 'criteria-workspace');
+  dialog.panel.classList.add('prerequisite-catalog', 'criteria-workspace','c04-f06-actions');
+  if(staff)dialog.panel.classList.add('c04-criteria-actions');
   let disposed = false, busy = false, confirming = false, closeConfirm, serial = 0;
   let programs = [], grades = [], program = '', sets = [], selected = null, courses = [], search = '', filter = '', requestPeriod = null;
   const live = () => !disposed && !!token && getToken() === token;
   const rowMenuId = `criteria-row-menu-${++fieldId}`;
-  const rowMenu = mountStaffTeacherActions({ document: doc, target: doc.defaultView, getToken, id: rowMenuId, className: 'coop-action-menu criteria-action-menu',
+  const rowMenu = mountStaffTeacherActions({ document: doc, target: doc.defaultView, getToken, id: rowMenuId, className: 'coop-action-menu criteria-action-menu '+actionScope,
     available: () => live() && !busy && !confirming && !dialog.isOpen && !root.closest('[hidden]'), onError: e => error(e) });
   const programNames = { IT: 'เทคโนโลยีสารสนเทศ', INE: 'วิศวกรรมสารสนเทศและเครือข่าย' };
   const icon = name => { const el = node('i', undefined, `fa-solid fa-${name}`); el.setAttribute('aria-hidden', 'true'); return el; };
   let loadFailed = false;
-  const status = item => item.archived_at ? 'เก็บถาวร' : item.is_active ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
+  const status = item => item.is_active ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
   const field = (label, control) => {
     const wrap = node('label'), text = node('span', label + (control.required ? ' *' : ''), 'criteria-field-label'), hint = node('span', undefined, 'criteria-field-error');
     control.id ||= `criteria-field-${++fieldId}`; hint.id = `${control.id}-error`; hint.hidden = true;
@@ -43,7 +49,9 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
   opening.hidden = true;
   const reload = button('รีเฟรชข้อมูล', () => load(true)), addSet = button('เพิ่มชุดเกณฑ์', () => editSet(null), true);
   reload.prepend(icon('arrow-rotate-right')); addSet.prepend(icon('plus')); if (!staff) heading.append(reload);
-  toolbar.append(addSet);
+  const programHistory = button('ประวัติหลักสูตร', () => history()); programHistory.prepend(icon('clock-rotate-left'));
+  if(staff)styleAction(programHistory,'history');
+  toolbar.append(addSet, programHistory);
   root.replaceChildren(heading, tabs, opening, summary, toolbar, message, ...(staff ? [reload] : []), content);
   function controls() {
     if (busy || confirming || dialog.isOpen) rowMenu.close();
@@ -64,10 +72,10 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
     if ([401, 403].includes(e.status)) { programs = []; sets = []; courses = []; selected = null;
       dialog.dirty = false; dialog.busy = false; dialog.close(); render(); onUnauthorized(e); }
   }
-  function confirm(title, text, action) {
+  function confirm(title, text, action, danger = false) {
     if (busy || confirming || dialog.isOpen || !live()) return;
     confirming = true; controls();
-    closeConfirm = showConfirmModal({ title, message: text, fallbackFocus: root, onConfirm: async () => { confirming = false; if (live()) await action(); },
+    closeConfirm = showConfirmModal({ className:actionScope, title, message: text, fallbackFocus: root, variant: danger ? 'danger' : 'primary', confirmLabel: danger ? 'ลบ' : 'ยืนยัน', onConfirm: async () => { confirming = false; if (live()) await action(); },
       onClose: () => { confirming = false; closeConfirm = undefined; controls(); } });
   }
   function submitForm(form, description, action) {
@@ -91,7 +99,7 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
     }
     let accepted = false;
     confirming = true; dialog.busy = true; controls();
-    closeConfirm = showConfirmModal({ title: 'ยืนยันการบันทึกเกณฑ์', message: description + ' ระบบจะบันทึกประวัติ โดยเกณฑ์ในคำร้องที่ยื่นแล้วคงเดิม', parentModal: dialog.parent,
+    closeConfirm = showConfirmModal({ className:actionScope, title: 'ยืนยันการบันทึกเกณฑ์', message: description + ' ระบบจะบันทึกประวัติ โดยเกณฑ์ในคำร้องที่ยื่นแล้วคงเดิม', parentModal: dialog.parent,
       onConfirm: async () => { accepted = true; },
       onClose: () => {
         confirming = false; closeConfirm = undefined; dialog.busy = false; controls();
@@ -130,15 +138,16 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
     dialog.panel.querySelectorAll('input,select,button').forEach(c => { c.disabled = true; });
     try {
       const { data } = await request(path, { method, body }); if (!live()) return false;
+      if (method === 'DELETE' && selected?.id === data.id) { selected = null; courses = []; }
       if (data.set && (selected?.id === data.set.id || path === '' && method === 'POST')) selected = data.set;
       dialog.dirty = false; dialog.busy = false; dialog.close();
-      showToast('บันทึกข้อมูลแล้ว', 'success'); busy = false; await load();
+      showToast(method === 'DELETE' ? 'ลบข้อมูลแล้ว' : 'บันทึกข้อมูลแล้ว', 'success'); busy = false; await load();
       if (live() && doc.activeElement === doc.body) root.focus(); return true;
-    } catch (e) { error(e); return false; }
+    } catch (e) { error(e); if(path==='/request-period' && e.status===409 && !dialog.isOpen){busy=false;await load();} return false; }
     finally { if (live()) { busy = false; dialog.busy = false; if (save) save.textContent = 'บันทึก'; dialog.panel.querySelectorAll('input,select,button').forEach(c => { c.disabled = false; }); controls(); } }
   }
-  function editableButton(label, action, primary = false) {
-    const b = button(label, action, primary); b.dataset.locked = String(!!selected?.archived_at); return b;
+  function editableButton(label, action, intent = 'neutral') {
+    return styleAction(button(label, action),intent===true ? 'add' : intent,{edit:'pen-to-square',activate:'toggle-on',deactivate:'toggle-off',add:'plus'}[intent===true ? 'add' : intent]);
   }
   function emptyState(symbol, title, description, action) {
     const state = node('section', undefined, 'criteria-empty');
@@ -148,7 +157,7 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
   function render() {
     tabs.replaceChildren(); opening.replaceChildren(); summary.replaceChildren(); content.replaceChildren();
     opening.hidden = !programs.length;
-    summary.hidden = !sets.length; toolbar.hidden = !sets.length;
+    summary.hidden = !sets.length; toolbar.hidden = !programs.length; addSet.hidden = !sets.length;
     for (const p of programs) {
       const b = button('', () => { program = p; selected = null; search = filter = ''; load(); }); b.classList.add('criteria-program');
       const text = node('span', undefined, 'criteria-program-text');
@@ -163,8 +172,15 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
         : loadFailed ? 'ยังโหลดภาคการศึกษาไม่ได้' : requestPeriod?.state === 'missing_period' ? 'ภาคที่กำหนดไม่อยู่ในระบบ กรุณาติดต่อผู้ดูแล' : 'ยังไม่ได้กำหนดภาคหรือปิดรับคำร้อง'));
       const readiness = { ready: 'เกณฑ์พร้อมใช้งาน', missing_criteria: 'ยังไม่มีชุดเกณฑ์เปิดใช้งาน', incomplete: 'ชุดเกณฑ์ยังไม่สมบูรณ์' };
       for (const item of requestPeriod?.programs || []) opening.append(node('span', `${item.program}: ${readiness[item.state]}`, 'criteria-readiness'));
-      if (requestPeriod?.can_configure) { const link = node('a', 'กำหนดภาคในตั้งค่าระบบ'); link.href = '#settings'; opening.append(link); }
-      else opening.append(node('p', 'ภาคเปิดรับกำหนดโดยผู้ดูแลระบบ'));
+      if(staff) {
+        opening.append(node('p','นักศึกษาดูเกณฑ์และตรวจคุณสมบัติเบื้องต้นได้แม้ปิดรับคำร้อง โดยคำร้องที่ยื่นแล้วคงเดิม'));
+        if(requestPeriod?.can_configure) {
+          const actions=node('div',undefined,'criteria-actions');
+          actions.append(editableButton(requestPeriod.period ? 'เปลี่ยนภาคเปิดรับ' : 'กำหนดภาคและเปิดรับ',editRequestPeriod,requestPeriod.period ? 'edit' : 'activate'));
+          if(['open','missing_period'].includes(requestPeriod.state)) actions.append(editableButton('ปิดรับคำร้อง',()=>confirm('ปิดรับคำร้องใหม่','คำร้องและ Snapshot เดิมคงอยู่ นักศึกษายังดูเกณฑ์และตรวจคุณสมบัติได้',()=>mutate('/request-period','PUT',{expected_version:requestPeriod.version,academic_period_id:null})),'deactivate'));
+          opening.append(actions);
+        } else opening.append(node('p',requestPeriod?.schema_ready===false ? 'รอเปิดใช้ SQL c04-request-period-staff เพื่อบันทึกตัวตนเจ้าหน้าที่จริง' : 'ยังโหลดสิทธิ์จัดการภาคเปิดรับไม่ได้ กรุณาลองอีกครั้ง'));
+      } else if (requestPeriod?.can_configure) { const link = node('a', 'กำหนดภาคในตั้งค่าระบบ'); link.href = '#settings'; opening.append(link); }
     }
     summary.append(node('p', `${sets.length} ชุดเกณฑ์ · เปิดใช้งาน ${sets.filter(s => s.is_active).length} ชุด`));
     if (sets.length) {
@@ -172,23 +188,23 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
       const wrap = node('div', undefined, 'catalog-table-wrap'); list.append(wrap); content.append(list);
       ui.table(wrap, ['ปีการศึกษา', 'GPAX', 'วิชาเปิด / ทั้งหมด', 'สถานะ', 'แก้ไขล่าสุด', 'การดำเนินการ'], sets.map(s => {
         const actions = node('div', undefined, 'criteria-actions');
-        const action = (label, callback, writable = true) => { const b = button(label, callback); b.dataset.locked = String(writable && !!s.archived_at); return b; };
+        const action = (label, callback) => button(label, callback);
         const manage = action('จัดการรายวิชา', async () => {
           selected = s; search = filter = ''; await load();
           if (live() && selected?.id === s.id) content.querySelector('.criteria-courses > h3')?.focus();
-        }, false); manage.setAttribute('aria-current', String(selected?.id === s.id)); manage.classList.add('teacher-button--primary');
+        }); manage.setAttribute('aria-current', String(selected?.id === s.id)); manage.classList.add('teacher-button--primary');styleAction(manage,'primary','book-open');
         const more = action('', () => rowMenu.open(more, () => [
-          { label: s.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน', icon: 'clipboardCheck', disabled: !!s.archived_at,
+          { label: s.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน', icon: 'clipboardCheck',tone:s.is_active ? 'deactivate' : 'activate',
             run: () => { more.focus(); confirm('เปลี่ยนสถานะชุดเกณฑ์', `${program} ปี ${s.academic_year} → ${s.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}`, () => mutate('/' + s.id, 'PATCH', { expected_revision: s.revision, is_active: !s.is_active })); } },
-          { label: 'ประวัติ', icon: 'documents', run: () => { more.focus(); return history(s); } },
-          { label: 'เก็บถาวร', icon: 'catalog', tone: 'danger', disabled: !!s.archived_at, divider: true,
-            run: () => { more.focus(); confirm('เก็บชุดเกณฑ์ถาวร', `หลักสูตร ${program} ปี ${s.academic_year} จะปิดใช้งาน โดยคงรายวิชา ประวัติ และคำร้องเดิม`, () => mutate('/' + s.id, 'DELETE', { expected_revision: s.revision })); } },
-        ]), false);
+          { label: 'ประวัติ', icon: 'documents', ...(staff ? {tone:'history'} : {}), run: () => { more.focus(); return history(s); } },
+        ]));
         more.append(icon('ellipsis-vertical')); more.classList.add('criteria-more'); more.title = `การดำเนินการชุดเกณฑ์ ${program} ปี ${s.academic_year}`;
         more.setAttribute('aria-label', more.title); more.setAttribute('aria-haspopup', 'menu'); more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-controls', rowMenuId);
         more.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); more.click(); } });
-        actions.append(manage, action('แก้ไข', () => editSet(s)), more);
-        const badge = node('span', status(s), 'criteria-badge'); badge.dataset.status = s.archived_at ? 'archived' : s.is_active ? 'active' : 'inactive';
+        const remove = action('ลบ', () => confirm('ลบชุดเกณฑ์', `ลบหลักสูตร ${program} ปี ${s.academic_year} พร้อมรายวิชา ${s.course_count} วิชาออกจากฐานข้อมูล? ลบได้เฉพาะชุดที่ไม่มีข้อมูลอ้างอิง ประวัติเดิมยังคงอยู่`, () => mutate('/' + s.id, 'DELETE', { expected_revision: s.revision }), true));
+        remove.classList.add('criteria-delete');styleAction(remove,'delete','trash-can');
+        actions.append(manage, styleAction(action('แก้ไข', () => editSet(s)),'edit','pen-to-square'), remove, more);
+        const badge = node('span', status(s), 'criteria-badge'); badge.dataset.status = s.is_active ? 'active' : 'inactive';
         if (s.is_active && s.academic_year === requestPeriod?.period?.academic_year) badge.title = 'ใช้กับภาคที่เปิดรับคำร้อง';
         return [s.academic_year, `> ${s.gpax_threshold}`, `${s.active_course_count} / ${s.course_count}`, badge, dateTime(s.updatedAt), actions];
       }), `ชุดเกณฑ์ทั้งหมดของหลักสูตร ${program}`);
@@ -205,7 +221,7 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
       return;
     }
     const set = selected, card = node('section', undefined, 'criteria-gpax');
-    const badge = node('span', status(set), 'criteria-badge'); badge.dataset.status = set.archived_at ? 'archived' : set.is_active ? 'active' : 'inactive';
+    const badge = node('span', status(set), 'criteria-badge'); badge.dataset.status = set.is_active ? 'active' : 'inactive';
     const setHeading = node('header', undefined, 'criteria-set-heading'), metric = node('div', undefined, 'criteria-set-metric');
     setHeading.append(node('h3', `ชุดเกณฑ์ปีการศึกษา ${set.academic_year}`), badge);
     metric.append(node('span', 'GPAX ต้องมากกว่า'), node('strong', `> ${set.gpax_threshold}`, 'criteria-threshold'), node('span', 'ประเมินรายวิชาแยกตามเกรดขั้นต่ำ'));
@@ -215,20 +231,21 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
     courseHeading.tabIndex = -1;
     content.append(courseSection); courseSection.append(courseHeading);
     const tools = node('div', undefined, 'catalog-toolbar criteria-course-toolbar'), q = input('search', { value: search, placeholder: 'รหัสหรือชื่อรายวิชา', maxLength: 255 }), f = node('select');
-    for (const [v, label] of [['', 'ทุกสถานะ'], ['active', 'เปิดใช้งาน'], ['inactive', 'ปิดใช้งาน'], ['archived', 'เก็บถาวร']]) option(f, v, label); f.value = filter;
+    for (const [v, label] of [['', 'ทุกสถานะ'], ['active', 'เปิดใช้งาน'], ['inactive', 'ปิดใช้งาน']]) option(f, v, label); f.value = filter;
     tools.append(field('ค้นหารายวิชา', q), field('สถานะรายวิชา', f), editableButton('เพิ่มรายวิชา', () => editCourse(null), true)); courseSection.append(tools);
     const matched = node('p'); matched.setAttribute('aria-live', 'polite');
     const table = node('div', undefined, 'catalog-table-wrap'); courseSection.append(matched, table);
     const draw = () => {
       table.replaceChildren();
-      const rows = courses.filter(c => `${c.course_code} ${c.course_name} ${c.english_name || ''}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()) && (!filter || (c.archived_at ? 'archived' : c.is_active ? 'active' : 'inactive') === filter));
-      matched.textContent = `แสดง ${rows.length} จาก ${courses.length} รายวิชา · เปิดใช้งาน ${courses.filter(c => c.is_active && !c.archived_at).length} วิชา`;
+      const rows = courses.filter(c => `${c.course_code} ${c.course_name} ${c.english_name || ''}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()) && (!filter || (c.is_active ? 'active' : 'inactive') === filter));
+      matched.textContent = `แสดง ${rows.length} จาก ${courses.length} รายวิชา · เปิดใช้งาน ${courses.filter(c => c.is_active).length} วิชา`;
       ui.table(table, ['รหัสวิชา', 'ชื่อรายวิชา', 'เกรดขั้นต่ำ', 'สถานะ', 'จัดการ'], rows.map(c => {
         const actions = node('div', undefined, 'criteria-actions');
-        if (!c.archived_at) actions.append(editableButton('แก้ไข', () => editCourse(c)),
-          editableButton(c.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน', () => confirm('เปลี่ยนสถานะรายวิชา', c.course_code + ' ' + c.course_name, () => mutate(`/${set.id}/courses/${c.id}`, 'PATCH', { expected_revision: set.revision, is_active: !c.is_active }))),
-          editableButton('เก็บถาวร', () => confirm('เก็บรายวิชาถาวร', 'ปิดใช้งานและเก็บประวัติ ' + c.course_code, () => mutate(`/${set.id}/courses/${c.id}`, 'DELETE', { expected_revision: set.revision }))));
-        const state = node('span', status(c), 'criteria-badge'); state.dataset.status = c.archived_at ? 'archived' : c.is_active ? 'active' : 'inactive';
+        const remove = editableButton('ลบ', () => confirm('ลบรายวิชา', `ลบ ${c.course_code} ${c.course_name} ออกจากชุดเกณฑ์? หากเคยใช้อ้างอิงประวัตินักศึกษา ระบบจะป้องกันการลบ กรุณาปิดใช้งานแทน`, () => mutate(`/${set.id}/courses/${c.id}`, 'DELETE', { expected_revision: set.revision }), true));
+        remove.classList.add('criteria-delete');styleAction(remove,'delete','trash-can');
+        actions.append(editableButton('แก้ไข', () => editCourse(c),'edit'),
+          editableButton(c.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน', () => confirm('เปลี่ยนสถานะรายวิชา', c.course_code + ' ' + c.course_name, () => mutate(`/${set.id}/courses/${c.id}`, 'PATCH', { expected_revision: set.revision, is_active: !c.is_active })),c.is_active ? 'deactivate' : 'activate'), remove);
+        const state = node('span', status(c), 'criteria-badge'); state.dataset.status = c.is_active ? 'active' : 'inactive';
         return [c.course_code, `${c.course_name}${c.english_name ? ' / ' + c.english_name : ''}`, c.minimum_grade, state, actions];
       }), `รายวิชา ${program} ปี ${set.academic_year}`);
       if (!rows.length) table.append(emptyState('book-open', courses.length ? 'ไม่พบรายวิชาที่ค้นหา' : 'ยังไม่มีรายวิชาในชุดนี้', courses.length ? 'ลองเปลี่ยนคำค้นหรือตัวกรองสถานะ' : 'กดเพิ่มรายวิชาเพื่อกำหนดเงื่อนไขและเกรดขั้นต่ำ'));
@@ -242,9 +259,28 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
     const form = node('form'), fields = node('div', undefined, 'catalog-fields'), errors = node('div', undefined, 'criteria-form-errors');
     form.id = `criteria-form-${++fieldId}`; form.noValidate = true; errors.hidden = true; errors.tabIndex = -1; errors.setAttribute('role', 'alert'); form.append(errors, fields); dialog.body.append(form);
     form.addEventListener('input', () => { dialog.dirty = true; });
-    const actions = node('div', undefined, 'criteria-actions'), save = node('button', 'บันทึก', 'teacher-button teacher-button--primary'); save.type = 'submit';
+    const actions = node('div', undefined, 'criteria-actions'), save = node('button', 'บันทึก', 'teacher-button teacher-button--primary cwie-action cwie-action--primary'); save.type = 'submit';
     save.setAttribute('form', form.id); actions.append(save, button('ยกเลิก', () => dialog.close())); dialog.footer.append(actions);
     return { form, fields, save };
+  }
+  function editRequestPeriod() {
+    if(!staff || !requestPeriod?.can_configure)return;
+    const view=openForm('กำหนดภาคการศึกษาและเปิดรับคำร้อง');if(!view)return;
+    const {form,fields}=view;
+    form.dataset.expectedVersion=String(requestPeriod.version);
+    const academicYear=input('number',{value:requestPeriod.period?.academic_year ?? '',min:1,max:9999,step:1,required:true}), semester=node('select');semester.required=true;
+    option(semester,'','เลือกภาคเรียน');option(semester,'1','ภาคเรียนที่ 1');option(semester,'2','ภาคเรียนที่ 2');semester.value=String(requestPeriod.period?.semester || '');
+    fields.append(field('ปีการศึกษา (พ.ศ.)',academicYear),field('ภาคเรียน',semester));
+    dialog.body.append(node('p','กำหนดปี/ภาคปัจจุบันสำหรับรับคำร้องใหม่ เจ้าหน้าที่ดำเนินการได้เอง โดยคำร้องและเกณฑ์ที่บันทึกในคำร้องเดิมยังคงอยู่'));
+    const latest=node('section'), reload=button('โหลดภาคล่าสุดโดยเก็บร่างนี้ไว้',async()=>{
+      if(dialog.busy || !live())return;dialog.busy=true;reload.disabled=true;
+      try {
+        const {data}=await request('/request-period');if(!live() || !dialog.isOpen)return;
+        latest.replaceChildren(node('p',data.period ? `ภาคล่าสุด: ปี ${data.period.academic_year} / ภาค ${data.period.semester}` : 'ภาคล่าสุด: ปิดรับคำร้อง'));
+        latest.append(button('ตรวจสอบแล้ว ใช้เวอร์ชันภาคล่าสุดกับร่างนี้',()=>{form.dataset.expectedVersion=String(data.version);latest.replaceChildren(node('p','อัปเดตเวอร์ชันแล้ว กรุณาตรวจร่างและกดบันทึก'));}));
+      } catch(e){error(e);}finally{dialog.busy=false;reload.disabled=false;}
+    });dialog.body.append(reload,latest);
+    form.addEventListener('submit',event=>{event.preventDefault();submitForm(form,`เปิดรับคำร้องปี ${academicYear.value} / ภาค ${semester.value}`,()=>mutate('/request-period','PUT',{expected_version:Number(form.dataset.expectedVersion),academic_year:Number(academicYear.value),semester:Number(semester.value)}));});
   }
   function offerLatestDraft() {
     const form = dialog.body.querySelector('form');
@@ -261,11 +297,11 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
         ui.grid(panel, [['ปีการศึกษา', data.set.academic_year], ['GPAX ต้องมากกว่า', data.set.gpax_threshold], ['สถานะชุดเกณฑ์', status(data.set)]]);
         const currentCourse = form.dataset.courseId ? data.courses.find(c => c.id === form.dataset.courseId) : null;
         if (currentCourse) ui.table(panel, ['รหัส', 'ชื่อ', 'เกรดขั้นต่ำ', 'สถานะ'], [[currentCourse.course_code, currentCourse.course_name, currentCourse.minimum_grade, status(currentCourse)]], 'รายวิชาล่าสุด');
-        if (data.set.archived_at || form.dataset.courseId && (!currentCourse || currentCourse.archived_at)) { panel.append(node('p', 'รายการเก็บถาวรหรือไม่พบแล้ว ไม่สามารถใช้ร่างนี้บันทึกทับได้')); return; }
+        if (form.dataset.courseId && !currentCourse) { panel.append(node('p', 'รายวิชาถูกลบแล้ว ไม่สามารถใช้ร่างนี้บันทึกทับได้')); return; }
         panel.append(button('ตรวจสอบแล้ว ใช้ร่างนี้กับข้อมูลล่าสุด', () => {
           if (confirming || dialog.busy) return;
           confirming = true; dialog.busy = true;
-          closeConfirm = showConfirmModal({ title: 'ใช้ร่างกับข้อมูลล่าสุด?', message: 'ค่าที่คุณกรอกจะคงเดิม กรุณาเปรียบเทียบกับข้อมูลล่าสุดก่อนยืนยัน แล้วกดบันทึกอีกครั้ง', parentModal: dialog.parent,
+          closeConfirm = showConfirmModal({ className:actionScope, title: 'ใช้ร่างกับข้อมูลล่าสุด?', message: 'ค่าที่คุณกรอกจะคงเดิม กรุณาเปรียบเทียบกับข้อมูลล่าสุดก่อนยืนยัน แล้วกดบันทึกอีกครั้ง', parentModal: dialog.parent,
             onConfirm: async () => { form.dataset.expectedRevision = String(data.set.revision); form.dataset.academicYear = String(data.set.academic_year); form.dataset.conflict = 'false'; panel.replaceChildren(node('p', 'ตรวจสอบข้อมูลล่าสุดแล้ว กรุณาตรวจร่างและกดบันทึกอีกครั้ง')); },
             onClose: () => { confirming = false; dialog.busy = false; closeConfirm = undefined; controls(); } });
         }));
@@ -312,32 +348,37 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
     year.focus();
   }
   function editCourse(course) {
-    if (selected?.archived_at) return;
     const view = openForm(course ? 'แก้ไขรายวิชา' : 'เพิ่มรายวิชา'); if (!view) return;
     const { form, fields } = view, set = selected;
     form.dataset.setId = set.id; form.dataset.expectedRevision = String(set.revision); form.dataset.academicYear = String(set.academic_year); if (course) form.dataset.courseId = course.id;
     const code = input('text', { value: course?.course_code || '', pattern: '[0-9]{9}', maxLength: 9, required: true }); code.inputMode = 'numeric';
     const name = input('text', { value: course?.course_name || '', maxLength: 255, required: true }), english = input('text', { value: course?.english_name || '', maxLength: 255 });
-    const grade = node('select'), order = input('number', { value: course?.display_order || 0, min: 0, max: 10000, step: 1, required: true }), active = input('checkbox', { checked: course?.is_active ?? true });
+    const grade = node('select'), active = input('checkbox', { checked: course?.is_active ?? true });
     for (const g of grades) option(grade, g, g); grade.value = course?.minimum_grade || 'C'; grade.required = true;
-    fields.append(field('รหัสรายวิชา 9 หลัก', code), field('เกรดขั้นต่ำ C ขึ้นไป', grade), field('ชื่อรายวิชา', name), field('ชื่อภาษาอังกฤษ (ไม่บังคับ)', english), field('ลำดับแสดงผล', order), field('เปิดใช้งานรายวิชา', active));
+    fields.append(field('รหัสรายวิชา 9 หลัก', code), field('เกรดขั้นต่ำ C ขึ้นไป', grade), field('ชื่อรายวิชา', name), field('ชื่อภาษาอังกฤษ (ไม่บังคับ)', english), field('เปิดใช้งานรายวิชา', active));
     for (const control of [name, english]) control.closest('label').classList.add('criteria-field-wide');
     form.addEventListener('submit', e => { e.preventDefault();
-      submitForm(form, `${program} ปี ${form.dataset.academicYear} · ${code.value} ${name.value.trim()} · เกรดขั้นต่ำ ${grade.value}`, () => mutate(`/${set.id}/courses${course ? '/' + course.id : ''}`, course ? 'PATCH' : 'POST', { expected_revision: Number(form.dataset.expectedRevision), course_code: code.value.trim(), course_name: name.value.trim(), english_name: english.value.trim() || null, minimum_grade: grade.value, display_order: Number(order.value), is_active: active.checked })); });
+      submitForm(form, `${program} ปี ${form.dataset.academicYear} · ${code.value} ${name.value.trim()} · เกรดขั้นต่ำ ${grade.value}`, () => mutate(`/${set.id}/courses${course ? '/' + course.id : ''}`, course ? 'PATCH' : 'POST', { expected_revision: Number(form.dataset.expectedRevision), course_code: code.value.trim(), course_name: name.value.trim(), english_name: english.value.trim() || null, minimum_grade: grade.value, is_active: active.checked })); });
     code.focus();
   }
   async function history(set) {
     if (!live() || busy || dialog.isOpen) return;
-    dialog.open('ประวัติการเปลี่ยนแปลง · ' + set.academic_year, doc.activeElement, controls); controls(); dialog.busy = true;
+    dialog.open('ประวัติการเปลี่ยนแปลง · ' + (set?.academic_year || program), doc.activeElement, controls); controls(); dialog.busy = true;
     dialog.message.textContent = 'กำลังโหลดประวัติ...';
     try {
-      const result = await request(`/${set.id}/history`); if (!live() || !dialog.isOpen) return;
+      const result = await request(set ? `/${set.id}/history` : '/history?' + new URLSearchParams({ program })); if (!live() || !dialog.isOpen) return;
       dialog.message.textContent = 'ประวัติล่าสุดไม่เกิน ' + result.data.limit + ' รายการ · ไม่แก้ไขประวัติย้อนหลัง';
       const list = node('ol', undefined, 'criteria-history');
-      const operations = { CREATE_SET: 'เพิ่มชุดเกณฑ์', UPDATE_SET: 'แก้ไขชุดเกณฑ์', ARCHIVE_SET: 'เก็บชุดเกณฑ์ถาวร', CREATE_COURSE: 'เพิ่มรายวิชา', UPDATE_COURSE: 'แก้ไขรายวิชา', ARCHIVE_COURSE: 'เก็บรายวิชาถาวร' };
+      const operations = { OPEN_REQUEST_PERIOD:'กำหนดภาคและเปิดรับคำร้อง', CLOSE_REQUEST_PERIOD:'ปิดรับคำร้องใหม่', CREATE_SET: 'เพิ่มชุดเกณฑ์', UPDATE_SET: 'แก้ไขชุดเกณฑ์', DELETE_SET: 'ลบชุดเกณฑ์', ARCHIVE_SET: 'เก็บชุดเกณฑ์ถาวร (ประวัติเดิม)', CREATE_COURSE: 'เพิ่มรายวิชา', UPDATE_COURSE: 'แก้ไขรายวิชา', DELETE_COURSE: 'ลบรายวิชา', ARCHIVE_COURSE: 'เก็บรายวิชาถาวร (ประวัติเดิม)' };
       for (const event of result.data.events) {
         const item = node('li'), changes = event.changes || {};
         item.append(node('strong', operations[changes.operation] || 'แก้ไขเกณฑ์'), node('p', `${dateTime(event.createdAt)} · ${event.actor_type === 'super_admin' ? 'Super Admin' : 'เจ้าหน้าที่ภาควิชา'} · ${event.actor_name || 'ไม่พบข้อมูลผู้ดำเนินการ'}`));
+        if(changes.resource_type==='coop_request_period') {
+          const display=value=>value?.period ? `ปี ${value.period.academic_year} / ภาค ${value.period.semester}` : 'ปิดรับคำร้อง';
+          item.append(node('p',`${display(changes.before)} → ${display(changes.after)}`));list.append(item);continue;
+        }
+        const context = changes.after?.set || changes.before?.set || changes.after;
+        if (!set && context?.academic_year) item.append(node('p', `หลักสูตร ${context.program || program} ปี ${context.academic_year}`));
         const isCourse = changes.operation?.includes('COURSE'), before = changes.before?.[isCourse ? 'course' : 'set'] || changes.before || {}, after = changes.after?.[isCourse ? 'course' : 'set'] || changes.after || {};
         const labels = isCourse ? [['course_code', 'รหัสรายวิชา'], ['course_name', 'ชื่อรายวิชา'], ['english_name', 'ชื่อภาษาอังกฤษ'], ['minimum_grade', 'เกรดขั้นต่ำ'], ['display_order', 'ลำดับ'], ['is_active', 'เปิดใช้งาน'], ['archived_at', 'เก็บถาวรเมื่อ']]
           : [['program', 'หลักสูตร'], ['academic_year', 'ปีการศึกษา'], ['gpax_threshold', 'GPAX ต้องมากกว่า'], ['gpax_operator', 'เงื่อนไข GPAX'], ['is_active', 'เปิดใช้งาน'], ['archived_at', 'เก็บถาวรเมื่อ']];
@@ -347,9 +388,10 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
         ui.table(details, ['ข้อมูล', 'ก่อนเปลี่ยน', 'หลังเปลี่ยน'], fields.map(([key, label]) => [label, value(key, before[key]), value(key, after[key])]), 'รายละเอียดการเปลี่ยนแปลง');
         details.querySelectorAll('tbody tr').forEach((row, i) => { const key = fields[i][0]; row.dataset.changed = String(value(key, before[key]) !== value(key, after[key])); });
         item.append(details);
-        if (Array.isArray(changes.after?.courses) && changes.after.courses.length) {
+        const recordedCourses = changes.after?.courses || changes.before?.courses;
+        if (Array.isArray(recordedCourses) && recordedCourses.length) {
           const copied = node('div', undefined, 'catalog-table-wrap');
-          ui.table(copied, ['รหัส', 'รายวิชาที่คัดลอก', 'เกรดขั้นต่ำ', 'สถานะ'], changes.after.courses.map(c => [c.course_code, c.course_name, c.minimum_grade, status(c)]), 'รายวิชาเมื่อสร้างชุดเกณฑ์'); item.append(copied);
+          ui.table(copied, ['รหัส', changes.operation === 'DELETE_SET' ? 'รายวิชาที่ลบพร้อมชุด' : 'รายวิชาที่คัดลอก', 'เกรดขั้นต่ำ', 'สถานะ'], recordedCourses.map(c => [c.course_code, c.course_name, c.minimum_grade, status(c)]), 'รายวิชาตามประวัติชุดเกณฑ์'); item.append(copied);
         }
         list.append(item);
       }
@@ -358,7 +400,7 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
   }
   const beforeUnload = e => { if (live() && dialog.dirty) { e.preventDefault(); e.returnValue = ''; } };
   const sessionChanged = () => { if (!live()) dispose(); };
-  function dispose() { if (disposed) return; disposed = true; ++serial; closeConfirm?.(); rowMenu.dispose(); dialog.dispose(); doc.defaultView.removeEventListener('beforeunload', beforeUnload); doc.defaultView.removeEventListener('storage', sessionChanged); root.replaceChildren(); root.classList.remove('criteria-workspace'); if (!hadClass) root.classList.remove('prerequisite-catalog'); if (!hadWorkspaceClass) root.classList.remove('coop-workspace'); }
+  function dispose() { if (disposed) return; disposed = true; ++serial; closeConfirm?.(); rowMenu.dispose(); dialog.dispose(); doc.defaultView.removeEventListener('beforeunload', beforeUnload); doc.defaultView.removeEventListener('storage', sessionChanged); root.replaceChildren(); root.classList.remove('criteria-workspace'); if(staff)root.classList.remove('c04-criteria-actions'); if (!hadClass) root.classList.remove('prerequisite-catalog'); if (!hadWorkspaceClass) root.classList.remove('coop-workspace'); }
   doc.defaultView.addEventListener('beforeunload', beforeUnload); doc.defaultView.addEventListener('storage', sessionChanged);
   return { load: () => load(true), setActive(value) { rowMenu.close(); if (value) return load(true); }, canLeave: () => !busy && !confirming && !dialog.isOpen, dispose };
 }

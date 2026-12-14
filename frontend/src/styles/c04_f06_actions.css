@@ -1,0 +1,151 @@
+/* C04/F06 only. Explicit scope specificity beats existing workspace/table button rules. */
+.c04-f06-actions {
+  --cwie-bg:#F1F3F5; --cwie-fg:#475569; --cwie-border:#CBD5E1;
+}
+.c04-f06-actions .cwie-action--primary,
+.c04-f06-actions .app-confirm-modal__confirm { --cwie-bg:#1D4ED8; --cwie-fg:#FFFFFF; --cwie-border:#1D4ED8; }
+.c04-f06-actions :is(.cwie-action--add,.cwie-action--publish) { --cwie-bg:#15803D; --cwie-fg:#FFFFFF; --cwie-border:#15803D; }
+.c04-f06-actions .cwie-action--edit { --cwie-bg:#FFF4D6; --cwie-fg:#925600; --cwie-border:#E8D5A6; }
+.c04-f06-actions :is(.cwie-action--activate,[data-tone="activate"]) { --cwie-bg:#DCFCE7; --cwie-fg:#166534; --cwie-border:#BBE8C9; }
+.c04-f06-actions :is(.cwie-action--neutral,.cwie-action--deactivate,[data-tone="deactivate"]) { --cwie-bg:#F1F3F5; --cwie-fg:#475569; --cwie-border:#CBD5E1; }
+.c04-f06-actions .cwie-action--delete { --cwie-bg:#FEE2E2; --cwie-fg:#B91C1C; --cwie-border:#FECACA; }
+.c04-f06-actions.app-confirm-overlay[data-intent="danger"] .app-confirm-modal__confirm { --cwie-bg:#B91C1C; --cwie-fg:#FFFFFF; --cwie-border:#B91C1C; }
+.c04-f06-actions:is(.criteria-workspace.prerequisite-catalog,.activity-widget,.activity-management-dialog,.app-confirm-overlay,.criteria-action-menu)
+  :is(.cwie-action:not(.criteria-program):not(.activity-group-card),.app-confirm-modal__confirm,.app-confirm-modal__cancel,.staff-action-menu-item,.coop-workspace-modal > header > button) {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; width:auto; min-width:0; min-height:40px;
+  padding:8px 12px; margin:0; border:1px solid var(--cwie-border); border-radius:7px;
+  background:var(--cwie-bg); color:var(--cwie-fg); font:inherit; font-size:14px; font-weight:600; line-height:1.35;
+  white-space:normal; text-decoration:none; box-shadow:none; cursor:pointer;
+  --staff-button-bg:var(--cwie-bg); --staff-button-fg:var(--cwie-fg); --staff-button-border:var(--cwie-border);
+}
+.c04-f06-actions:is(.criteria-workspace.prerequisite-catalog,.activity-widget,.activity-management-dialog,.app-confirm-overlay,.criteria-action-menu)
+  :is(.cwie-action:not(.criteria-program):not(.activity-group-card),.app-confirm-modal__confirm,.app-confirm-modal__cancel,.staff-action-menu-item,.coop-workspace-modal > header > button):hover:not(:disabled) {
+  background:var(--cwie-bg); color:var(--cwie-fg); border-color:var(--cwie-border); filter:brightness(.95); transform:none;
+}
+.c04-f06-actions:is(.criteria-workspace.prerequisite-catalog,.activity-widget,.activity-management-dialog,.app-confirm-overlay,.criteria-action-menu)
+  :is(.cwie-action,.app-confirm-modal__confirm,.app-confirm-modal__cancel,.staff-action-menu-item,.coop-workspace-modal > header > button):focus-visible {
+  outline:3px solid #1D4ED8; outline-offset:3px;
+}
+.c04-f06-actions:is(.criteria-workspace.prerequisite-catalog,.activity-widget,.activity-management-dialog,.app-confirm-overlay,.criteria-action-menu)
+  :is(.cwie-action:not(.criteria-program):not(.activity-group-card),.app-confirm-modal__confirm,.app-confirm-modal__cancel,.staff-action-menu-item,.coop-workspace-modal > header > button):disabled {
+  background:#E2E8F0; color:#64748B; border-color:#CBD5E1; opacity:1; filter:none; cursor:not-allowed;
+}
+.c04-f06-actions .cwie-action[aria-busy="true"] { cursor:progress; }
+/* F06 date picker only. In-flow layout avoids clipping inside narrow forms/modals.
+   Match the Staff ID selector, including its button states, without !important. */
+.c04-f06-actions .activity-date-field { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.c04-f06-actions .activity-date-picker { display:grid; grid-template-columns:minmax(0,1fr) 40px; align-items:start; gap:8px; min-width:0; width:100%; }
+.c04-f06-actions .activity-date-picker > input { width:100%; min-width:0; cursor:pointer; }
+.c04-f06-actions .activity-date-popup { grid-column:1/-1; display:grid; gap:10px; min-width:0; max-width:380px; padding:12px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface); color:var(--text); box-shadow:var(--shadow-sm); }
+.c04-f06-actions .activity-date-popup[hidden] { display:none; }
+.c04-f06-actions .activity-date-heading { display:block; font-weight:600; }
+.c04-f06-actions .activity-date-navigation { display:grid; grid-template-columns:28px minmax(0,1fr) 72px 28px; align-items:center; gap:4px; min-width:0; }
+.c04-f06-actions .activity-date-navigation :is(input,select) { min-width:0; width:100%; min-height:40px; padding:6px; font:inherit; }
+.c04-f06-actions .activity-date-week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; text-align:center; }
+.c04-f06-actions .activity-date-week > span { min-width:0; }
+.c04-f06-actions .activity-date-week [role="columnheader"] { padding-block:4px; font-size:12px; color:var(--muted); }
+.c04-f06-actions .activity-date-grid { display:grid; gap:2px; }
+.c04-f06-actions .activity-date-help { font-size:12px; line-height:1.5; color:var(--muted); }
+.c04-f06-actions .activity-date-footer { display:flex; justify-content:space-between; gap:8px; }
+body[data-workflow-role="department_staff"] :is(#activityCalendar,.coop-workspace-modal) .activity-date-picker :is(button.activity-date-toggle,.activity-date-popup button) {
+  --staff-button-bg:var(--surface); --staff-button-fg:var(--text); --staff-button-border:var(--border);
+  display:inline-flex; align-items:center; justify-content:center; width:auto; min-width:0; min-height:40px; margin:0; padding:4px 6px; border:1px solid var(--staff-button-border); border-radius:6px; background:var(--staff-button-bg); color:var(--staff-button-fg); font:inherit; font-size:14px; box-shadow:none; cursor:pointer;
+}
+body[data-workflow-role="department_staff"] :is(#activityCalendar,.coop-workspace-modal) .activity-date-picker .activity-date-grid button { width:100%; padding:4px 0; border-color:transparent; }
+body[data-workflow-role="department_staff"] :is(#activityCalendar,.coop-workspace-modal) .activity-date-picker .activity-date-popup button.is-selected {
+  --staff-button-bg:var(--primary); --staff-button-fg:#FFFFFF; --staff-button-border:var(--primary);
+  background:var(--staff-button-bg); color:var(--staff-button-fg);
+}
+body[data-workflow-role="department_staff"] :is(#activityCalendar,.coop-workspace-modal) .activity-date-picker :is(button.activity-date-toggle,.activity-date-popup button):hover:not(:disabled) { background:var(--staff-button-bg); color:var(--staff-button-fg); border-color:var(--primary); filter:brightness(.95); transform:none; }
+body[data-workflow-role="department_staff"] :is(#activityCalendar,.coop-workspace-modal) .activity-date-picker :is(button.activity-date-toggle,.activity-date-popup button):focus-visible { outline:3px solid var(--focus-ring); outline-offset:1px; }
+body[data-workflow-role="department_staff"] :is(#activityCalendar,.coop-workspace-modal) .activity-date-picker :is(button.activity-date-toggle,.activity-date-popup button):disabled { background:var(--color-disabled-surface); color:var(--color-disabled); border-color:transparent; cursor:not-allowed; filter:none; }
+.c04-f06-actions:is(.criteria-workspace.prerequisite-catalog,.activity-widget) td .cwie-action { min-height:38px; padding:7px 10px; flex:0 0 auto; width:auto; }
+.c04-f06-actions:is(.criteria-workspace.prerequisite-catalog,.activity-widget) :is(.criteria-actions,.activity-form-actions,.activity-header-actions) { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.c04-f06-actions.activity-widget .activity-row-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.c04-f06-actions.activity-widget .activity-group-manager { margin-block:var(--space-4); }
+/* The Staff contract contains #activityCalendar (including inside :is()), so
+   class-only rules above lose regardless of import order. Bridge its variables
+   to the existing semantic palette only inside the F06 group card. */
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-manager {
+  min-width:0; padding:24px; border:1px solid var(--border,#E2E8F0); border-radius:12px; background:#FFFFFF;
+}
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-header {
+  display:grid; grid-template-columns:minmax(0,1fr) max-content; align-items:start; gap:16px; padding:0; border:0; background:transparent;
+}
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-header h2 { margin:0; font-size:20px; line-height:1.4; color:var(--text); }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-header p { margin:6px 0 0; color:var(--muted); font-size:14px; line-height:1.5; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-manager .cwie-action {
+  --staff-button-bg:var(--cwie-bg); --staff-button-fg:var(--cwie-fg); --staff-button-border:var(--cwie-border);
+  --staff-button-hover:var(--cwie-bg); --staff-button-active:var(--cwie-bg);
+  flex:0 0 auto; align-self:center; min-height:38px; height:38px; width:auto; min-width:0; margin:0;
+  padding:6px 10px; gap:6px; border-radius:7px; font-size:14px; line-height:1.25; white-space:nowrap;
+}
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-manager .cwie-action:not(:disabled),
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-manager .cwie-action:hover:not(:disabled),
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-manager .cwie-action:active:not(:disabled) {
+  background:var(--cwie-bg); color:var(--cwie-fg); border-color:var(--cwie-border);
+}
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-manager .cwie-action:hover:not(:disabled) { filter:brightness(.95); }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-manager .cwie-action:focus-visible { outline:3px solid #1D4ED8; outline-offset:3px; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-manager .cwie-action:disabled { cursor:not-allowed; filter:none; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-manager .cwie-action.is-loading:disabled {
+  background:var(--cwie-bg); color:var(--cwie-fg); border-color:var(--cwie-border); opacity:.75; cursor:progress;
+}
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-manager .activity-management-scroll { margin:16px 0 0; border:0; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-table { width:100%; min-width:0; table-layout:auto; border:0; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-table :is(th,td) {
+  min-width:0; padding:14px 12px; border:0; border-bottom:1px solid var(--border,#E2E8F0); vertical-align:middle; white-space:normal;
+}
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-table th { color:var(--muted); font-size:13px; font-weight:600; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-table :is(th,td):first-child { padding-left:0; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-table :is(th,td):last-child { padding-right:0; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-table tbody tr:last-child td { border-bottom:0; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-table th:nth-child(2) { width:10rem; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-table .activity-group-actions-cell { width:1%; min-width:0; white-space:nowrap; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-manager .activity-row-actions { flex-wrap:nowrap; justify-content:flex-end; gap:8px; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-name { display:flex; align-items:center; gap:10px; min-width:0; font-weight:600; overflow-wrap:anywhere; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-dot { flex:0 0 12px; width:12px; height:12px; border:1px solid var(--border,#CBD5E1); border-radius:50%; background:var(--surface,#FFFFFF); }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-dot[data-header-tone="yellow"] { background:var(--annual-yellow,#fff2a6); }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-dot[data-header-tone="blue"] { background:var(--annual-blue,#dceefc); }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-cohort :is(strong,span) { display:block; line-height:1.5; white-space:nowrap; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-cohort strong { font-weight:600; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-cohort span { color:var(--muted); font-size:13px; }
+#activityCalendar.c04-f06-actions.activity-widget .activity-group-manager .activity-form { margin:20px 0 0; padding:20px 0 0; border:0; border-top:1px solid var(--border,#E2E8F0); border-radius:0; }
+@media(max-width:600px) {
+  #activityCalendar.c04-f06-actions.activity-widget .activity-group-manager { padding:20px; }
+  #activityCalendar.c04-f06-actions.activity-widget .activity-group-header { gap:12px; }
+  #activityCalendar.c04-f06-actions.activity-widget .activity-group-header h2 { font-size:18px; }
+  #activityCalendar.c04-f06-actions.activity-widget .activity-group-table { display:block; }
+  #activityCalendar.c04-f06-actions.activity-widget .activity-group-table thead { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); }
+  #activityCalendar.c04-f06-actions.activity-widget .activity-group-table tbody { display:grid; }
+  #activityCalendar.c04-f06-actions.activity-widget .activity-group-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px 8px; padding:16px 0; border-bottom:1px solid var(--border,#E2E8F0); }
+  #activityCalendar.c04-f06-actions.activity-widget .activity-group-table tbody tr:last-child { border-bottom:0; padding-bottom:0; }
+  #activityCalendar.c04-f06-actions.activity-widget .activity-group-table tbody td { width:auto; min-width:0; padding:0; border:0; }
+  #activityCalendar.c04-f06-actions.activity-widget .activity-group-table :is(.activity-group-name-cell,td[colspan]) { grid-column:1/-1; }
+  #activityCalendar.c04-f06-actions.activity-widget .activity-group-cohort span { white-space:normal; overflow-wrap:anywhere; }
+}
+.c04-f06-actions.activity-widget .activity-target-cards .activity-group-card[aria-pressed="true"] { outline:3px solid #1D4ED8; outline-offset:2px; }
+.c04-f06-actions.activity-widget .activity-target-cards .activity-group-card[aria-pressed="true"]::before { content:"✓"; font-weight:700; }
+@media(max-width:600px) {
+  .c04-f06-actions.activity-widget .activity-target-cards .activity-group-card { flex:1 1 160px; }
+  .c04-f06-actions:is(.criteria-workspace.prerequisite-catalog,.activity-widget) .cwie-action { max-width:100%; }
+}
+/* C04 Staff only: the Staff contract's :is() carries ID specificity even
+   for portals. Bridge semantic variables with a stronger, explicit C04 scope. */
+.c04-criteria-actions :is(.cwie-action--history,[data-tone="history"]) { --cwie-bg:#FFFFFF; --cwie-fg:#1D4ED8; --cwie-border:#1D4ED8; }
+body[data-workflow-role="department_staff"] :is(#staffPrerequisiteCatalog .c04-criteria-actions,.coop-workspace-modal.c04-criteria-actions,.criteria-action-menu.c04-criteria-actions,.app-confirm-overlay.c04-criteria-actions).c04-f06-actions
+  :is(.cwie-action:not(.criteria-program),.staff-action-menu-item,.app-confirm-modal__confirm,.app-confirm-modal__cancel,.coop-workspace-modal > header > button) {
+  --staff-button-bg:var(--cwie-bg); --staff-button-fg:var(--cwie-fg); --staff-button-border:var(--cwie-border);
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; width:auto; min-width:0; min-height:40px; padding:8px 12px; margin:0;
+  border:1px solid var(--staff-button-border); border-radius:7px; background:var(--staff-button-bg); color:var(--staff-button-fg); font:inherit; font-size:14px; font-weight:600; line-height:1.35; box-shadow:none; cursor:pointer;
+}
+body[data-workflow-role="department_staff"] :is(#staffPrerequisiteCatalog .c04-criteria-actions,.coop-workspace-modal.c04-criteria-actions,.criteria-action-menu.c04-criteria-actions,.app-confirm-overlay.c04-criteria-actions).c04-f06-actions
+  :is(.cwie-action:not(.criteria-program),.staff-action-menu-item,.app-confirm-modal__confirm,.app-confirm-modal__cancel,.coop-workspace-modal > header > button):hover:not(:disabled) { background:var(--staff-button-bg); color:var(--staff-button-fg); border-color:var(--staff-button-border); filter:brightness(.95); transform:none; }
+body[data-workflow-role="department_staff"] :is(#staffPrerequisiteCatalog .c04-criteria-actions,.coop-workspace-modal.c04-criteria-actions,.criteria-action-menu.c04-criteria-actions,.app-confirm-overlay.c04-criteria-actions).c04-f06-actions
+  :is(.cwie-action,.staff-action-menu-item,.app-confirm-modal__confirm,.app-confirm-modal__cancel,.coop-workspace-modal > header > button):active:not(:disabled) { background:var(--staff-button-bg); filter:brightness(.9); }
+body[data-workflow-role="department_staff"] :is(#staffPrerequisiteCatalog .c04-criteria-actions,.coop-workspace-modal.c04-criteria-actions,.criteria-action-menu.c04-criteria-actions,.app-confirm-overlay.c04-criteria-actions).c04-f06-actions
+  :is(.cwie-action,.staff-action-menu-item,.app-confirm-modal__confirm,.app-confirm-modal__cancel,.coop-workspace-modal > header > button):focus-visible { outline:3px solid #1D4ED8; outline-offset:3px; }
+body[data-workflow-role="department_staff"] :is(#staffPrerequisiteCatalog .c04-criteria-actions,.coop-workspace-modal.c04-criteria-actions,.criteria-action-menu.c04-criteria-actions,.app-confirm-overlay.c04-criteria-actions).c04-f06-actions
+  :is(.cwie-action,.staff-action-menu-item,.app-confirm-modal__confirm,.app-confirm-modal__cancel,.coop-workspace-modal > header > button):disabled { background:#E2E8F0; color:#64748B; border-color:#CBD5E1; opacity:1; filter:none; cursor:not-allowed; }
+body[data-workflow-role="department_staff"] :is(#staffPrerequisiteCatalog .c04-criteria-actions,.coop-workspace-modal.c04-criteria-actions,.criteria-action-menu.c04-criteria-actions,.app-confirm-overlay.c04-criteria-actions).c04-f06-actions
+  :is(.cwie-action,.staff-action-menu-item,.app-confirm-modal__confirm,.app-confirm-modal__cancel).is-loading:disabled { cursor:progress; }

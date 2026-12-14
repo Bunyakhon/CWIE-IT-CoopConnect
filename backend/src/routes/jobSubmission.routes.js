@@ -1,5 +1,6 @@
 const express = require("express");
 const { isRecruitmentSubmissionEnabled } = require("../config/recruitment");
+const { getAllowedOrigins } = require('../config/allowedOrigins');
 const {
   createJobSubmission,
   resendJobSubmissionVerification,
@@ -52,11 +53,11 @@ function createJobSubmissionRouter(dependencies = {}) {
     requireRecruitmentSubmissionEnabled,
     createResendRateLimiter(),
     (req, res, next) => {
-      // Cookie recovery is available only to the configured frontend origin.
+      // Reuse CORS's configured origin and its explicit development aliases.
       if (
         req.body?.token === undefined &&
         (!process.env.FRONTEND_URL ||
-          req.headers.origin !== new URL(process.env.FRONTEND_URL).origin)
+          !getAllowedOrigins().has(req.headers.origin))
       ) {
         return res
           .status(403)

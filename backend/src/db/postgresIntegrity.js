@@ -752,7 +752,7 @@ module.exports = {
       "table_name": "coop_activity_history",
       "name": "coop_activity_history_integrity_108",
       "type": "c",
-      "definition": "CHECK (((action)::text = ANY ((ARRAY['created'::character varying, 'updated'::character varying, 'canceled'::character varying])::text[])))"
+      "definition": "CHECK (action IN ('created','updated','canceled','deleted'))"
     }
   ],
   "functions": [
@@ -798,7 +798,7 @@ module.exports = {
     },
     {
       "name": "coop_activity_guard",
-      "definition": "CREATE OR REPLACE FUNCTION public.coop_activity_guard()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        IF TG_OP='DELETE' THEN RAISE EXCEPTION 'Activity history is protected'; END IF;\n        IF OLD.status='canceled' OR NEW.version<>OLD.version+1 OR\n          (NEW.id,NEW.created_by,NEW.creation_key,NEW.creation_hash,NEW.created_at) IS DISTINCT FROM\n          (OLD.id,OLD.created_by,OLD.creation_key,OLD.creation_hash,OLD.created_at) OR\n          (OLD.published_at IS NOT NULL AND NEW.published_at IS DISTINCT FROM OLD.published_at)\n          THEN RAISE EXCEPTION 'Invalid activity transition'; END IF;\n        RETURN NEW;\n      END $function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.coop_activity_guard()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog'\nAS $function$\nBEGIN\n  IF TG_OP='DELETE' THEN\n    IF NOT EXISTS (SELECT 1 FROM public.coop_activity_history h\n      WHERE h.activity_id=OLD.id AND h.version::bigint=OLD.version::bigint+1 AND h.action='deleted'\n        AND h.snapshot->>'id'=OLD.id::text AND h.snapshot->>'version'=OLD.version::text\n        AND h.snapshot->>'creation_key'=OLD.creation_key::text\n        AND h.snapshot->>'status'=OLD.status\n        AND (h.snapshot->>'published_at')::timestamptz IS NOT DISTINCT FROM OLD.published_at)\n    THEN RAISE EXCEPTION 'Activity deletion requires retained history'; END IF;\n    RETURN OLD;\n  END IF;\n  IF OLD.status='canceled' OR NEW.version<>OLD.version+1 OR\n    (NEW.id,NEW.created_by,NEW.creation_key,NEW.creation_hash,NEW.created_at) IS DISTINCT FROM\n    (OLD.id,OLD.created_by,OLD.creation_key,OLD.creation_hash,OLD.created_at) OR\n    (OLD.published_at IS NOT NULL AND NEW.published_at IS DISTINCT FROM OLD.published_at)\n  THEN RAISE EXCEPTION 'Invalid activity transition'; END IF;\n  RETURN NEW;\nEND\n$function$;\n"
     }
   ],
   "triggers": [

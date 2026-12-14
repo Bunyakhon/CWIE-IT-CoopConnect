@@ -6,6 +6,25 @@ export function shiftCalendarMonth(month, step) {
   return date.toISOString().slice(0, 7);
 }
 export function activityDate(value) { return new Date(value).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' }); }
+// Date-only form values are explicit Buddhist years; storage remains Gregorian Bangkok midnight.
+export function parseActivityDay(value) {
+  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(value).trim());
+  if (!match || Number(match[3]) < 544) return null;
+  const day = `${String(Number(match[3])-543).padStart(4,'0')}-${match[2].padStart(2,'0')}-${match[1].padStart(2,'0')}`;
+  const date = new Date(day+'T00:00:00Z');
+  return Number.isFinite(+date) && date.toISOString().slice(0,10) === day ? day : null;
+}
+export function activityDayInput(value) {
+  const [year,month,day] = bangkokLocal(value).slice(0,10).split('-');
+  return `${Number(day)}/${Number(month)}/${Number(year)+543}`;
+}
+export function activityCalendarRange(row) {
+  const start = new Date(row.starts_at), end = new Date(Date.parse(row.ends_at)-(row.is_all_day ? 1 : 0));
+  const parts = value => Object.fromEntries(new Intl.DateTimeFormat('th-TH-u-ca-buddhist', {day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bangkok'}).formatToParts(value).map(part=>[part.type,part.value]));
+  const a = parts(start), b = parts(end), short = value => `${value.day} ${value.month}`, year = value => value.year.slice(-2);
+  if (bangkokLocal(start).slice(0,10) === bangkokLocal(end).slice(0,10)) return `${short(a)} ${year(a)}`;
+  return a.year === b.year ? `${short(a)} - ${short(b)} ${year(b)}` : `${short(a)} ${year(a)} - ${short(b)} ${year(b)}`;
+}
 export function activityRange(row) {
   if (!row.is_all_day) return `${activityDate(row.starts_at)} – ${activityDate(row.ends_at)}`;
   const day = value => new Date(value).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'long' });

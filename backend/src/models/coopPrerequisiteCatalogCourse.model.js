@@ -13,7 +13,10 @@ module.exports = sequelize => {
     program: { type: DataTypes.STRING(3), allowNull: false, validate: { isIn: [['IT', 'INE']] } },
     criteria_set_id: { type: DataTypes.UUID, allowNull: true },
     minimum_grade: { type: DataTypes.STRING(2), allowNull: true, validate: { isIn: [MINIMUM_GRADE_OPTIONS] } },
-    archived_at: { type: DataTypes.DATE, allowNull: true },
+    // Retained for compatibility; the current contract requires NULL.
+    archived_at: { type: DataTypes.DATE, allowNull: true, validate: {
+      inactiveOnly(value) { if (value != null) throw Error('รายวิชารองรับเฉพาะเปิดใช้งานหรือปิดใช้งาน'); },
+    } },
     course_code: { type: DataTypes.STRING(9), allowNull: false, validate: { is: /^[0-9]{9}$/ } },
     course_name: { type: DataTypes.STRING(255), allowNull: false, validate: { notEmpty: true } },
     english_name: { type: DataTypes.STRING(255), allowNull: true },

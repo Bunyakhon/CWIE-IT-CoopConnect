@@ -14,9 +14,9 @@ async function studentOwner(m, claims, transaction, lock = false) {
   await assertAccountAccess(m, 'student', student.id, { transaction, issuedAt: claims.iat });
   return student;
 }
-async function currentPlacement(m, studentId, transaction, lock = false) {
+async function currentPlacement(m, studentId, transaction, lock = false, statuses = PLACEMENT_STATUSES) {
   // Same single-placement rule used by Supervision and S12. No latest-row guess.
-  const rows = await m.CoopRequest.findAll({ where: { student_id: studentId, status: { [Op.in]: PLACEMENT_STATUSES } },
+  const rows = await m.CoopRequest.findAll({ where: { student_id: studentId, status: { [Op.in]: statuses } },
     attributes: ['id', 'student_id', 'company_id', 'company_name', 'company_address', 'company_province', 'job_posting_id', 'academic_period_id',
       'status', 'work_start_date', 'work_end_date', 'started_at'], order: [['id', 'ASC']], transaction,
     ...(lock ? { lock: transaction.LOCK.UPDATE } : {}), limit: 2 });

@@ -49,6 +49,8 @@
 .criteria-workspace.prerequisite-catalog .teacher-button:active:not(:disabled) { background: var(--criteria-selected); }
 .criteria-workspace.prerequisite-catalog .teacher-button--primary { --staff-button-bg: var(--criteria-primary); --staff-button-fg: var(--white); background: var(--criteria-primary); border-color: var(--criteria-primary); color: var(--white); }
 .criteria-workspace.prerequisite-catalog .teacher-button--primary:is(:hover,:active):not(:disabled) { background: var(--color-primary-hover); border-color: var(--color-primary-hover); color: var(--white); }
+.criteria-workspace.prerequisite-catalog .teacher-button.criteria-delete { color: var(--color-danger); border-color: var(--color-danger); background: var(--criteria-surface); }
+.criteria-workspace.prerequisite-catalog .teacher-button.criteria-delete:is(:hover,:active):not(:disabled) { color: var(--color-danger); border-color: var(--color-danger); background: var(--color-danger-soft); }
 .criteria-workspace.prerequisite-catalog .teacher-button:disabled { background: var(--color-disabled-surface); border-color: var(--border); color: var(--color-disabled); opacity: .65; cursor: not-allowed; }
 .criteria-workspace.prerequisite-catalog :is(button,input,select,a,[tabindex]):focus-visible { outline: 3px solid var(--criteria-primary); outline-offset: 3px; }
 .criteria-workspace.prerequisite-catalog .criteria-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--criteria-gap); padding: 0; margin-bottom: var(--space-6); border: 0; }

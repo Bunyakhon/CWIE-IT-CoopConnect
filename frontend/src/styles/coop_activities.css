@@ -1,4 +1,25 @@
 .activity-widget { min-width:0; }
+.activity-form.activity-simple-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.activity-simple-form :is(h2,fieldset,details,output,.activity-field-wide) { grid-column:1/-1; min-width:0; }
+.activity-simple-form fieldset { border:1px solid var(--border); border-radius:var(--radius-md); padding:var(--space-3); }
+.activity-simple-form .activity-checkbox { flex-direction:row; align-items:center; }
+.activity-simple-form .activity-checkbox input { width:auto; }
+.activity-target-cards { display:flex; flex-wrap:wrap; gap:var(--space-3); }
+.activity-target-cards .activity-group-card { min-height:44px; padding:var(--space-3); border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface); color:var(--text); }
+.activity-target-cards [data-header-tone="yellow"] { background:#fff2a6; }
+.activity-target-cards [data-header-tone="blue"] { background:#dceefc; }
+.activity-target-cards [aria-pressed="true"] { outline:2px solid var(--primary); outline-offset:2px; font-weight:600; }
+.activity-simple-form .activity-form-actions { display:flex; flex-wrap:wrap; gap:var(--space-3); }
+.activity-management-scroll { max-width:100%; overflow-x:auto; margin-block:var(--space-4); }
+.activity-management-scroll table { width:100%; min-width:640px; border-collapse:collapse; }
+.activity-management-scroll :is(th,td) { padding:var(--space-3); border:1px solid var(--border); text-align:left; white-space:pre-wrap; overflow-wrap:anywhere; }
+.activity-management-scroll td:last-child { min-width:190px; }
+.activity-management-scroll button { margin:var(--space-1); min-height:44px; }
+.activity-widget button.activity-delete { color:var(--color-danger); border-color:var(--color-danger); background:var(--color-danger-soft); }
+.activity-widget button.activity-delete:hover:enabled { color:var(--surface); background:var(--color-danger); }
+.activity-widget :is(input,select,textarea,button) { min-height:44px; }
+.activity-widget :is(input,select,textarea,button):focus-visible { outline:3px solid var(--focus-ring); outline-offset:3px; }
+@media(max-width:600px) { .activity-form.activity-simple-form { grid-template-columns:minmax(0,1fr); } }
 .activity-filters,.activity-form { display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0; }
 .activity-filters label,.activity-form label { display:flex;flex-direction:column;gap:6px;min-width:0; }
 .activity-form { padding:18px;border:1px solid #ddd;border-radius:12px; }

@@ -13,7 +13,7 @@ module.exports = sequelize => {
     created_at: { type: DataTypes.DATE, allowNull: false },
   }, { tableName: 'coop_activity_group_history', underscored: true, timestamps: false });
   model.associate = m => {
-    model.belongsTo(m.CoopActivityGroup, { foreignKey: 'group_id', as: 'group', onDelete: 'RESTRICT', onUpdate: 'NO ACTION' });
+    model.belongsTo(m.CoopActivityGroup, { foreignKey: 'group_id', as: 'group', constraints: false }); // Original UUID/snapshot is immutable evidence.
     model.belongsTo(m.DepartmentStaff, { foreignKey: 'staff_id', as: 'staff', onDelete: 'RESTRICT', onUpdate: 'NO ACTION' });
     model.belongsTo(m.SuperAdmin, { foreignKey: 'admin_id', as: 'admin', onDelete: 'RESTRICT', onUpdate: 'NO ACTION' });
   };

@@ -49,7 +49,7 @@ export function workspaceUi(document) {
         if (forced) return true;
         if (busy || cancelConfirm) return false;
         if (!dirty) return true;
-        cancelConfirm = showConfirmModal({ title: 'ละทิ้งข้อมูลที่ยังไม่บันทึก?', message: 'ข้อมูลที่แก้ไขในหน้าต่างนี้ยังไม่ได้บันทึก',
+        cancelConfirm = showConfirmModal({ className:panel.classList.contains('c04-f06-actions') ? 'c04-f06-actions' : '', title: 'ละทิ้งข้อมูลที่ยังไม่บันทึก?', message: 'ข้อมูลที่แก้ไขในหน้าต่างนี้ยังไม่ได้บันทึก',
           parentModal: controller,
           onConfirm: async () => { dirty = false; },
           onClose: () => { cancelConfirm = null; if (!dirty) queueMicrotask(() => controller.close()); } });

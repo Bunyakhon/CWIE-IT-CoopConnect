@@ -9,7 +9,7 @@ module.exports = sequelize => {
     created_at: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
   }, { tableName: 'coop_activity_history', underscored: true, timestamps: false });
   model.associate = m => {
-    model.belongsTo(m.CoopActivity, { foreignKey: 'activity_id', onDelete: 'RESTRICT' });
+    model.belongsTo(m.CoopActivity, { foreignKey: 'activity_id', constraints: false }); // Immutable evidence, including deleted activities.
     model.belongsTo(m.DepartmentStaff, { foreignKey: 'staff_id', onDelete: 'RESTRICT' });
     model.belongsTo(m.SuperAdmin, { foreignKey: 'admin_id', as: 'admin', onDelete: 'RESTRICT', onUpdate: 'NO ACTION' });
   };

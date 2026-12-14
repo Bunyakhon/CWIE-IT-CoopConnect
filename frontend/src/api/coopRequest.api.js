@@ -7,8 +7,9 @@ export function updateCoopAcademicCourse(id, code, payload) {
     method: 'PATCH', body: payload, auth: false, studentSessionToken: token, headers: { Authorization: `Bearer ${token}` },
   });
 }
-export function getCoopPrerequisiteCatalog(periodId) {
-  return apiRequest('/api/coop-requests/prerequisite-catalog' + (periodId ? '?' + new URLSearchParams({ academic_period_id: periodId }) : ''), { method: 'GET', headers: { 'Cache-Control': 'no-cache' } });
+export function getCoopPrerequisiteCatalog(periodId, academicYear) {
+  const query=new URLSearchParams();if(periodId)query.set('academic_period_id',periodId);if(academicYear!=null)query.set('academic_year',String(academicYear));
+  return apiRequest('/api/coop-requests/prerequisite-catalog' + (query.size ? '?'+query : ''), { method: 'GET', headers: { 'Cache-Control': 'no-cache' } });
 }
 export function previewCoopEligibility(payload) {
   return apiRequest('/api/coop-requests/eligibility-preview', { method: 'POST', body: payload });

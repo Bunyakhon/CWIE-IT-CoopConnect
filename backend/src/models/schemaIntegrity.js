@@ -76,12 +76,10 @@ const definitions = {
     {"table": "supervision_result_revisions", "field": "actor_id", "target": "teachers", "key": "id", "onDelete": "RESTRICT", "onUpdate": "NO ACTION"},
     {"table": "coop_activities", "field": "created_by", "target": "department_staffs", "key": "id", "onDelete": "RESTRICT", "onUpdate": "NO ACTION"},
     {"table": "coop_activities", "field": "updated_by", "target": "department_staffs", "key": "id", "onDelete": "RESTRICT", "onUpdate": "NO ACTION"},
-    {"table": "coop_activity_history", "field": "activity_id", "target": "coop_activities", "key": "id", "onDelete": "RESTRICT", "onUpdate": "NO ACTION"},
     {"table": "coop_activity_history", "field": "staff_id", "target": "department_staffs", "key": "id", "onDelete": "RESTRICT", "onUpdate": "NO ACTION"},
     {"table": "coop_activities", "field": "created_by_admin", "target": "super_admins", "key": "id", "onDelete": "RESTRICT", "onUpdate": "NO ACTION"},
     {"table": "coop_activities", "field": "updated_by_admin", "target": "super_admins", "key": "id", "onDelete": "RESTRICT", "onUpdate": "NO ACTION"},
     {"table": "coop_activity_history", "field": "admin_id", "target": "super_admins", "key": "id", "onDelete": "RESTRICT", "onUpdate": "NO ACTION"},
-    {"table": "coop_activity_group_history", "field": "group_id", "target": "coop_activity_groups", "key": "id", "onDelete": "RESTRICT", "onUpdate": "NO ACTION"},
     {"table": "coop_activity_group_history", "field": "staff_id", "target": "department_staffs", "key": "id", "onDelete": "RESTRICT", "onUpdate": "NO ACTION"},
     {"table": "coop_activity_group_history", "field": "admin_id", "target": "super_admins", "key": "id", "onDelete": "RESTRICT", "onUpdate": "NO ACTION"}
   ],

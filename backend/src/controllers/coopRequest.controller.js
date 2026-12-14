@@ -467,20 +467,20 @@ exports.getPrerequisiteCatalog = async (req, res) => {
   try {
     const student = await Student.findByPk(req.user.id, { attributes: ['id', 'major', 'gpa'] });
     if (!student) return res.status(404).json({ success: false, message: 'ไม่พบข้อมูลนักศึกษา' });
-    return res.json({ success: true, data: await eligibility.catalog(student, req.query.academic_period_id) });
+    require('../validators/roleWorkflow.validator').object(req.query, ['academic_period_id','academic_year'], { empty:true });
+    return res.json({ success: true, data: await eligibility.catalog(student, req.query.academic_period_id, undefined, req.query.academic_year) });
   } catch (error) { return toErrorResponse(error, res, 'ไม่สามารถโหลดรายวิชาที่ต้องผ่านเกณฑ์ได้'); }
 };
 
 exports.previewEligibility = async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
-    require('../validators/roleWorkflow.validator').object(req.body, ['academic_period_id', 'prerequisite_catalog_revision', 'prerequisite_courses']);
+    require('../validators/roleWorkflow.validator').object(req.body, ['academic_period_id', 'academic_year', 'prerequisite_catalog_revision', 'prerequisite_courses']);
     const data = await sequelize.transaction(async transaction => {
       const student = await Student.findByPk(req.user.id, { transaction, lock: transaction.LOCK.SHARE });
       if (!student) throw Object.assign(new Error('ไม่พบข้อมูลนักศึกษา'), { status: 404 });
       authorizeActor(student, 'student');
-      const catalog = await eligibility.catalog(student, req.body.academic_period_id, transaction);
-      if (!catalog.academic_period_id || req.body.academic_period_id !== catalog.academic_period_id) throw Object.assign(new Error(catalog.message || 'ภาคการศึกษาที่เปิดรับคำร้องเปลี่ยนแล้ว กรุณาโหลดเกณฑ์ใหม่'), { status: 409, code: 'COOP_ACADEMIC_PERIOD_CHANGED' });
+      const catalog = await eligibility.catalog(student, req.body.academic_period_id, transaction, req.body.academic_year);
       if (catalog.revision !== req.body.prerequisite_catalog_revision) throw Object.assign(new Error('เกณฑ์เปลี่ยนแล้ว กรุณาโหลดรายวิชาใหม่'), { status: 409, code: 'COOP_PREREQUISITE_CATALOG_CHANGED' });
       const { object } = require('../validators/roleWorkflow.validator');
       const input = req.body.prerequisite_courses;
@@ -492,7 +492,9 @@ exports.previewEligibility = async (req, res) => {
         return { ...c, program: student.major };
       });
       eligibility.assertSavedResults(catalog, rows);
-      return evaluateEligibility(catalog.criteria, rows);
+      const evaluation=evaluateEligibility(catalog.criteria, rows);
+      return { ...evaluation, preliminary:true, submission_open:catalog.submission_open,
+        submission_message:catalog.submission_message, can_submit:catalog.submission_open && evaluation.can_submit };
     });
     return res.json({ success: true, data });
   } catch (error) { return toErrorResponse(error, res, 'ไม่สามารถประเมินคุณสมบัติได้'); }

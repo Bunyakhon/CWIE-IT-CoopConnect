@@ -2912,6 +2912,7 @@ let coopPreviewFailed = false;
 let coopCatalogRevision = null;
 let coopCatalogSequence = 0;
 let coopCriteriaContext = null, coopPeriodId = '', coopDraftScope = null, coopPreviewSequence = 0, coopPreviewTimer, coopEligibilityResult = null;
+let coopCriteriaYear = null;
 const coopEligibilityPreview = document.createElement('section');
 coopPrerequisiteContext?.after(coopEligibilityPreview);
 async function refreshCoopEligibilityPreview() {
@@ -2920,7 +2921,7 @@ async function refreshCoopEligibilityPreview() {
   if (!revision || coopCatalogLoading || coopCatalogError) { coopEligibilityPreview.replaceChildren(); return; }
   renderEligibility(coopEligibilityPreview, null, { courses: false, compact: true });
   try {
-    const result = await previewCoopEligibility({ academic_period_id: coopPeriodId, prerequisite_catalog_revision: revision,
+    const result = await previewCoopEligibility({ academic_period_id: coopPeriodId, academic_year:coopCriteriaYear, prerequisite_catalog_revision: revision,
       prerequisite_courses: getCoopPrerequisiteData().map(({ course_code, status, grade }) => ({ course_code, status: status || 'unselected', grade })) });
     if (ticket !== coopPreviewSequence || token !== getStudentToken() || revision !== coopCatalogRevision) return;
     if (typeof result?.data?.can_submit !== 'boolean') throw Error('ข้อมูลประเมินยังไม่พร้อม กรุณาโหลดใหม่หรือติดต่อเจ้าหน้าที่');
@@ -3015,7 +3016,7 @@ function renderCoopClassAdvisor() {
   if (counts) counts.textContent = evaluation?.counts
     ? `ผ่าน ${evaluation.counts.passed} วิชา · กำลังศึกษา ${evaluation.counts.studying_pending} วิชา · ไม่ผ่าน ${evaluation.counts.failed} วิชา · ยังไม่ระบุ / ไม่ถูกต้อง ${evaluation.counts.missing_invalid} วิชา`
     : coopPreviewFailed ? 'ยังประเมินรายวิชาไม่สำเร็จ' : coopCatalogLoading || coopCatalogRevision && !coopCatalogError ? 'กำลังตรวจสอบรายวิชา...' : 'ยังไม่มีผลประเมินล่าสุด';
-  if (saveCoopRequestBtn) saveCoopRequestBtn.disabled = coopRequestSubmitting || coopPendingSubmitConfirm || selectedCoopJobCapacity?.remaining === 0 || Boolean(coopAdvisorWarning()) || coopHeadLoading || Boolean(coopHeadError) || !['resolved', 'ambiguous'].includes(coopHeadContext?.resolution) || coopCatalogLoading || Boolean(coopCatalogError) || !coopCatalogRevision || coopCriteriaContext?.schema_ready === false || evaluation?.can_submit !== true || Boolean(validateCoopRequestForm(getCoopRequestFormData()));
+  if (saveCoopRequestBtn) saveCoopRequestBtn.disabled = coopRequestSubmitting || coopPendingSubmitConfirm || selectedCoopJobCapacity?.remaining === 0 || Boolean(coopAdvisorWarning()) || coopHeadLoading || Boolean(coopHeadError) || !['resolved', 'ambiguous'].includes(coopHeadContext?.resolution) || coopCatalogLoading || Boolean(coopCatalogError) || !coopCatalogRevision || coopCriteriaContext?.schema_ready === false || coopCriteriaContext?.submission_open!==true || evaluation?.can_submit !== true || Boolean(validateCoopRequestForm(getCoopRequestFormData()));
 }
 
 async function loadCoopClassAdvisor() {
@@ -3040,7 +3041,7 @@ document.addEventListener('coop-advising:changed', () => {
   loadCoopClassAdvisor(); loadProjectAdvisorRequest();
 });
 
-async function loadCoopPrerequisiteCatalog() {
+async function loadCoopPrerequisiteCatalog(academicYear = coopCriteriaYear) {
   ++coopPreviewSequence; clearTimeout(coopPreviewTimer); coopEligibilityResult = null;
   coopPreviewFailed = false;
   const selectedProgram = coopPrerequisiteProgram, sequence = ++coopCatalogSequence, session = getStudentToken();
@@ -3049,11 +3050,11 @@ async function loadCoopPrerequisiteCatalog() {
   if (!selectedProgram) { coopCatalogLoading = false; coopCatalogRevision = null; coopCatalogError = "กรุณาตรวจสอบสาขา IT / INE ในประวัตินักศึกษา"; renderCoopPrerequisiteCourses(); return; }
   coopCatalogLoading = true; coopCatalogError = null; renderCoopPrerequisiteCourses();
   try {
-    const result = await getCoopPrerequisiteCatalog(), catalog = result?.data;
+    const result = await getCoopPrerequisiteCatalog(undefined,Number.isInteger(academicYear) ? academicYear : coopCriteriaYear), catalog = result?.data;
     if (sequence !== coopCatalogSequence || selectedProgram !== coopPrerequisiteProgram || session !== getStudentToken()) return;
     if (catalog?.program !== selectedProgram || !Array.isArray(catalog.courses) || typeof catalog.revision !== "string") throw new Error("ข้อมูลรายวิชาไม่ตรงกับสาขาปัจจุบัน กรุณาโหลดประวัติใหม่");
     COOP_PREREQUISITE_COURSES[selectedProgram] = catalog.courses;
-    const scope = catalog.criteria && catalog.academic_period_id ? `${selectedProgram}:${catalog.academic_period_id}:${catalog.criteria.id}` : null;
+    const scope = catalog.criteria ? `${selectedProgram}:${catalog.criteria.academic_year}:${catalog.criteria.id}` : null;
     if (scope && coopDraftScope && scope !== coopDraftScope) {
       coopCourseDrafts.set(coopDraftScope, coopPrerequisiteState);
       coopPrerequisiteState = coopCourseDrafts.get(scope) || new Map();
@@ -3068,10 +3069,11 @@ async function loadCoopPrerequisiteCatalog() {
       } else if (coopPrerequisiteState.get(course.course_code)?.source === 'verified_request') coopPrerequisiteState.delete(course.course_code);
     }
     coopPeriodId = catalog.academic_period_id || '';
+    coopCriteriaYear = catalog.criteria_academic_year ?? null;
     coopCatalogRevision = catalog.criteria && catalog.courses.length && catalog.schema_ready ? catalog.revision : null;
     coopCriteriaContext = catalog;
     coopCatalogError = !catalog.schema_ready ? 'ระบบบันทึกเกณฑ์ยังไม่พร้อม กรุณาติดต่อเจ้าหน้าที่'
-      : !coopCatalogRevision || !coopPeriodId ? catalog.message || 'ยังไม่มีเกณฑ์ที่พร้อมใช้งานสำหรับภาคการศึกษานี้ กรุณาติดต่อเจ้าหน้าที่' : null;
+      : !coopCatalogRevision ? catalog.message || 'ยังไม่มีเกณฑ์ที่พร้อมใช้งานสำหรับปีการศึกษานี้ กรุณาติดต่อเจ้าหน้าที่' : null;
   } catch (error) {
     if (sequence !== coopCatalogSequence || session !== getStudentToken()) return;
     coopCatalogError = error.status >= 400 && error.status < 500
@@ -3092,6 +3094,7 @@ function syncCoopPrerequisiteProgram(reset = false) {
     coopPrerequisiteState = new Map();
     coopCourseDrafts.clear();
     coopCatalogRevision = null;
+    coopCriteriaYear = null;
     coopDraftScope = null;
     renderCoopPrerequisiteCourses();
     loadCoopPrerequisiteCatalog();
@@ -3125,7 +3128,8 @@ function renderCoopPrerequisiteCourses() {
   const summary = document.createElement('dl'); summary.className = 'coop-criteria-context';
   for (const [key, label, value] of [
     ['program', 'หลักสูตร', context?.program === 'IT' ? 'วิทยาศาสตรบัณฑิต (IT)' : context?.program === 'INE' ? 'วิศวกรรมศาสตรบัณฑิต (INE)' : waiting],
-    ['period', 'ภาคการศึกษาที่ยื่นคำร้อง', context?.period ? `${context.period.academic_year} / ภาค ${context.period.semester}` : waiting],
+    ['period', 'ภาคการศึกษาที่เปิดรับคำร้อง', context?.period ? `${context.period.academic_year} / ภาค ${context.period.semester}` : context ? 'ยังไม่เปิดรับคำร้อง' : waiting],
+    ['criteria-year','ปีการศึกษาของเกณฑ์',context?.criteria_academic_year ?? waiting],
     ['gpax', 'GPAX จากประวัตินักศึกษา', context && !coopCatalogLoading ? context.gpax ?? 'ยังไม่ระบุ กรุณาอัปเดตประวัติ' : waiting],
     ['threshold', 'GPAX ที่กำหนด', context?.criteria?.operator === 'gt' ? `> ${context.criteria.threshold}` : waiting],
     ['gpax-status', 'ผลตรวจ GPAX', coopEligibilityResult?.gpax ? ELIGIBILITY_LABELS[coopEligibilityResult.gpax.status] || 'ยังไม่ระบุ' : 'รอประเมิน'],
@@ -3133,6 +3137,15 @@ function renderCoopPrerequisiteCourses() {
     if (key === 'gpax-status' && coopEligibilityResult?.gpax) detail.dataset.status = coopEligibilityResult.gpax.status;
     group.append(term, detail); summary.append(group); }
   coopPrerequisiteContext?.append(summary);
+  if(context && Array.isArray(context.criteria_years) && context.criteria_years.length) {
+    const label=document.createElement('label'), select=document.createElement('select');label.textContent='เลือกปีการศึกษาของเกณฑ์ (พ.ศ.)';select.id='coopCriteriaYearSelect';select.disabled=coopCatalogLoading || coopRequestSubmitting;label.htmlFor=select.id;
+    const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='เลือกปีการศึกษาที่ต้องการตรวจ';select.append(placeholder);
+    const years=[...new Set([...context.criteria_years,...(context.criteria_academic_year ? [context.criteria_academic_year] : [])])].sort((a,b)=>b-a);
+    for(const value of years){const option=document.createElement('option');option.value=String(value);option.textContent=String(value);select.append(option);}
+    select.value=context.criteria_academic_year ? String(context.criteria_academic_year) : '';
+    select.addEventListener('change',()=>{if(select.value)loadCoopPrerequisiteCatalog(Number(select.value));});label.append(select);coopPrerequisiteContext?.append(label);
+  }
+  if(context?.submission_message) {const notice=document.createElement('p');notice.textContent=context.submission_message;notice.setAttribute('role','status');coopPrerequisiteContext?.append(notice);}
   if (coopCatalogLoading || coopCatalogError || !courses.length) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
@@ -3201,6 +3214,7 @@ function renderCoopPrerequisiteCourses() {
 function validateCoopPrerequisites(courses) {
   if (coopCriteriaContext?.schema_ready === false) return 'ระบบบันทึกเกณฑ์ยังไม่พร้อม กรุณาติดต่อเจ้าหน้าที่';
   if (coopCatalogLoading || coopCatalogError || !coopCatalogRevision) return coopCatalogError || "กรุณารอให้โหลดรายวิชาสำเร็จก่อนยื่นคำร้อง";
+  if(coopCriteriaContext?.submission_open!==true)return coopCriteriaContext?.submission_message || 'ยังไม่เปิดรับคำร้องสำหรับเกณฑ์ปีนี้';
   if (courses.some(course => course.status === 'failed' && course.grade !== 'F')) return 'สถานะไม่ผ่านต้องระบุผลการเรียน F';
   const missingGrade = courses.find((course) => course.status === "passed" && !course.grade?.trim());
   if (missingGrade) return `กรุณาระบุผลการเรียนของรายวิชา ${missingGrade.course_code} ที่ผ่านแล้ว`;

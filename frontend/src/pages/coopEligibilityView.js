@@ -7,7 +7,8 @@ export function renderEligibility(root, evaluation, { courses = true, compact = 
   if (!evaluation) { root.append(node('p', 'กำลังประเมินคุณสมบัติ...')); return; }
   const submissionText = { eligible: 'ผ่านคุณสมบัติครบถ้วน · สามารถยื่นคำร้องได้', pending_grades: 'สามารถยื่นคำร้องได้ · มีรายวิชารอผลการเรียน',
     ineligible: 'ยังไม่สามารถยื่นคำร้องได้', incomplete: 'กรุณาระบุผลการเรียนหรือสถานะรายวิชาให้ครบ', configuration_required: 'ยังไม่พร้อมรับคำร้อง' };
-  root.append(node('strong', compact ? submissionText[evaluation.status] || 'ยังประเมินคุณสมบัติไม่ได้' : `ผลการตรวจสอบคุณสมบัติ: ${ELIGIBILITY_LABELS[evaluation.status] || 'ยังประเมินไม่ได้'}`));
+  root.append(node('strong', evaluation.preliminary ? `ผลตรวจคุณสมบัติเบื้องต้น: ${ELIGIBILITY_LABELS[evaluation.status] || 'ยังประเมินไม่ได้'}` : compact ? submissionText[evaluation.status] || 'ยังประเมินคุณสมบัติไม่ได้' : `ผลการตรวจสอบคุณสมบัติ: ${ELIGIBILITY_LABELS[evaluation.status] || 'ยังประเมินไม่ได้'}`));
+  if(evaluation.submission_message)root.append(node('p',evaluation.submission_message));
   const ref = evaluation.criteria;
   if (ref && !compact) root.append(node('p', `${ref.program} · ปี ${ref.academic_year} · เกณฑ์ ณ วันยื่นคำร้อง`));
   if (evaluation.gpax && !compact) root.append(node('p', `GPAX ${evaluation.gpax.actual ?? 'ยังไม่ระบุ'} · ต้องมากกว่า ${evaluation.gpax.threshold} · ${ELIGIBILITY_LABELS[evaluation.gpax.status]}`));

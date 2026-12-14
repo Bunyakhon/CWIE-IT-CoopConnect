@@ -1,4 +1,5 @@
 const { getRecruitmentSecurityConfig } = require("../config/recruitment");
+const { getAllowedOrigins } = require('../config/allowedOrigins');
 
 const TURNSTILE_SITEVERIFY_URL =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -104,9 +105,19 @@ async function verifyTurnstileToken(token, requestContext = {}, options = {}) {
     }
 
     const expectedHostname = process.env.TURNSTILE_EXPECTED_HOSTNAME;
+    const allowedHostnames = new Set([expectedHostname]);
+    const loopbackHostnames = ['localhost', '127.0.0.1'];
+    // Reuse the existing development-origin policy. Production and configured
+    // non-loopback hosts retain exact matching; the Provider must still succeed.
+    if (process.env.NODE_ENV === 'development' && loopbackHostnames.includes(expectedHostname)) {
+      for (const origin of getAllowedOrigins()) {
+        const hostname = new URL(origin).hostname;
+        if (loopbackHostnames.includes(hostname)) allowedHostnames.add(hostname);
+      }
+    }
     const expectedAction = getPublicRecruitmentCaptchaConfig().action;
     if (
-      (expectedHostname && result.hostname !== expectedHostname) ||
+      (expectedHostname && !allowedHostnames.has(result.hostname)) ||
       (expectedAction && result.action !== expectedAction)
     ) {
       throw new CaptchaVerificationError(

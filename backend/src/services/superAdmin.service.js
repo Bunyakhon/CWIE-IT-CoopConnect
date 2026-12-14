@@ -321,12 +321,12 @@ function createSuperAdminService({ models = require('../models'), now = Date.now
   }
   async function updateSetting(claims, key, body, version) {
     return privileged(claims, 'settings.write', body, ['value'], async (admin, transaction) => {
-      const value = p.settingValue(key, body.value), row = await models.SystemSetting.findByPk(key, { transaction });
+      const value = p.settingValue(key, body.value), row = await models.SystemSetting.findByPk(key, { transaction, lock:transaction.LOCK.UPDATE });
       expected('"' + (row?.version ?? 0) + '"', version);
       if (p.SETTINGS[key].type === 'academic_period' && value.academic_period_id
         && !await models.CoopAcademicPeriod.findByPk(value.academic_period_id, { transaction, lock: transaction.LOCK.SHARE })) p.fail('ไม่พบภาคการศึกษาที่ระบบกำหนด', 409);
       const before = row?.value ?? p.SETTINGS[key].default;
-      if (row) await row.update({ value, version: row.version + 1, updated_by: admin.id }, { transaction });
+      if (row) await row.update({ value, version: row.version + 1, updated_by: admin.id, updated_by_staff:null }, { transaction });
       else await models.SystemSetting.create({ key, value, version: 1, updated_by: admin.id }, { transaction });
       await audit(admin, 'setting.update', 'setting', key, { value: { before, after: value } }, transaction);
       return { key, value, activation: 'immediate' };

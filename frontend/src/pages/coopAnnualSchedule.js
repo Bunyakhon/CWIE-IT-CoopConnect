@@ -1,4 +1,4 @@
-import { node, activityRange, statusLabels, renderActivityText, renderActivity } from './coopActivityView.js';
+import { node, activityCalendarRange, statusLabels, renderActivityText, renderActivity } from './coopActivityView.js';
 import '../styles/coop_annual_schedule.css';
 
 let instance = 0;
@@ -6,7 +6,7 @@ let instance = 0;
 export function renderAnnualSchedule(root, data, onDetail) {
   const document = root.ownerDocument, prefix = `annual-${++instance}`;
   const groups = [...data.groups].sort((a,b) => a.display_order-b.display_order || a.id.localeCompare(b.id));
-  const rows = [...data.activities].sort((a,b) => (a.schedule_presentation?.row_order ?? Infinity)-(b.schedule_presentation?.row_order ?? Infinity) || Date.parse(a.starts_at)-Date.parse(b.starts_at) || Date.parse(a.ends_at)-Date.parse(b.ends_at) || a.id.localeCompare(b.id));
+  const rows = [...data.activities].sort((a,b) => Date.parse(a.starts_at)-Date.parse(b.starts_at) || Date.parse(a.ends_at)-Date.parse(b.ends_at) || a.id.localeCompare(b.id));
   root.replaceChildren(); root.classList.add('annual-schedule');
   const heading = node(document,'header',undefined,'annual-document-heading');
   heading.append(node(document,'h2','ปฏิทินการดำเนินงานสหกิจศึกษา'),node(document,'p','ภาควิชาเทคโนโลยีสารสนเทศ'),
@@ -22,15 +22,15 @@ export function renderAnnualSchedule(root, data, onDetail) {
   first.append(date,activities); head.append(first);
   if (groups.length) { const second = node(document,'tr'); for (const group of groups) { const cell = node(document,'th',group.display_name); cell.scope = 'col'; cell.dataset.headerTone=['yellow','blue'].includes(group.header_tone) ? group.header_tone : 'neutral'; second.append(cell); } head.append(second); }
   const placement = row => {
-    const ids = new Set(row.schedule_presentation?.column_ids ?? (row.groups || []).map(group=>group.id));
+    const ids = new Set((row.groups || []).map(group=>group.id));
     const selected = groups.map((group,index)=>ids.has(group.id) ? index : -1).filter(index=>index>=0);
     return selected.length ? selected : Array.from({length:Math.max(1,groups.length)},(_,index)=>index);
   };
-  // Equal document row numbers share a line when their display columns do not overlap.
+  // Equal dates share a line when their display columns do not overlap.
   // Overlaps use another line so no activity or date is hidden/overwritten.
   const lines = [], bundles = new Map();
   for (const row of rows) {
-    const order=row.schedule_presentation?.row_order, key=order === undefined ? row.id : `row-${order}`, positions=placement(row);
+    const key=JSON.stringify([row.starts_at,row.ends_at]), positions=placement(row);
     if (!bundles.has(key)) bundles.set(key,[]);
     const bundle=bundles.get(key);
     let line=bundle.find(item=>positions.every(index=>!item.cells[index]));
@@ -43,16 +43,16 @@ export function renderAnnualSchedule(root, data, onDetail) {
     article.id = `${prefix}-${row.id}`; article.tabIndex=-1;
     article.append(title);
     if (onDetail || row.status === 'canceled') { const badge=node(document,'span',statusLabels[row.status] || row.status,'annual-status'); badge.dataset.status=row.status; article.append(badge); }
-    if (showDates) article.append(node(document,'p',activityRange(row),'annual-cell-date'));
+    if (showDates) article.append(node(document,'p',activityCalendarRange(row),'annual-cell-date'));
     const description=node(document,'p'); renderActivityText(description,row.description,row.schedule_presentation?.text_format); article.append(description);
     if (row.location) article.append(node(document,'p',`สถานที่: ${row.location}`));
     if (onDetail && !row.groups?.length) article.append(node(document,'small','ยังไม่กำหนดกลุ่มเป้าหมาย'));
     return article;
   }
   for (const entry of lines) {
-    const line=node(document,'tr'), dates=[...new Set(entry.rows.map(activityRange))], when=node(document,'th'); when.scope='row';
+    const line=node(document,'tr'), dates=[...new Set(entry.rows.map(activityCalendarRange))], when=node(document,'th'); when.scope='row';
     if (dates.length===1) when.textContent=dates[0];
-    else for (const row of entry.rows) when.append(node(document,'p',`${row.title}\n${activityRange(row)}`));
+    else for (const row of entry.rows) when.append(node(document,'p',`${row.title}\n${activityCalendarRange(row)}`));
     line.append(when); const shown=new Map();
     for (let i=0;i<Math.max(1,groups.length);) {
       const cell=node(document,'td'), row=entry.cells[i];
@@ -150,20 +150,37 @@ export function mountAnnualSchedule({ root, load, isLive = () => true }) {
   if (!root) return;
   const document = root.ownerDocument, toolbar = node(document,'div',undefined,'annual-schedule-toolbar'), label = node(document,'label','ปีการศึกษา'), year = node(document,'select');
   year.setAttribute('aria-label','ปีการศึกษาของกำหนดการ'); label.append(year); toolbar.append(label);
-  const status = node(document,'p'), retry = node(document,'button','ลองโหลดกำหนดการอีกครั้ง','btn-secondary'), body = node(document,'div'); retry.type = 'button'; retry.hidden = true; status.setAttribute('role','status');
-  root.replaceChildren(toolbar,status,retry,body); root.classList.add('annual-schedule-widget');
+  const heading=node(document,'h2','ปฏิทินกิจกรรมสหกิจศึกษา'), status = node(document,'p'), retry = node(document,'button','ลองโหลดกำหนดการอีกครั้ง','btn-secondary'), body = node(document,'div'); retry.type = 'button'; retry.hidden = toolbar.hidden = true; status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
+  root.replaceChildren(heading,toolbar,status,retry,body); root.classList.add('annual-schedule-widget');
   let active=true, busy=false, sequence=0;
+  function valid(data) {
+    if (!data || !Array.isArray(data.years) || !Array.isArray(data.groups) || !Array.isArray(data.activities)
+      || data.years.some(value=>!Number.isInteger(value) || value<1 || value>9999)
+      || data.activities.some(row=>!['published','canceled'].includes(row.status) || row.academic_year!==data.academic_year)
+      || data.activities.length && (!data.years.includes(data.academic_year) || !data.groups.length)) throw Error('INVALID_PUBLIC_SCHEDULE');
+    return data;
+  }
   async function refresh() {
     if (!active || !isLive() || busy) return;
-    const request=++sequence; busy=true; year.disabled=retry.disabled=true; retry.hidden=true; status.textContent='กำลังโหลดกำหนดการ…'; body.replaceChildren();
+    const request=++sequence, selected=year.value; busy=true; year.disabled=retry.disabled=true; retry.hidden=toolbar.hidden=true; heading.hidden=false; root.dataset.state='loading'; root.setAttribute('aria-busy','true'); status.textContent='กำลังโหลดกำหนดการ…'; body.replaceChildren();
     try {
-      const data=await load(year.value ? { academic_year: year.value } : {});
+      let data=valid(await load(selected ? { academic_year:selected } : {}));
       if (!active || !isLive() || request!==sequence) return;
-      year.replaceChildren(); for (const value of data.years) { const option=node(document,'option',String(value)); option.value=String(value); year.append(option); }
+      // The last public event in a selected year may have been unpublished/deleted.
+      // Ask the API for its latest available year rather than retaining a blank table.
+      if (selected && data.years.length && !data.years.includes(Number(selected))) data=valid(await load({}));
+      if (!active || !isLive() || request!==sequence) return;
+      year.replaceChildren(); for (const value of [...new Set(data.years)].sort((a,b)=>b-a)) { const option=node(document,'option',String(value)); option.value=String(value); year.append(option); }
       if (data.academic_year) year.value=String(data.academic_year);
-      renderAnnualSchedule(body,data); status.textContent=data.activities.length ? `${data.activities.length} กิจกรรม` : 'ยังไม่มีกำหนดการที่เผยแพร่';
-    } catch { if (active && isLive()) { status.textContent='โหลดกำหนดการไม่สำเร็จ กรุณาลองอีกครั้ง'; retry.hidden=false; } }
-    finally { busy=false; if (active) { year.disabled=!isLive() || !year.options.length; retry.disabled=!isLive(); } }
+      if (!data.activities.length) { root.dataset.state='empty';status.textContent='ยังไม่มีกำหนดการที่เผยแพร่';return; }
+      renderAnnualSchedule(body,data); root.dataset.state='ready';heading.hidden=true;toolbar.hidden=false;status.textContent=`${data.activities.length} กิจกรรม · เวลาประเทศไทย`;
+    } catch (error) {
+      if (active && isLive()) {
+        root.dataset.state='error'; year.replaceChildren(); body.replaceChildren();
+        status.textContent=error.status===503 ? 'ระบบปฏิทินยังไม่พร้อมใช้งาน กรุณาลองอีกครั้ง' : !error.status && error.code ? 'เชื่อมต่อระบบปฏิทินไม่ได้ กรุณาลองอีกครั้ง' : 'โหลดกำหนดการไม่สำเร็จ กรุณาลองอีกครั้ง'; retry.hidden=false;
+      }
+    }
+    finally { busy=false; if (active) { root.removeAttribute('aria-busy');year.disabled=!isLive() || !year.options.length; retry.disabled=!isLive(); } }
   }
   year.addEventListener('change',refresh); retry.addEventListener('click',refresh);
   const ready=refresh();

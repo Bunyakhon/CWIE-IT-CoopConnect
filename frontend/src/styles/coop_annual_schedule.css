@@ -1,10 +1,12 @@
 .annual-schedule-widget { min-width: 0; margin-block: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.annual-schedule-widget > [hidden] { display:none; }
 .annual-schedule { min-width: 0; color: var(--text); --annual-yellow: #fff2a6; --annual-blue: #dceefc; --annual-exam: #e5f0d9; --annual-practice: #fff5ce; --annual-empty: #f1f2f4; }
 .annual-schedule :is(h2,h3,p) { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
 .annual-schedule h2 { color: var(--primary-dark); font-size: var(--font-size-lg); }
 .annual-schedule .annual-document-heading { padding-block: var(--space-3); text-align: center; }
 .annual-schedule-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--muted); }
-.annual-schedule table { border-collapse: collapse; width: 100%; min-width: 600px; table-layout: fixed; }
+.annual-schedule table { border-collapse: collapse; width: 100%; min-width: 600px; table-layout: auto; }
+.annual-schedule thead tr:last-child th { min-width: 220px; }
 .annual-schedule caption { padding: var(--space-2); text-align: center; color: var(--muted); }
 .annual-schedule .annual-date-column { width: 20%; }
 .annual-schedule :is(th,td) { padding: var(--space-3); border: 1px solid var(--muted); vertical-align: top; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.6; }
@@ -18,7 +20,7 @@
 .annual-schedule .activity-important { color: var(--color-danger); font-weight: 600; }
 .annual-schedule .annual-cell-date { font-weight: 600; }
 .annual-schedule article { min-width: 0; }
-.annual-schedule :is(h3,.annual-detail-button) { font-size: var(--font-size-base); font-weight: 600; }
+.annual-schedule :is(h3,.annual-detail-button) { font-size: var(--font-size-base); font-weight: 600; white-space: pre-wrap; text-align: left; }
 .annual-schedule .annual-status { display: inline-block; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); font-size: var(--font-size-sm); background: var(--color-warning-soft); color: var(--color-warning); }
 .annual-schedule .annual-status[data-status="published"] { color: var(--color-success); background: var(--color-success-soft); }
 .annual-schedule .annual-status[data-status="canceled"] { color: var(--color-danger); background: var(--color-danger-soft); }

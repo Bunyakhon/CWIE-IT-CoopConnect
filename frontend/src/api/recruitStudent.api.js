@@ -1,9 +1,27 @@
-import { apiRequest } from "./client.js";
+import { apiRequest, API_BASE_URL } from "./client.js";
 
-export const getRecruitmentCaptchaConfig = () => apiRequest('/api/job-submissions/captcha-config', { auth: false });
+// Keep recruitment/company cookies same-site on either supported local origin.
+// Scope this adapter to these public flows; all other API clients stay unchanged.
+export function recruitmentRequest(path, options = {}) {
+  let baseURL = API_BASE_URL;
+  const loopbackHostnames = ['localhost', '127.0.0.1'];
+  if (import.meta.env.DEV && typeof window !== 'undefined' && loopbackHostnames.includes(window.location.hostname)) {
+    try {
+      const url = new URL(API_BASE_URL, window.location.origin);
+      if (loopbackHostnames.includes(url.hostname) && url.protocol === window.location.protocol
+        && !url.username && !url.password) {
+        url.hostname = window.location.hostname;
+        baseURL = url.href;
+      }
+    } catch { /* Retain the configured client behavior for an invalid base URL. */ }
+  }
+  return apiRequest(path, { baseURL, ...options });
+}
+
+export const getRecruitmentCaptchaConfig = () => recruitmentRequest('/api/job-submissions/captcha-config', { auth: false });
 
 export async function submitRecruitment(payload) {
-  const response = await apiRequest("/api/job-submissions", {
+  const response = await recruitmentRequest("/api/job-submissions", {
     method: "POST",
     body: payload,
     auth: false,
@@ -28,7 +46,7 @@ export async function submitRecruitment(payload) {
 }
 
 export async function verifyRecruitmentEmail(token) {
-  const response = await apiRequest(
+  const response = await recruitmentRequest(
     "/api/job-submissions/verify-email",
     { method: "POST", body: { token }, auth: false, returnResponse: true },
   );
@@ -37,7 +55,7 @@ export async function verifyRecruitmentEmail(token) {
 }
 
 export function resendRecruitmentVerification() {
-  return apiRequest("/api/job-submissions/resend-verification", {
+  return recruitmentRequest("/api/job-submissions/resend-verification", {
     method: "POST", body: {}, auth: false, withCredentials: true, timeout: 60000,
   });
 }

@@ -33,9 +33,15 @@ const REQUEST_STATUSES = [
   "rejected",
   "cancelled",
 ];
-const STAFF_CANCELLABLE_STATUSES = ['submitted', 'staff_review', 'advisor_review', 'department_head_review'];
+const STAFF_REVIEW_STATUSES = ['submitted', 'staff_review', 'advisor_review', 'department_head_review'];
+const STAFF_POST_APPROVAL_CANCELLABLE_STATUSES = ['approved', 'document_issued'];
+const STAFF_CANCELLABLE_STATUSES = [...STAFF_REVIEW_STATUSES, ...STAFF_POST_APPROVAL_CANCELLABLE_STATUSES];
 function cancellationState(request) {
-  return { allowed: STAFF_CANCELLABLE_STATUSES.includes(request.status), expected_status: request.status,
+  // The same predicate drives the Staff button and the locked write check.
+  // Missing started_at is not evidence that an approved placement has not begun.
+  const allowed = STAFF_REVIEW_STATUSES.includes(request.status)
+    || (STAFF_POST_APPROVAL_CANCELLABLE_STATUSES.includes(request.status) && request.started_at === null);
+  return { allowed, expected_status: request.status,
     expected_updated_at: request.updatedAt };
 }
 const JOB_STATUSES = [
@@ -210,7 +216,7 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
         include, distinct: true, col: 'id', transaction });
       const generated = documentType => m.sequelize.literal(`EXISTS (SELECT 1 FROM public.coop_documents d WHERE d.coop_request_id="CoopRequest".id AND d.document_type='${documentType}' AND d.status='generated')`);
       const [total, pending, cancelled, cooperation, placement, years, programs] = await Promise.all([
-        count(), count({ status: { [Op.in]: STAFF_CANCELLABLE_STATUSES } }), count({ status: 'cancelled' }),
+        count(), count({ status: { [Op.in]: STAFF_REVIEW_STATUSES } }), count({ status: 'cancelled' }),
         count(generated('cooperation')), count(generated('placement')),
         m.CoopAcademicPeriod.findAll({ attributes: ['academic_year', 'semester'], order: [['academic_year', 'DESC'], ['semester', 'ASC']], transaction }),
         m.Student.findAll({ attributes: ['major'], where: { major: { [Op.ne]: null } }, group: ['major'], order: [['major', 'ASC']], transaction }),
@@ -312,9 +318,9 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
       if (!request) throw new WorkflowError('Coop request was not found', 404);
       if (expected && (request.status !== expected.status || new Date(request.updatedAt).getTime() !== expected.time))
         throw new WorkflowError('Request changed since it was loaded; refresh before cancelling', 409);
-      if (!stage.from.includes(request.status))
+      if (cancellation ? !cancellationState(request).allowed : !stage.from.includes(request.status))
         throw new WorkflowError(
-          "Request is no longer awaiting this review stage",
+          cancellation ? 'คำร้องนี้ยกเลิกไม่ได้ ต้องอยู่ระหว่างพิจารณาหรืออนุมัติแล้วแต่ยังไม่เริ่มปฏิบัติงาน' : "Request is no longer awaiting this review stage",
           409,
         );
       const fromStatus = request.status;

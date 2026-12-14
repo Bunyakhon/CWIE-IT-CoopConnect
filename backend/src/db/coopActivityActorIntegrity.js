@@ -5,7 +5,7 @@ const constraints = [
   { table_name: 'coop_activities', name: 'coop_activities_updater_actor_check', type: 'c', definition: 'CHECK (num_nonnulls(updated_by, updated_by_admin) = 1)' },
   { table_name: 'coop_activity_history', name: 'coop_activity_history_actor_check', type: 'c', definition: 'CHECK (num_nonnulls(staff_id, admin_id) = 1)' },
   { table_name: 'coop_activity_group_history', name: 'coop_activity_group_history_actor_check', type: 'c', definition: 'CHECK (num_nonnulls(staff_id, admin_id) = 1)' },
-  { table_name: 'coop_activity_group_history', name: 'coop_activity_group_history_action_check', type: 'c', definition: "CHECK ((action)::text = ANY ((ARRAY['created'::character varying, 'updated'::character varying])::text[]))" },
+  { table_name: 'coop_activity_group_history', name: 'coop_activity_group_history_action_check', type: 'c', definition: "CHECK (action IN ('created','updated','deleted'))" },
   { table_name: 'coop_activity_group_history', name: 'coop_activity_group_history_snapshot_check', type: 'c', definition: "CHECK (jsonb_typeof(snapshot) = 'object'::text)" },
   { table_name: 'coop_activity_group_history', name: 'coop_activity_group_history_version_check', type: 'c', definition: 'CHECK (version > 0)' },
   { table_name: 'coop_activity_group_history', name: 'coop_activity_group_history_version_key', type: 'u', fields: ['group_id','version'], definition: 'UNIQUE (group_id, version)' },

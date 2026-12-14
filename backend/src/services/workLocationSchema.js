@@ -37,10 +37,13 @@ async function workLocationReady(m, transaction, spec) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const has = (type, fields) => constraints.some(c => c.type === type && c.valid && same(c.columns, fields));
   const fk = (fields, target, targets) => constraints.some(c => c.type === 'f' && c.valid && c.on_delete === 'r' && c.on_update === 'c' && ['public.' + target, target].includes(c.target) && same(c.columns, fields) && same(c.targets, targets));
-  if (!has('p',['id']) || !has('u',['coop_request_id']) || !fk(['student_id'],'students',['id']) || !fk(['coop_request_id'],'coop_requests',['id']) || !fk(['coop_request_id','student_id'],'coop_requests',['id','student_id'])) return false;
+  if (!has('p',['id']) || !fk(['student_id'],'students',['id']) || !fk(['coop_request_id'],'coop_requests',['id']) || !fk(['coop_request_id','student_id'],'coop_requests',['id','student_id'])) return false;
   if (!Object.entries(spec.checks).every(([name, expression]) => constraints.some(c => c.type === 'c' && c.valid && c.name === name && same(checkShape(c.expression), checkShape(expression))))) return false;
   const indexes = await query(`SELECT i.indisunique AS is_unique,i.indisvalid valid,i.indisready ready,pg_get_expr(i.indpred,i.indrelid) predicate,
     ARRAY(SELECT a.attname::text FROM unnest(i.indkey) WITH ORDINALITY k(num,ord) JOIN pg_attribute a ON a.attrelid=i.indrelid AND a.attnum=k.num ORDER BY k.ord) columns FROM pg_index i WHERE i.indrelid=$oid::oid`, {oid:table.oid});
-  return indexes.some(i => i.is_unique && i.valid && i.ready && same(i.columns,['student_id']) && i.predicate && same(checkShape(i.predicate),checkShape('coop_request_id IS NULL')));
+  // Fresh schemas declare the request key as a unique index, not a UNIQUE
+  // constraint. Both forms have a backing index with the same integrity.
+  return indexes.some(i => i.is_unique && i.valid && i.ready && same(i.columns,['coop_request_id']) && !i.predicate)
+    && indexes.some(i => i.is_unique && i.valid && i.ready && same(i.columns,['student_id']) && i.predicate && same(checkShape(i.predicate),checkShape('coop_request_id IS NULL')));
 }
 module.exports = { workLocationReady };

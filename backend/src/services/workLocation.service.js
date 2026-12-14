@@ -22,15 +22,22 @@ function createWorkLocationService(m) {
     const rows = await select(`SELECT ${fields} FROM public.coop_work_locations WHERE student_id=$student AND (coop_request_id IS NULL OR coop_request_id=$request)`, {student:claims.id,request:context.placement?.id || null}, tx);
     const preliminary = rows.find(row => row.coop_request_id === null) || null, linked = rows.find(row => row.coop_request_id === context.placement?.id) || null;
     const location = selectedRequest === null ? preliminary : selectedRequest ? linked : linked || preliminary;
+    // Pending requests supply display/defaults only. Linking still requires the
+    // original approved-placement rule, and multiple candidates stay unselected.
+    const pending = context.state === 'no_placement'
+      ? await currentPlacement(m, claims.id, tx, false, ['submitted', 'staff_review', 'advisor_review', 'department_head_review']) : null;
+    const requestCompany = context.placement || pending?.placement;
     let company_address_defaults = null;
-    if (!location && context.placement) {
-      const company = context.placement.company_id && await m.Company.findByPk(context.placement.company_id, {
+    if (!location && requestCompany) {
+      const company = requestCompany.company_id && await m.Company.findByPk(requestCompany.company_id, {
         attributes: ['address_no', 'moo', 'province', 'district', 'subdistrict'], transaction: tx });
       company_address_defaults = company ? { address_components: { house_no: company.address_no || '', moo: company.moo || '',
         province: company.province || '', district: company.district || '', subdistrict: company.subdistrict || '' } }
-        : { address: context.placement.company_address || '', address_components: null };
+        : { address: requestCompany.company_address || '', address_components: null };
     }
-    return { ...context, company_address_defaults, location, preliminary_location:preliminary, linked_location:linked, location_mode:location?.coop_request_id ? 'linked' : 'preliminary',
+    return { ...context, request_company: pending?.placement || null,
+      ...(pending?.state === 'ambiguous_placement' ? { message: 'มีคำร้องที่กำลังพิจารณาหลายรายการ กรุณาระบุสถานที่เบื้องต้นเอง ระบบยังไม่เลือกสถานประกอบการแทนคุณ' } : {}),
+      company_address_defaults, location, preliminary_location:preliminary, linked_location:linked, location_mode:location?.coop_request_id ? 'linked' : 'preliminary',
       version:location?.version || 0, can_save:true, can_link:!!context.placement && !!preliminary && !linked };
   }
   async function lockOwner(claims, tx) {

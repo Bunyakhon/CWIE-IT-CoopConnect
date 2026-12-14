@@ -1,5 +1,5 @@
 const crypto = require('node:crypto');
-const { Op } = require('sequelize');
+const { Op, QueryTypes } = require('sequelize');
 const r = require('./coopActivityRules');
 const studentFields = ['id','title','description','category','starts_at','ends_at','timezone','location','meeting_url','status','published_at','version','createdAt','updatedAt','academic_year','is_all_day','schedule_presentation']; // Authenticated Student projection, not the public Index.
 const staffFields = [...studentFields,'internal_notes','created_by','updated_by','created_by_admin','updated_by_admin','show_on_index'];
@@ -74,7 +74,9 @@ function createCoopActivityService(m) {
     const yearRows = await m.CoopActivity.findAll({ where: { ...visible, academic_year: { [Op.ne]: null } }, attributes: ['academic_year'], group: ['academic_year'], order: [['academic_year','DESC']] });
     const groupYears = staff ? await m.CoopActivityGroup.findAll({ attributes: ['academic_year'], group: ['academic_year'] }) : [];
     const periods = staff ? await m.CoopAcademicPeriod.findAll({ attributes: ['academic_year'], group: ['academic_year'] }) : [];
-    const years = [...new Set([...yearRows,...groupYears,...periods].map(row => row.academic_year))].sort((a,b) => b-a);
+    const historyYears = staff ? await m.sequelize.query(`SELECT DISTINCT CASE WHEN snapshot->>'academic_year' ~ '^[0-9]{1,4}$'
+      THEN (snapshot->>'academic_year')::int END AS academic_year FROM public.coop_activity_group_history`, {type:QueryTypes.SELECT}) : [];
+    const years = [...new Set([...yearRows,...groupYears,...periods,...historyYears].map(row => row.academic_year).filter(year=>Number.isInteger(year) && year>0))].sort((a,b) => b-a);
     const academic_year = query.academic_year === 'legacy' && staff ? null : query.academic_year ? r.academicYear(Number(query.academic_year)) : years[0] ?? null;
     if (!staff && (academic_year === null || !years.includes(academic_year))) return { academic_year, years, groups: [], activities: [] };
     const where = { ...visible, academic_year };
@@ -93,18 +95,30 @@ function createCoopActivityService(m) {
       activities: rows.map(row => index ? { ...Object.fromEntries(indexFields.map(field => [field,row[field]])), groups: (row.targets || []).map(target => publicGroup(target.group)) } : project(row,staff)) };
   }
   async function saveGroup(staffId, id, input) {
-    await schema(); const values = r.groupInput(input, !!id);
+    await schema(); r.body(input,['academic_year','cohort_year','year_level','display_name','display_order','header_tone',...(id ? ['version'] : [])]);
+    const year = r.academicYear(input.academic_year);
     return m.sequelize.transaction(async transaction => {
       const principal = await actor(staffId, transaction);
+      await m.sequelize.query('SELECT pg_advisory_xact_lock(hashtextextended(:key,0))', {replacements:{key:`f06-groups-${year}`},transaction});
       let row;
-      if (!id) row = await m.CoopActivityGroup.create(values, { transaction });
-      else {
+      if (id) {
         row = await m.CoopActivityGroup.findByPk(r.uuid(id), { transaction, lock: transaction.LOCK.UPDATE });
         if (!row) r.fail(404,'GROUP_NOT_FOUND','ไม่พบกลุ่มนักศึกษา');
         if (row.version !== r.version(input.version)) r.fail(409,'STALE_GROUP','กลุ่มเปลี่ยนแล้ว กรุณาเปิดข้อมูลล่าสุด');
-        if (row.academic_year !== values.academic_year) r.fail(400,'GROUP_YEAR_IMMUTABLE','ปีการศึกษาของกลุ่มเดิมเปลี่ยนไม่ได้ กรุณาสร้างกลุ่มสำหรับปีใหม่');
-        await row.update({ ...values, version: row.version + 1 }, { transaction });
+        if (row.academic_year !== year) r.fail(400,'GROUP_YEAR_IMMUTABLE','ปีการศึกษาของกลุ่มเดิมเปลี่ยนไม่ได้ กรุณาสร้างกลุ่มสำหรับปีใหม่');
+        if (row.version >= 2147483647) r.fail(409,'GROUP_VERSION_LIMIT','เวอร์ชันกลุ่มถึงขีดจำกัด ไม่สามารถแก้ไขได้');
       }
+      const cohort = r.academicYear(input.cohort_year ?? row?.cohort_year);
+      if (input.display_name !== undefined && typeof input.display_name !== 'string') r.fail(400,'INVALID_GROUP','ชื่อกลุ่มไม่ถูกต้อง');
+      const level = input.year_level ?? (row?.cohort_year === cohort ? row.year_level : year-cohort+1);
+      const name = `นักศึกษาปี ${level} (รหัส ${String(cohort).slice(-2)})`;
+      const display_order = row?.display_order ?? ((await m.CoopActivityGroup.max('display_order',{where:{academic_year:year},transaction})) ?? -1)+1;
+      const values = r.groupInput({...input, academic_year:year,cohort_year:cohort,year_level:level,
+        display_name: input.display_name === undefined ? row?.display_name || name : input.display_name.trim() || name,
+        display_order:input.display_order ?? display_order,
+        header_tone:input.header_tone ?? (row?.cohort_year === cohort ? row.header_tone : level===4 ? 'yellow' : level===3 ? 'blue' : 'neutral')}, !!id);
+      if (id) await row.update({...values,version:row.version+1},{transaction});
+      else row = await m.CoopActivityGroup.create(values,{transaction});
       await m.CoopActivityGroupHistory.create({ group_id: row.id, version: row.version, action: id ? 'updated' : 'created',
         staff_id: principal.role === 'department_staff' ? principal.id : null,
         admin_id: principal.role === 'super_admin' ? principal.id : null,
@@ -114,6 +128,95 @@ function createCoopActivityService(m) {
       return { group: groupProject(row) };
     });
   }
+  // A write endpoint, never a side effect of a viewer's GET. Existing groups/revisions are untouched.
+  async function automaticGroups(claims, input) {
+    await schema(); r.body(input, ['academic_year']); const year = r.academicYear(input.academic_year);
+    if (year < 544) r.fail(400,'INVALID_ACADEMIC_YEAR','กรุณาเลือกปีการศึกษาเป็น พ.ศ.');
+    return m.sequelize.transaction(async transaction => {
+      const principal = await actor(claims,transaction);
+      await m.sequelize.query('SELECT pg_advisory_xact_lock(hashtextextended(:key,0))', { replacements:{key:`f06-groups-${year}`},transaction });
+      const existing = await m.CoopActivityGroup.findAll({where:{academic_year:year},order:[['display_order','ASC'],['id','ASC']],transaction});
+      const initialized = existing.length || await m.CoopActivityGroupHistory.findOne({where:{snapshot:{academic_year:year}},attributes:['id'],transaction});
+      if (initialized) { await actor(claims,transaction); return {groups:existing.map(groupProject)}; }
+      const groups = [];
+      for (const level of [4,3]) {
+        const cohort = year - (level === 4 ? 3 : 2);
+        let group = await m.CoopActivityGroup.findOne({where:{academic_year:year,cohort_year:cohort,year_level:level},transaction,lock:transaction.LOCK.UPDATE});
+        if (!group) {
+          group = await m.CoopActivityGroup.create({academic_year:year,cohort_year:cohort,year_level:level,
+            display_name:`นักศึกษาปี ${level} (รหัส ${String(cohort).slice(-2)})`,display_order:level === 4 ? 0 : 1,header_tone:level === 4 ? 'yellow' : 'blue'}, {transaction});
+          await m.CoopActivityGroupHistory.create({group_id:group.id,version:group.version,action:'created',
+            staff_id:principal.role === 'department_staff' ? principal.id : null,admin_id:principal.role === 'super_admin' ? principal.id : null,
+            actor_name:[principal.first_name,principal.last_name].filter(Boolean).join(' '),reason:'สร้างกลุ่มประจำปีอัตโนมัติ',snapshot:groupProject(group),created_at:new Date()}, {transaction});
+        }
+        groups.push(groupProject(group));
+      }
+      await actor(claims,transaction); return {groups};
+    });
+  }
+  async function history(query = {}) {
+    await schema(); r.body(query,['academic_year']);
+    const where = query.academic_year === 'legacy' ? {snapshot:{academic_year:null}} : query.academic_year ? {snapshot:{academic_year:r.academicYear(Number(query.academic_year))}} : {};
+    return {history:(await m.CoopActivityHistory.findAll({where,order:[['created_at','DESC'],['id','DESC']],limit:100})).map(row=>row.toJSON())};
+  }
+  async function removeGroup(claims, id, input) {
+    await schema(); r.uuid(id); r.body(input,['version']); const expected=r.version(input.version);
+    return m.sequelize.transaction(async transaction=>{
+      const principal=await actor(claims,transaction);
+      const located=await m.CoopActivityGroup.findByPk(id,{attributes:['academic_year'],transaction});
+      if (!located) r.fail(404,'GROUP_NOT_FOUND','ไม่พบกลุ่มนักศึกษา');
+      await m.sequelize.query('SELECT pg_advisory_xact_lock(hashtextextended(:key,0))',{replacements:{key:`f06-groups-${located.academic_year}`},transaction});
+      const row=await m.CoopActivityGroup.findByPk(id,{transaction,lock:transaction.LOCK.UPDATE});
+      if (!row) r.fail(404,'GROUP_NOT_FOUND','ไม่พบกลุ่มนักศึกษา');
+      if (row.version!==expected) r.fail(409,'STALE_GROUP','กลุ่มเปลี่ยนแล้ว กรุณาโหลดข้อมูลล่าสุดก่อนลบ');
+      if (row.version>=2147483647) r.fail(409,'GROUP_VERSION_LIMIT','เวอร์ชันกลุ่มถึงขีดจำกัด ไม่สามารถบันทึกประวัติการลบได้');
+      await assertNoReferences('coop_activity_groups',row,transaction);
+      const columns = await m.sequelize.query(`SELECT 1 FROM public.coop_activities WHERE schedule_presentation->'column_ids' @> CAST(:ids AS jsonb) LIMIT 1`,{replacements:{ids:JSON.stringify([id.toLowerCase()])},type:QueryTypes.SELECT,transaction});
+      if (columns.length)
+        r.fail(409,'GROUP_REFERENCED','ลบกลุ่มไม่ได้ เนื่องจากมีกิจกรรมอ้างอิงคอลัมน์นี้ กรุณาแก้กลุ่มเป้าหมายของกิจกรรมก่อน');
+      await m.CoopActivityGroupHistory.create({group_id:row.id,version:row.version+1,action:'deleted',
+        staff_id:principal.role==='department_staff' ? principal.id : null,admin_id:principal.role==='super_admin' ? principal.id : null,
+        actor_name:[principal.first_name,principal.last_name].filter(Boolean).join(' '),reason:'ลบกลุ่มปฏิทิน',snapshot:groupProject(row),created_at:new Date()}, {transaction});
+      await row.destroy({transaction}); await actor(claims,transaction); return {deleted:true,id,academic_year:row.academic_year};
+    });
+  }
+  async function remove(claims, id, input) {
+    await schema(); r.uuid(id); r.body(input,['version']); const expected = r.version(input.version);
+    return m.sequelize.transaction(async transaction => {
+      const principal = await actor(claims,transaction);
+      const row = await m.CoopActivity.findByPk(id,{transaction,lock:transaction.LOCK.UPDATE});
+      if (!row) r.fail(404,'ACTIVITY_NOT_FOUND','ไม่พบกิจกรรม');
+      if (row.version !== expected) r.fail(409,'STALE_ACTIVITY','ข้อมูลเปลี่ยนแล้ว กรุณาโหลดกิจกรรมล่าสุดก่อนลบ');
+      if (row.version >= 2147483647) r.fail(409,'ACTIVITY_VERSION_LIMIT','เวอร์ชันกิจกรรมถึงขีดจำกัด ไม่สามารถบันทึกประวัติการลบได้');
+      await assertNoReferences('coop_activities',row,transaction);
+      await row.reload({include:[targets()],transaction});
+      // History retains the original UUID and full publication/target snapshot after hard delete.
+      await m.CoopActivityHistory.create({activity_id:row.id,version:row.version+1,action:'deleted',
+        staff_id:principal.role === 'department_staff' ? principal.id : null,admin_id:principal.role === 'super_admin' ? principal.id : null,
+        actor_name:[principal.first_name,principal.last_name].filter(Boolean).join(' '),reason:'ลบกิจกรรม',snapshot:{...project(row,true),creation_key:row.creation_key}}, {transaction});
+      await m.CoopActivityTarget.destroy({where:{activity_id:row.id},transaction});
+      await row.destroy({transaction}); await actor(claims,transaction); return {deleted:true,id};
+    });
+  }
+  async function assertNoReferences(table,row,transaction) {
+      const group = table === 'coop_activity_groups', quote = name => m.sequelize.getQueryInterface().queryGenerator.quoteIdentifier(name);
+      // Inspect every incoming FK, including custom CASCADE/SET NULL, before removing owned links.
+      const refs = await m.sequelize.query(`SELECT n.nspname AS schema,c.relname AS table,k.convalidated,c.relrowsecurity,
+        ARRAY(SELECT a.attname::text FROM unnest(k.conkey) WITH ORDINALITY x(num,ord) JOIN pg_attribute a ON a.attrelid=k.conrelid AND a.attnum=x.num ORDER BY ord) AS fields,
+        ARRAY(SELECT a.attname::text FROM unnest(k.confkey) WITH ORDINALITY x(num,ord) JOIN pg_attribute a ON a.attrelid=k.confrelid AND a.attnum=x.num ORDER BY ord) AS parent_fields
+        FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+        WHERE k.contype='f' AND k.confrelid=to_regclass(:table)`, {replacements:{table:`public.${table}`},type:QueryTypes.SELECT,transaction});
+      for (const ref of refs) {
+        if (ref.schema === 'public' && ref.table === 'coop_activity_history') r.fail(503,'F06_ACTIVATION_REQUIRED','ยังไม่เปิดใช้การลบกิจกรรม กรุณาให้ผู้ดูแลใช้ SQL Migration F06 ก่อน');
+        if (ref.schema === 'public' && ref.table === 'coop_activity_group_history') r.fail(503,'F06_GROUP_ACTIVATION_REQUIRED','ยังไม่เปิดใช้การลบกลุ่ม กรุณาให้ผู้ดูแลใช้ SQL Migration F06 กลุ่มปฏิทินก่อน');
+        if (!group && ref.schema === 'public' && ref.table === 'coop_activity_targets' && JSON.stringify(ref.fields) === '["activity_id","academic_year"]' && JSON.stringify(ref.parent_fields) === '["id","academic_year"]' && ref.convalidated && !ref.relrowsecurity) continue;
+        if (!ref.convalidated || ref.relrowsecurity || ref.parent_fields.some(field=>row.get(field) === undefined)) r.fail(409,'ACTIVITY_DELETE_UNVERIFIED','ยังตรวจสอบข้อมูลอ้างอิงเพื่อการลบไม่ได้ กรุณาติดต่อผู้ดูแล');
+        const replacements = {};
+        const condition = ref.fields.map((field,index)=>{replacements[`v${index}`]=row.get(ref.parent_fields[index]); return `${quote(field)} = :v${index}`;}).join(' AND ');
+        const linked = await m.sequelize.query(`SELECT 1 FROM ${quote(ref.schema)}.${quote(ref.table)} WHERE ${condition} LIMIT 1`,{replacements,type:QueryTypes.SELECT,transaction});
+        if (linked.length) r.fail(409,group ? 'GROUP_REFERENCED' : 'ACTIVITY_REFERENCED',group ? 'ลบกลุ่มไม่ได้ เนื่องจากมีกิจกรรมหรือข้อมูลสำคัญอ้างอิง กรุณาจัดการกลุ่มเป้าหมายของกิจกรรมก่อน' : 'ลบไม่ได้ เนื่องจากมีข้อมูลอ้างอิงที่ต้องรักษา กรุณาใช้การยกเลิกกิจกรรมแทน');
+      }
+  }
   async function create(staffId, input) {
     await schema(); const values = r.activityInput(input), key = r.uuid(input.creation_key);
     return m.sequelize.transaction(async transaction => {
@@ -121,6 +224,8 @@ function createCoopActivityService(m) {
       // Serialize retries across actors before checking the durable idempotency record.
       await m.sequelize.query('SELECT pg_advisory_xact_lock(hashtextextended(:key,0))', { replacements: { key }, transaction });
       const existing = await m.CoopActivity.findOne({ where: { creation_key: key }, transaction });
+      if (!existing && await m.CoopActivityHistory.findOne({where:{action:'deleted',snapshot:{creation_key:key}},attributes:['id'],transaction}))
+        r.fail(409,'ACTIVITY_ALREADY_DELETED','กิจกรรมจากคำขอบันทึกนี้ถูกลบแล้ว กรุณาล้างฟอร์มก่อนสร้างกิจกรรมใหม่');
       const { group_ids, ...attributes } = values;
       const { academic_year,is_all_day,show_on_index,schedule_presentation,...legacyValues } = attributes;
       // Retry an original pre-annual request even if its activity has since adopted an academic year.
@@ -165,6 +270,6 @@ function createCoopActivityService(m) {
       await audit(row,staff,cancel ? 'canceled' : 'updated',reason,transaction); await actor(staffId, transaction); return { activity: project(row,true) };
     });
   }
-  return { list, detail, create, update, schedule, saveGroup };
+  return { list, detail, create, update, schedule, saveGroup, automaticGroups, remove, history, removeGroup };
 }
 module.exports = { createCoopActivityService };

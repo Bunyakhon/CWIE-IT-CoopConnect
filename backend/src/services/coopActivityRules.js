@@ -1,7 +1,7 @@
 const { fail, body, uuid, text } = require('./supervisionRules');
 const categories = ['orientation', 'training', 'presentation', 'other'];
 function dateTime(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?\+07:00$/.test(value)) fail(400, 'INVALID_DATE', 'กรุณาระบุวันเวลาในเขตเวลา Asia/Bangkok (+07:00)');
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?\+07:00$/.test(value)) fail(400, 'INVALID_DATE', 'กรุณาระบุวันเวลาในเขตเวลา Asia/Bangkok (+07:00)');
   const date = new Date(value), local = new Date(date.getTime() + 7 * 3600000);
   if (!Number.isFinite(+date) || local.toISOString().slice(0, 16) !== value.slice(0, 16)) fail(400, 'INVALID_DATE', 'วันเวลาไม่ถูกต้อง');
   return date;
@@ -36,7 +36,8 @@ function presentation(value = {}) {
 }
 function activityInput(input, editing = false, previous = null) {
   body(input, ['title','description','category','starts_at','ends_at','location','meeting_url','internal_notes','status','academic_year','is_all_day','show_on_index','group_ids','schedule_presentation', ...(editing ? ['version','reason'] : ['creation_key'])]);
-  if (!categories.includes(input.category) || !['draft','published'].includes(input.status)) fail(400, 'INVALID_INPUT', 'ประเภทหรือสถานะกิจกรรมไม่ถูกต้อง');
+  const category = input.category ?? previous?.category ?? 'other';
+  if (!categories.includes(category) || !['draft','published'].includes(input.status)) fail(400, 'INVALID_INPUT', 'ประเภทหรือสถานะกิจกรรมไม่ถูกต้อง');
   const starts_at = dateTime(input.starts_at), ends_at = dateTime(input.ends_at);
   if (ends_at <= starts_at) fail(400, 'INVALID_RANGE', 'เวลาสิ้นสุดต้องหลังเวลาเริ่ม');
   const meeting_url = text(input.meeting_url, false, 1000);
@@ -52,7 +53,7 @@ function activityInput(input, editing = false, previous = null) {
   if (is_all_day && [starts_at,ends_at].some(date => (date.getTime() + 7 * 3600000) % 86400000 !== 0)) fail(400,'INVALID_ALL_DAY','กิจกรรมเต็มวันต้องใช้เวลาเที่ยงคืน Bangkok และวันสิ้นสุดแบบ exclusive');
   const schedule_presentation = presentation(input.schedule_presentation === undefined ? previous?.schedule_presentation || {} : input.schedule_presentation);
   if (academic_year === null && schedule_presentation.column_ids) fail(400,'ACADEMIC_YEAR_REQUIRED','กรุณาเลือกปีการศึกษาก่อนกำหนดคอลัมน์แสดงผล');
-  return { title: text(input.title, true, 200), description: text(input.description, false, 10000), category: input.category, starts_at, ends_at, location: text(input.location, false, 500), meeting_url, internal_notes: text(input.internal_notes, false, 5000), status: input.status, academic_year, is_all_day, show_on_index, group_ids: [...group_ids].sort(), schedule_presentation };
+  return { title: text(input.title, true, 200), description: text(input.description, false, 10000), category, starts_at, ends_at, location: text(input.location, false, 500), meeting_url, internal_notes: text(input.internal_notes, false, 5000), status: input.status, academic_year, is_all_day, show_on_index, group_ids: [...group_ids].sort(), schedule_presentation };
 }
 function groupInput(input, editing = false) {
   body(input, ['academic_year','cohort_year','year_level','display_name','display_order','header_tone', ...(editing ? ['version'] : [])]);

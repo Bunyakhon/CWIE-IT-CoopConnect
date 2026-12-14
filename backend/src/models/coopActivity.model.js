@@ -23,7 +23,7 @@ module.exports = sequelize => {
     model.belongsTo(m.DepartmentStaff, { foreignKey: 'updated_by', as: 'updater', onDelete: 'RESTRICT' });
     model.belongsTo(m.SuperAdmin, { foreignKey: 'created_by_admin', as: 'adminCreator', onDelete: 'RESTRICT', onUpdate: 'NO ACTION' });
     model.belongsTo(m.SuperAdmin, { foreignKey: 'updated_by_admin', as: 'adminUpdater', onDelete: 'RESTRICT', onUpdate: 'NO ACTION' });
-    model.hasMany(m.CoopActivityHistory, { foreignKey: 'activity_id', as: 'history', onDelete: 'RESTRICT' });
+    model.hasMany(m.CoopActivityHistory, { foreignKey: 'activity_id', as: 'history', constraints: false }); // Retained UUID/snapshot survives hard delete.
     model.hasMany(m.CoopActivityTarget, { foreignKey: 'activity_id', as: 'targets', constraints: false });
   };
   return model;

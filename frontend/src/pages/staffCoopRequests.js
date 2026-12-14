@@ -149,7 +149,11 @@ export function mountStaffCoopRequests({ document, storage, location, me = getCu
       const actorName = actor ? [actor.academic_title, actor.first_name, actor.last_name].filter(Boolean).join(' ') : ROLES[review.actor_role] || '-';
       timeline.append(node('li', `${actorName} · ${DECISIONS[review.decision] || review.decision} · ${STATUS[review.from_status] || review.from_status} → ${STATUS[review.to_status] || review.to_status} · ${date(review.createdAt)}${review.reason ? ` · ${review.reason}` : ''}`));
     }
-    get('staffCoopDetailMessage').textContent = data.cancellation?.allowed === true ? 'ยกเลิกได้เฉพาะคำร้องที่ยังรอพิจารณา ต้องระบุเหตุผลและยืนยัน' : 'สถานะนี้ยกเลิกไม่ได้ คำร้องที่อนุมัติแล้ว ออกเอกสารแล้ว หรือกำลังปฏิบัติงานไม่อยู่ในขอบเขตการยกเลิก';
+    get('staffCoopDetailMessage').textContent = data.cancellation?.allowed === true
+      ? ['approved', 'document_issued'].includes(row.status)
+        ? 'คำร้องอนุมัติแล้วและยังไม่เริ่มปฏิบัติงาน สามารถยกเลิกได้โดยระบุเหตุผลและยืนยันหนึ่งครั้ง ประวัติการอนุมัติเดิมยังคงอยู่'
+        : 'คำร้องยังรอพิจารณา สามารถยกเลิกได้โดยระบุเหตุผลและยืนยันหนึ่งครั้ง'
+      : 'คำร้องนี้ไม่เข้าเงื่อนไขการยกเลิก คำร้องที่เริ่มปฏิบัติงานแล้วหรือสิ้นสุดกระบวนการแล้วจะไม่เปิดให้ยกเลิก';
   }
   async function openDetail(id) {
     if (!live() || reading || (modalOpen && !submitting)) return false;
@@ -173,7 +177,7 @@ export function mountStaffCoopRequests({ document, storage, location, me = getCu
       return button && !button.disabled ? button : get('staffCoopDetailHeading');
     };
     modalOpen = true; controls();
-    closeModal = confirm({ variant: 'danger', returnFocus, fallbackFocus, title: 'ยืนยันยกเลิกคำร้องสหกิจศึกษา', message: `${name(row)} · ${row.student?.student_id || '-'} · คำร้อง ${id} · ${STATUS[row.status] || row.status} การยกเลิกจะหยุดการพิจารณาคำร้องนี้ นักศึกษาจะเห็นสถานะยกเลิก ประวัติเดิมยังคงอยู่`, reasonLabel: 'เหตุผลการยกเลิก (จำเป็น)', reasonMaxLength: 2000, confirmLabel: 'ยืนยันยกเลิกคำร้อง', cancelLabel: 'ย้อนกลับ', loadingLabel: 'กำลังยกเลิก...', onClose: () => { modalOpen = false; closeModal = undefined; controls(); }, onConfirm: async reason => {
+    closeModal = confirm({ variant: 'danger', returnFocus, fallbackFocus, title: 'ยืนยันยกเลิกคำร้องสหกิจศึกษา', message: `${name(row)} · ${row.student?.student_id || '-'} · คำร้อง ${id} · ${STATUS[row.status] || row.status} คำร้องจะเปลี่ยนเป็นยกเลิก นักศึกษาและผู้เกี่ยวข้องจะเห็นสถานะล่าสุดเมื่อโหลดข้อมูล ประวัติการอนุมัติและ Snapshot เดิมยังคงอยู่`, reasonLabel: 'เหตุผลการยกเลิก (จำเป็น)', reasonMaxLength: 2000, confirmLabel: 'ยืนยันยกเลิกคำร้อง', cancelLabel: 'ย้อนกลับ', loadingLabel: 'กำลังยกเลิก...', onClose: () => { modalOpen = false; closeModal = undefined; controls(); }, onConfirm: async reason => {
       if (!live()) return true;
       if (submitting) return false;
       if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 2000) throw Error('กรุณาระบุเหตุผลไม่เกิน 2000 ตัวอักษร');

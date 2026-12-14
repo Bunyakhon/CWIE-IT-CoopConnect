@@ -15,7 +15,7 @@ module.exports = sequelize => {
   ] });
   model.associate = m => {
     model.hasMany(m.CoopActivityTarget, { foreignKey: 'group_id', as: 'targets', constraints: false });
-    model.hasMany(m.CoopActivityGroupHistory, { foreignKey: 'group_id', as: 'history', onDelete: 'RESTRICT', onUpdate: 'NO ACTION' });
+    model.hasMany(m.CoopActivityGroupHistory, { foreignKey: 'group_id', as: 'history', constraints: false }); // Retain evidence after group deletion.
   };
   return model;
 };

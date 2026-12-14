@@ -186,6 +186,7 @@ export function setButtonLoading(button, isLoading, loadingLabel, defaultLabel) 
 }
 
 export function showConfirmModal({
+  className = '',
   title,
   message,
   confirmLabel = "ยืนยัน",
@@ -210,6 +211,7 @@ export function showConfirmModal({
   const modal = document.createElement("div");
 
   modal.className = "app-confirm-overlay";
+  if (className) modal.classList.add(...className.split(/\s+/).filter(Boolean));
   const defaultIntent = ['teacher', 'department_head', 'department_staff'].includes(document.body.dataset.workflowRole) ? 'primary' : 'danger';
   modal.dataset.intent = ['primary', 'success', 'danger', 'warning'].includes(variant) ? variant : defaultIntent;
   modal.innerHTML = `
