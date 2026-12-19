@@ -2,9 +2,11 @@ const express = require('express');
 const multer = require('multer');
 const { rateLimit } = require('express-rate-limit');
 const { authenticateToken, requireCoopStudent } = require('../middlewares/auth.middleware');
+const { createRequireTeacher } = require('../middlewares/teacherAuth.middleware');
 const { createCoopTopicExamService } = require('../services/coopTopicExam.service');
 const policy = require('../services/coopTopicExam.policy');
 const rules = require('../services/coopTopicExam.rules');
+const results = require('../services/coopTopicResult.service');
 function createCoopTopicExamsRouter({ models = require('../models'), authenticate = authenticateToken, service = createCoopTopicExamService(models), limits = true } = {}) {
   const router = express.Router();
   router.use((req, res, next) => { res.set('Cache-Control', 'private, no-store'); next(); });
@@ -25,6 +27,13 @@ function createCoopTopicExamsRouter({ models = require('../models'), authenticat
     next();
   });
   router.get('/me', requireCoopStudent, wrap(async (req, res) => result(res, await service.detail(req.user.id))));
+  router.get('/me/result', requireCoopStudent, wrap(async (req, res) => result(res, await results.studentResult(models, req.user.id))));
+  const requireTeacher = createRequireTeacher({ TeacherModel: models.Teacher });
+  router.get('/teacher/me', requireTeacher, wrap(async (req, res) => {
+    res.json({ success: true, ...await service.teacherSchedule(req.teacher.id, req.query) });
+  }));
+  router.get('/teacher/me/:examId/result', requireTeacher, wrap(async (req, res) => result(res, await results.teacherResult(models, req.teacher.id, req.params.examId))));
+  router.post('/teacher/me/:examId/result/confirmation', requireTeacher, wrap(async (req, res) => result(res, await service.confirmResult(req.params.examId, req.body, req.get('If-Match'), req.user))));
   router.put('/me/document-url', requireCoopStudent, wrap(async (req, res) => result(res, await service.saveDocument(req.user.id, req.body, req.get('If-Match')))));
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: rules.MAX_PDF_BYTES, files: 1, fields: 0, parts: 2 }, fileFilter: (req, file, done) => done(null, file.mimetype === 'application/pdf' && /\.pdf$/i.test(file.originalname)) }).single('file');
   router.post('/me/document', requireCoopStudent, (req, res, next) => upload(req, res, error => error ? res.status(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ success: false, code: 'CO09_FILE_INVALID', message: 'รองรับ PDF เท่านั้น ขนาดไม่เกิน 10MB' }) : next()), wrap(async (req, res) => {
@@ -41,8 +50,12 @@ function createCoopTopicExamsRouter({ models = require('../models'), authenticat
   router.get('/manage/students', wrap(async (req, res) => res.json({ success: true, ...await service.list(req.query) })));
   router.get('/manage/teachers', wrap(async (req, res) => res.json({ success: true, ...await service.directory() })));
   router.get('/manage/students/:id', wrap(async (req, res) => result(res, await service.detail(req.params.id, true))));
+  router.get('/manage/students/:id/result', wrap(async (req, res) => result(res, await results.studentResult(models, req.params.id, true))));
   router.put('/manage/students/:id/review', wrap(async (req, res) => result(res, await service.review(req.params.id, req.body, req.get('If-Match'), req.topicExamContext))));
   router.put('/manage/students/:id/schedule', wrap(async (req, res) => result(res, await service.saveSchedule(req.params.id, req.body, req.get('If-Match'), req.topicExamContext))));
+  router.post('/manage/students/:id/retake', wrap(async (req, res) => result(res, await service.scheduleRetake(req.params.id, req.body, req.get('If-Match'), req.topicExamContext))));
+  router.post('/manage/students/:id/new-topic', wrap(async (req, res) => result(res, await service.scheduleNewTopic(req.params.id, req.body, req.get('If-Match'), req.topicExamContext))));
+  router.post('/manage/students/:id/result/revision', wrap(async (req, res) => result(res, await service.openResultRevision(req.params.id, req.body, req.get('If-Match'), req.topicExamContext))));
   router.get('/manage/students/:id/document/preview', send(req => req.params.id, 'inline'));
   router.get('/manage/students/:id/document/download', send(req => req.params.id, 'attachment'));
   return router;

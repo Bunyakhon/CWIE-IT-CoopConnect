@@ -4,11 +4,35 @@ const {
   MentorToken,
   Mentor,
   Student,
+  StudentProfile,
   sequelize,
 } = require("../models");
 const { authorizeActor } = require("./unifiedAuth.service");
+const { sendMentorVerificationEmail } = require("./email.service");
 
 const TOKEN_EXPIRES_HOURS = 24;
+
+async function sendVerificationForMentor(mentor, token) {
+  // Ownership comes from the persisted Mentor FK, never from request data.
+  const student = await Student.findByPk(mentor.student_id, {
+    attributes: ["id", "first_name", "last_name", "major", "faculty"],
+    include: [{ model: StudentProfile, as: "profile", attributes: ["prefix"], required: false }],
+  });
+  if (!student || student.id !== mentor.student_id) throw new Error("Mentor student owner not found");
+  return sendMentorVerificationEmail({
+    to: mentor.email,
+    firstName: mentor.first_name,
+    lastName: mentor.last_name,
+    token,
+    student: {
+      firstName: student.first_name,
+      lastName: student.last_name,
+      major: student.major,
+      faculty: student.faculty,
+      prefix: student.profile?.prefix,
+    },
+  });
+}
 
 /**
  * สร้าง Verification Token แบบสุ่ม
@@ -143,5 +167,6 @@ module.exports = {
   generateVerificationToken,
   hashVerificationToken,
   createMentorVerificationToken,
+  sendVerificationForMentor,
   withMentorVerification,
 };

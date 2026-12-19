@@ -7,7 +7,8 @@ const { localConnection, preflight } = require('../db/prepareSuperAdminSchema');
 
 const SEED_FILE = path.join(__dirname, 'data/staff.seed.local.json');
 const TEXT_LIMITS = { first_name: 100, last_name: 100, department: 255 };
-const ROW_KEYS = [...Object.keys(TEXT_LIMITS), 'email', 'position', 'status', 'email_verified', 'proposed_role'];
+const ENGLISH_FIELDS = ['first_name_en', 'last_name_en'];
+const ROW_KEYS = [...Object.keys(TEXT_LIMITS), ...ENGLISH_FIELDS, 'email', 'position', 'status', 'email_verified', 'proposed_role'];
 const ROOT_KEYS = ['staff', 'ready_for_import', 'environment', 'database', 'note', 'email_pattern'];
 // Same actors and lock ordering as Teacher Seeder, without modifying its
 // runtime-accepted implementation or importing the application bootstrap.
@@ -63,6 +64,7 @@ function readSeed() {
   const staff = data.staff.map(row => {
     if (!row || Array.isArray(row) || typeof row !== 'object' || Object.keys(row).some(key => !ROW_KEYS.includes(key))) fail('SEED_ROWS');
     if (!Object.entries(TEXT_LIMITS).every(([key, limit]) => text(row[key], limit))
+      || ENGLISH_FIELDS.some(key => row[key] != null && !text(row[key], 255))
       || (row.position !== undefined && !text(row.position, 255))
       || typeof row.email !== 'string' || row.email !== normalizeEmail(row.email)
       || !text(row.email, 254) || row.email.length < 3
@@ -74,6 +76,7 @@ function readSeed() {
     // Email syntax is validated by the existing Model before any DB access.
     // Do not infer an institution/domain policy or store draft/role metadata.
     const values = Object.fromEntries([...Object.keys(TEXT_LIMITS), 'email'].map(key => [key, row[key]]));
+    for (const key of ENGLISH_FIELDS) if (row[key] != null) values[key] = row[key].toUpperCase();
     if (row.position !== undefined) values.position = row.position;
     return { ...values, is_active: true };
   });
@@ -119,7 +122,9 @@ async function planStaff(models, staff, transaction) {
     const matches = existing.filter(row => normalizeEmail(row.email) === values.email || identityKey(row) === identityKey(values));
     if (!matches.length) { pending.push(values); continue; }
     const row = matches[0];
-    const fields = [...Object.keys(TEXT_LIMITS), 'is_active', ...(values.position === undefined ? [] : ['position'])];
+    // Preserve editable position/English names on existing accounts. Only the
+    // operator-owned SQL fills their NULL/blank profile fields, never Seeder.
+    const fields = [...Object.keys(TEXT_LIMITS), 'is_active'];
     if (matches.length !== 1 || normalizeEmail(row.email) !== values.email || fields.some(key => row[key] !== values[key])) fail('CONFLICT');
     // Never reactivate, reset credentials, update profiles or touch grants.
     skipped += 1;

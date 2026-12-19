@@ -8,7 +8,7 @@ import { publicSearchUrl } from './publicSearchQuery.js';
 import { mountAnnualSchedule } from './coopAnnualSchedule.js';
 import { getPublicActivitySchedule } from '../api/coopActivities.api.js';
 
-mountAnnualSchedule({ root: document.getElementById('publicAnnualSchedule'), load: getPublicActivitySchedule });
+mountAnnualSchedule({ root: document.getElementById('publicAnnualSchedule'), load: getPublicActivitySchedule, homepage: true });
 
 const byId = id => document.getElementById(id);
 let verifiedSession = null;

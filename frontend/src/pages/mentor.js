@@ -228,6 +228,16 @@ async function saveProfile(event) {
 
   try {
     const result = await updateMentorProfile(verificationToken, profile);
+    if (typeof result?.data?.verification_email_sent === "boolean") {
+      verificationToken = null;
+      clearTokenFromAddressBar();
+      populateProfile(result.data.mentor || profile);
+      const emailSent = result.data.verification_email_sent;
+      setState(emailSent ? "success" : "error", emailSent
+        ? "บันทึกข้อมูลแล้ว กรุณาเปิดลิงก์ยืนยันจากอีเมลใหม่ ข้อมูลยังไม่ผ่านการยืนยัน"
+        : "บันทึกข้อมูลแล้ว แต่ส่งอีเมลยืนยันไม่สำเร็จ กรุณาให้นักศึกษาส่งลิงก์ใหม่จากหน้าข้อมูลพี่เลี้ยง");
+      return;
+    }
     if (typeof result?.data?.verification_token !== "string" || !result.data.verification_token) throw new Error("กรุณาเปิดลิงก์ยืนยันล่าสุดอีกครั้ง");
     verificationToken = result.data.verification_token;
     const updatedUrl = new URL(window.location.href);

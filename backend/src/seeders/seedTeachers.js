@@ -7,7 +7,8 @@ const { localConnection, preflight } = require('../db/prepareSuperAdminSchema');
 
 const SEED_FILE = path.join(__dirname, 'data/teachers.seed.local.json');
 const TEXT_FIELDS = ['academic_title', 'first_name', 'last_name', 'department'];
-const ROW_KEYS = [...TEXT_FIELDS, 'email', 'position', 'status', 'email_verified', 'proposed_role'];
+const ENGLISH_FIELDS = ['first_name_en', 'last_name_en'];
+const ROW_KEYS = [...TEXT_FIELDS, ...ENGLISH_FIELDS, 'email', 'position', 'status', 'email_verified', 'proposed_role'];
 const ROOT_KEYS = ['teachers', 'ready_for_import', 'environment', 'database', 'email_pattern', 'note', 'development_initial_password'];
 // Include all account/contact actors, not only the unified-login actors.
 const ACTORS = [
@@ -60,6 +61,7 @@ function readSeed() {
   const teachers = data.teachers.map(row => {
     if (!row || Array.isArray(row) || typeof row !== 'object' || Object.keys(row).some(key => !ROW_KEYS.includes(key))) fail('SEED_ROWS');
     if (!TEXT_FIELDS.every(key => text(row[key]))
+      || ENGLISH_FIELDS.some(key => row[key] != null && !text(row[key]))
       || (row.position !== undefined && !text(row.position))
       || typeof row.email !== 'string' || row.email !== normalizeEmail(row.email)
       || row.email.length > 254 || !/^[a-z]+\.[a-z]@itm\.kmutnb\.ac\.th$/.test(row.email)
@@ -71,6 +73,8 @@ function readSeed() {
     // Explicit allowlist: draft metadata, proposed roles and any legacy password
     // metadata are never passed to a Model. Never infer program/major/roles.
     const values = Object.fromEntries([...TEXT_FIELDS, 'email'].map(key => [key, row[key]]));
+    // The existing Teacher profile/Model contract stores English names uppercase.
+    for (const key of ENGLISH_FIELDS) if (row[key] != null) values[key] = row[key].toUpperCase();
     if (row.position !== undefined) values.position = row.position;
     return { ...values, status: row.status, is_department_head: false };
   });
@@ -114,10 +118,14 @@ async function planTeachers(models, teachers, transaction) {
     const matches = existing.filter(row => normalizeEmail(row.email) === teacher.email || identityKey(row) === identityKey(teacher));
     if (!matches.length) { pending.push(teacher); continue; }
     const row = matches[0];
-    const fields = [...TEXT_FIELDS, 'status', ...(teacher.position === undefined ? [] : ['position'])];
+    // Position is editable profile data, never identity or authorization. Leave
+    // existing values untouched; the separate private SQL fills blank fields.
+    const fields = [...TEXT_FIELDS, 'status'];
     if (matches.length !== 1 || normalizeEmail(row.email) !== teacher.email || fields.some(key => row[key] !== teacher[key])) fail('CONFLICT');
     // Passwords, profile, head flags and existing administrator memberships are
     // never updated, even after a later explicit role grant or password change.
+    // English names are profile data too; existing accounts use the separate
+    // operator-owned SQL that fills only NULL/blank fields.
     skipped += 1;
   }
   return { pending, skipped };

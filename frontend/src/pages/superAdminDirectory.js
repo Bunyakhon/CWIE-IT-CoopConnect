@@ -82,7 +82,7 @@ export function createAccountDirectory({ document, openAccount, onClose, tab }) 
       if (studentTab) admin.append(el('span', 'นักศึกษา', 'admin-badge'));
       else if (tab() === 'department_staff') admin.append(el('span', row.department || 'ยังไม่ระบุภาควิชา'), el('small', row.position || 'ยังไม่ระบุตำแหน่ง'));
       else admin.append(el('span', row.actor_type === 'super_admin' ? 'บัญชีผู้ดูแล' : row.admin_enabled ? 'มี Admin Membership' : row.admin_grant_id ? 'Membership ถูกระงับ' : 'ไม่มี Admin Membership', row.actor_type === 'super_admin' || row.admin_enabled ? 'admin-badge' : 'admin-muted'));
-      const button = el('button', 'ดู / จัดการ', 'admin-button secondary'); button.type = 'button'; button.setAttribute('aria-label', `ดูและจัดการบัญชี ${name}`); button.setAttribute('aria-haspopup', 'dialog');
+      const button = el('button', undefined, 'admin-button secondary admin-row-action'); button.append(el('i', undefined, 'fa-regular fa-eye')); button.firstChild.setAttribute('aria-hidden', 'true'); button.title = `ดู / จัดการ ${name}`; button.type = 'button'; button.setAttribute('aria-label', `ดูและจัดการบัญชี ${name}`); button.setAttribute('aria-haspopup', 'dialog');
       button.addEventListener('click', () => { origin = button; openAccount(row.actor_type, row.id); }); actions.append(button);
       for (const [cell, label] of [[identity, 'ผู้ใช้งาน'], [role, get('adminDirectoryInfoColumn').textContent], [state, 'สถานะบัญชี'], [admin, get('adminDirectoryExtraColumn').textContent], [actions, 'การจัดการ']]) { cell.dataset.label = label; tr.append(cell); }
       tbody.append(tr);

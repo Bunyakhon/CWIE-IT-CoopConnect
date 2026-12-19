@@ -157,10 +157,10 @@ async function assignTeacherAdmin(models, { teacherId, password, confirmation, s
     const otherTeachers = async () => (await select("SELECT md5(string_agg(t::text,'' ORDER BY id)) AS digest FROM teachers t WHERE id <> :id"))[0].digest;
     const profileBefore = await profileFingerprint(), othersBefore = await otherTeachers();
     await atStage('PASSWORD_ROTATION', () => teacher.update({ password }, { transaction, fields: ['password', 'password_hash', 'updatedAt'] }));
-    const grant = await atStage('GRANT_CREATE', () => models.SuperAdmin.create({ teacher_id: teacher.id, credential_stamp: credentialStamp(teacher), permissions: [...p.ALL_PERMISSIONS] }, { transaction }));
+    const grant = await atStage('GRANT_CREATE', () => models.SuperAdmin.create({ teacher_id: teacher.id, credential_stamp: credentialStamp(teacher), permissions: [...p.BOOTSTRAP_PERMISSIONS] }, { transaction }));
     const current = control || await atStage('SESSION_REVOKE', () => models.AdminAccountControl.create({ actor_type: 'teacher', actor_id: teacher.id }, { transaction }));
     await atStage('SESSION_REVOKE', () => current.update({ revoked_before: Math.floor(Date.now() / 1000), version: current.version + 1 }, { transaction }));
-    await atStage('AUDIT_WRITE', () => models.AdminAuditLog.create({ actor_id: grant.id, action: 'membership.assign', target_type: 'teacher', target_id: teacher.id, changes: { credential_rotated: true, roles: ['teacher', 'super_admin'], permissions: [...p.ALL_PERMISSIONS] } }, { transaction }));
+    await atStage('AUDIT_WRITE', () => models.AdminAuditLog.create({ actor_id: grant.id, action: 'membership.assign', target_type: 'teacher', target_id: teacher.id, changes: { credential_rotated: true, roles: ['teacher', 'super_admin'], permissions: [...p.BOOTSTRAP_PERMISSIONS] } }, { transaction }));
     const after = await preservedAccounts(models.sequelize, transaction);
     for (const key of Object.keys(before)) if (key !== 'teachers' && JSON.stringify(before[key]) !== JSON.stringify(after[key])) fail('INTEGRITY_CHECK_FAILED');
     if (before.teachers.count !== after.teachers.count || profileBefore !== await profileFingerprint() || othersBefore !== await otherTeachers()) fail('INTEGRITY_CHECK_FAILED');

@@ -103,6 +103,7 @@ app.use("/api/job-matches", jobMatchingRoutes);
 app.use("/api/student-coop", createStudentCoopRouter());
 app.use('/api/student-companies', require('./routes/studentCompany.routes').createStudentCompanyRouter());
 app.use('/api/coop-topic-exams', require('./routes/coopTopicExams.routes').createCoopTopicExamsRouter());
+app.use('/api/coop-final-exams', require('./routes/coopFinalExams.routes').createCoopFinalExamsRouter());
 app.use("/api/internship-logs", require("./routes/internshipLogs.routes").createInternshipLogsRouter());
 app.use("/api/supervision", require("./routes/supervision.routes").createSupervisionRouter());
 app.use("/api/coop-activities", require("./routes/coopActivities.routes").createCoopActivitiesRouter());

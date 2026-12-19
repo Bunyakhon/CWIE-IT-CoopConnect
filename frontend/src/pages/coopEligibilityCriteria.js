@@ -8,7 +8,7 @@ let fieldId = 0;
 const dateTime = value => value && Number.isFinite(new Date(value).getTime())
   ? new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' }).format(new Date(value)) : 'ไม่ระบุ';
 // One workspace and API contract for Staff and explicitly scoped Admins.
-export function mountEligibilityCriteria({ root, request, getToken, onUnauthorized = () => {} }) {
+export function mountEligibilityCriteria({ root, request, getToken, canOpenSettings = () => false, onUnauthorized = () => {} }) {
   const doc = root.ownerDocument, token = getToken(), ui = workspaceUi(doc), staff = doc.body.dataset.workflowRole === 'department_staff';
   const actionScope=staff ? 'c04-f06-actions c04-criteria-actions' : 'c04-f06-actions';
   const { node } = ui, hadClass = root.classList.contains('prerequisite-catalog'), hadWorkspaceClass = root.classList.contains('coop-workspace');
@@ -180,7 +180,11 @@ export function mountEligibilityCriteria({ root, request, getToken, onUnauthoriz
           if(['open','missing_period'].includes(requestPeriod.state)) actions.append(editableButton('ปิดรับคำร้อง',()=>confirm('ปิดรับคำร้องใหม่','คำร้องและ Snapshot เดิมคงอยู่ นักศึกษายังดูเกณฑ์และตรวจคุณสมบัติได้',()=>mutate('/request-period','PUT',{expected_version:requestPeriod.version,academic_period_id:null})),'deactivate'));
           opening.append(actions);
         } else opening.append(node('p',requestPeriod?.schema_ready===false ? 'รอเปิดใช้ SQL c04-request-period-staff เพื่อบันทึกตัวตนเจ้าหน้าที่จริง' : 'ยังโหลดสิทธิ์จัดการภาคเปิดรับไม่ได้ กรุณาลองอีกครั้ง'));
-      } else if (requestPeriod?.can_configure) { const link = node('a', 'กำหนดภาคในตั้งค่าระบบ'); link.href = '#settings'; opening.append(link); }
+      } else if (requestPeriod?.can_configure && canOpenSettings()) {
+        const link = node('a', 'กำหนดภาคในตั้งค่าระบบ'); link.href = '#settings';
+        link.addEventListener('click', event => { if (!live() || !canOpenSettings()) event.preventDefault(); });
+        opening.append(link);
+      }
     }
     summary.append(node('p', `${sets.length} ชุดเกณฑ์ · เปิดใช้งาน ${sets.filter(s => s.is_active).length} ชุด`));
     if (sets.length) {

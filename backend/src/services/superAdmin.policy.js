@@ -1,5 +1,6 @@
 const { object, text, uuid, WorkflowError } = require('../validators/roleWorkflow.validator');
 const { hasPermission, resolvePermissions } = require('./permissionPolicy');
+const FINAL_EXAM_PERMISSION = 'final-exams.manage';
 const PERMISSIONS = Object.freeze({
   'student-resumes.read': 'อ่าน Resume Builder ของนักศึกษาตามสิทธิ์ผู้ดูแลโดยชัดแจ้ง',
   'student-resumes.manage': 'สร้าง/แก้ไข/สำเนา Resume โดยบันทึกผู้ดูแลจริง',
@@ -22,12 +23,15 @@ const PERMISSIONS = Object.freeze({
   'job-postings.withdraw': 'ถอนประกาศ F05 ที่เผยแพร่ โดยรักษาคำร้องและประวัติ',
   'coop-search.read': 'ค้นหาข้อมูลสหกิจศึกษา T03 ในขอบเขตระบบ',
   'topic-exams.manage': 'จัดการเอกสารและตารางสอบหัวข้อโครงการ CO-09',
+  [FINAL_EXAM_PERMISSION]: 'จัดการตารางสอบจบโครงการ 100%',
   'overview.read': 'ดูภาพรวมระบบ', 'accounts.read': 'ดูข้อมูลบัญชีพื้นฐาน',
   'accounts.write': 'เพิ่มและแก้ไขบัญชีที่รองรับ (การลบต้องใช้ accounts.status ร่วมด้วย)', 'accounts.status': 'เปิด/ปิดบัญชีและลบเฉพาะบัญชีที่ไม่มีข้อมูลผูกพัน',
   'permissions.write': 'จัดการสิทธิ์ Super Admin', 'settings.write': 'แก้ไขค่าระบบที่อนุญาต',
   'audit.read': 'ดูประวัติการดำเนินการ',
 });
 const ALL_PERMISSIONS = Object.freeze(Object.keys(PERMISSIONS));
+// Keep the established bootstrap grant unchanged; Final is explicitly assigned.
+const BOOTSTRAP_PERMISSIONS = Object.freeze(ALL_PERMISSIONS.filter(key => key !== FINAL_EXAM_PERMISSION));
 const GOVERNANCE = ['accounts.read', 'accounts.status', 'permissions.write'];
 const SETTINGS = Object.freeze({
   'admin.page_size': { label: 'จำนวนบัญชีต่อหน้าเริ่มต้น', type: 'integer', min: 10, max: 100, default: 25, activation: 'immediate' },
@@ -74,4 +78,4 @@ function listQuery(query, defaultLimit = 25) {
   return { page, limit, offset: (page - 1) * limit, search: query.search?.trim() || '', role, active, actor, major, year, department: filterText('department'), position: filterText('position') };
 }
 const safeAdmin = row => ({ ...Object.fromEntries(['id', 'email', 'first_name', 'last_name', 'is_active', 'permissions', 'createdAt', 'updatedAt'].map(key => [key, row[key]])), effective_permissions: resolvePermissions(row, 'super_admin') });
-module.exports = { PERMISSIONS, ALL_PERMISSIONS, GOVERNANCE, SETTINGS, fail, developmentOnly, permissions, allowed, requirePermission, strongPassword, settingValue, privilegedBody, listQuery, safeAdmin, object, text, uuid };
+module.exports = { PERMISSIONS, ALL_PERMISSIONS, BOOTSTRAP_PERMISSIONS, FINAL_EXAM_PERMISSION, GOVERNANCE, SETTINGS, fail, developmentOnly, permissions, allowed, requirePermission, strongPassword, settingValue, privilegedBody, listQuery, safeAdmin, object, text, uuid };

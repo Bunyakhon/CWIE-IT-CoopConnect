@@ -152,8 +152,16 @@
 #panel-work-location .student-placement-actions i { width:18px; font-size:18px; text-align:center; }
 #panel-work-location :is(button,a,input,textarea):focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
 #panel-work-location .student-placement-actions a:hover { border-color:var(--primary); background:var(--primary-soft); }
+#panel-work-location .student-work-location-footer { justify-content:space-between; }
+#panel-work-location .student-work-location-footer-main { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.65rem; min-width:0; margin-inline-start:auto; }
+#panel-work-location .student-work-location-footer button { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+#panel-work-location .student-work-location-delete { border:1px solid var(--color-danger); background:transparent; color:var(--color-danger); }
+#panel-work-location .student-work-location-delete:hover:not(:disabled) { border-color:var(--color-danger-hover); background:var(--color-danger-soft); color:var(--color-danger-hover); }
+#panel-work-location .student-work-location-delete:focus-visible { outline-color:var(--color-danger); }
 @media(max-width:600px) {
   #panel-work-location .work-location-address-grid { grid-template-columns:minmax(0,1fr); }
   #panel-work-location .student-placement-actions > :is(button,a) { flex:1 1 180px; }
+  #panel-work-location .student-work-location-footer-main { flex:1 1 100%; }
+  #panel-work-location .student-work-location-footer-main button { flex:1 1 140px; }
 }
 @media(max-width:520px) { .student-recommendation-choices { grid-template-columns:1fr; } .student-recommendation-card>span { min-height:100px; } .student-placement-tabs { width:auto; } .student-placement-tabs button { flex:1 1 140px; } .student-placement-workspace .section-card { padding:1rem; } }

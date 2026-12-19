@@ -7,13 +7,13 @@ import { renderAnnualSchedule } from './coopAnnualSchedule.js';
 import { openActivityBatch } from './coopActivityBatch.js';
 import { mountActivityDateRange } from './coopActivityDatePicker.js';
 import '../styles/c04_f06_actions.css';
-import { bangkokLocal, monthRange, calendarDays, node, renderActivity, statusLabels, activityDate, activityCalendarRange, activityDayInput, parseActivityDay, shiftCalendarMonth, nextActivityDate } from './coopActivityView.js';
+import { bangkokLocal, monthRange, calendarDays, node, renderActivity, statusLabels, activityDate, activityCalendarRange, activityDateButton, activityDayInput, parseActivityDay, shiftCalendarMonth, nextActivityDate } from './coopActivityView.js';
 
 export function mountCoopActivities({ document, container, staff = false, services = api, confirm = showConfirmModal, toast = showToast, loading = setButtonLoading, storage = staff ? roleSessionStorage : localStorage } = {}) {
   if (!container) return;
   if (container.activityController) return container.activityController;
   container.classList.add('activity-widget','c04-f06-actions');
-  container.innerHTML = `<div class="teacher-heading"><div><${staff ? 'h1 tabindex="-1"' : 'h2'}>ปฏิทินกิจกรรม</${staff ? 'h1' : 'h2'}><p>กิจกรรมสหกิจศึกษา · Asia/Bangkok</p><p id="activityYearContext" role="status"></p></div><div class="activity-header-actions">${staff ? '<button id="activityNew" type="button" class="teacher-button teacher-button--primary">เพิ่มกิจกรรม</button><button id="activityBatch" type="button">เพิ่มหลายกิจกรรม</button><button id="activityHistoryOpen" type="button">ประวัติกิจกรรม</button>' : ''}</div></div>
+  container.innerHTML = `<div class="teacher-heading"><div><${staff ? 'h1 tabindex="-1"' : 'h2'}>ปฏิทินกิจกรรม</${staff ? 'h1' : 'h2'}><p>กิจกรรมสหกิจศึกษา</p><p id="activityYearContext" role="status"></p></div><div class="activity-header-actions">${staff ? '<button id="activityBatch" type="button">เพิ่มหลายกิจกรรม</button><button id="activityHistoryOpen" type="button">ประวัติกิจกรรม</button>' : ''}</div></div>
     <form id="activityFilters" class="activity-filters"><label>ปีการศึกษา (พ.ศ.)<select id="activityAcademicYear"></select></label>${staff ? '<label>เพิ่มปีการศึกษา (พ.ศ.)<input id="activityNewYear" type="number" min="544" max="9999" placeholder="2570"></label><button id="activityAddYear" type="button">เลือกปีนี้</button>' : ''}<label>ค้นหากิจกรรม<input id="activitySearch" maxlength="100"></label><label>ประเภท<select id="activityCategory"><option value="">ทุกประเภท</option><option value="orientation">ปฐมนิเทศ</option><option value="training">อบรม</option><option value="presentation">นำเสนอ</option><option value="other">อื่น ๆ</option></select></label><label>สถานะ<select id="activityStatus"><option value="">ทุกสถานะ</option>${staff ? '<option value="draft">ร่าง</option>' : ''}<option value="published">เผยแพร่</option><option value="canceled">ยกเลิก</option></select></label><label>รูปแบบ<select id="activityView"><option value="annual">กำหนดการประจำปี</option><option value="month">รายเดือน</option><option value="list">รายการตามเวลา</option></select></label><label id="activityMonthLabel">เลือกเดือน (ค.ศ.)<input id="activityMonth" type="month"></label><label id="activityFromLabel" hidden>รายการตั้งแต่<input id="activityFrom" type="date"></label><label id="activityToLabel" hidden>ถึงวันที่<input id="activityTo" type="date"></label><button class="teacher-button" type="submit">ค้นหา</button></form>
     <p id="activityMessage" role="status" aria-live="polite"></p><button id="activityRetry" type="button" hidden>ลองอีกครั้ง</button>
     ${staff ? `<section class="activity-group-manager" aria-labelledby="activityGroupHeading"><header class="activity-group-header"><div><h2 id="activityGroupHeading">กลุ่มปฏิทินประจำปี</h2><p id="activityGroupMeta" role="status">กำลังโหลดข้อมูลกลุ่ม…</p></div><button id="activityGroupAdd" type="button">เพิ่มกลุ่ม</button></header><div id="activityGroupList"></div>
@@ -29,7 +29,10 @@ export function mountCoopActivities({ document, container, staff = false, servic
       <section class="activity-field-wide" aria-label="การเผยแพร่"><p id="activityPublicationHelp">ฉบับร่างไม่แสดงหน้าแรก · กดเผยแพร่กิจกรรมเพื่อแสดงต่อผู้เข้าชมโดยไม่ต้องเข้าสู่ระบบ</p><label class="activity-checkbox" hidden><input name="show_on_index" type="checkbox" checked>แสดงบนปฏิทินหน้าแรก (นำเครื่องหมายออกและบันทึก เพื่อยกเลิกเผยแพร่เฉพาะหน้าแรก)</label></section>
       <p id="activityFormMessage" role="alert"></p>
       <div class="activity-form-actions"><button id="activityDiscard" type="button">ล้างฟอร์ม</button><button id="activitySaveDraft" type="submit" class="teacher-button teacher-button--primary">เพิ่มกิจกรรม</button><button id="activityPublish" type="button">เพิ่มและเผยแพร่</button></div>
-    </form><section aria-label="จัดการกิจกรรม"><h2>จัดการกิจกรรม</h2><div id="activityManagement"></div></section>` : ''}
+    </form><section class="activity-management-card" aria-labelledby="activityManagementHeading">
+      <header class="activity-management-header"><div><h2 id="activityManagementHeading">จัดการกิจกรรม</h2><p id="activityManagementMeta" role="status"></p></div><button id="activityNew" type="button" class="teacher-button teacher-button--primary">เพิ่มกิจกรรม</button></header>
+      <div id="activityManagement"></div>
+    </section>` : ''}
     <div class="activity-calendar-card"><nav id="activityMonthNavigation" class="activity-month-navigation" aria-label="เปลี่ยนเดือน"><strong id="activityMonthTitle" aria-live="polite"></strong><div class="activity-month-actions"><button id="activityMonthPrev" type="button" aria-label="เดือนก่อนหน้า">เดือนก่อนหน้า</button><button id="activityMonthNext" type="button" aria-label="เดือนถัดไป">เดือนถัดไป</button><button id="activityToday" type="button">วันนี้</button></div></nav><div class="activity-legend">${(staff ? ['draft','published','canceled'] : ['published','canceled']).map(status => `<span class="activity-status" data-status="${status}">${statusLabels[status]}</span>`).join('')}</div><div id="activityResults"></div><div class="activity-paging" hidden><button id="activityPrev" type="button">ก่อนหน้า</button><span id="activityPage"></span><button id="activityNext" type="button">ถัดไป</button></div></div>
     <section id="activityDetail" aria-labelledby="activityDetailHeading" hidden><h2 id="activityDetailHeading" tabindex="-1">รายละเอียดกิจกรรม</h2><button id="activityClose" type="button">ปิดรายละเอียด</button><div id="activityDetailBody"></div><div id="activityActions"></div><div id="activityHistory"></div></section>`;
   const get = id => container.querySelector('#'+id), form = get('activityForm');
@@ -37,6 +40,7 @@ export function mountCoopActivities({ document, container, staff = false, servic
   let active = true, busy = false, modal = false, authorized = !staff, offset = 0, total = 0, current = null, editing = null;
   let data = null, selectedGroups = [], creationKey = null, baseline = '', retryAction = refresh, confirmationClose = null, batchDialog = null, editingGroup = null, groupBaseline = '';
   let datePicker = null;
+  let activityDateTrigger = null;
   const live = () => active && !!token && storage.getItem(tokenKey) === token;
   const field = name => form.elements.namedItem(name);
   const values = () => JSON.stringify({title:field('title').value,start:field('starts_at').value,end:field('ends_at').value,groups:[...selectedGroups].sort(),index:field('show_on_index').checked});
@@ -44,13 +48,14 @@ export function mountCoopActivities({ document, container, staff = false, servic
   const dirty = () => staff && (!!baseline && (values() !== baseline || !!copySource) || !get('activityGroupForm').hidden && groupValues() !== groupBaseline);
   const say = message => get('activityMessage').textContent = message;
   const styleAction = (el,intent='neutral',icon) => { for (const cls of [...el.classList]) if (cls.startsWith('cwie-action--')) el.classList.remove(cls); el.classList.add('cwie-action',`cwie-action--${intent}`); if (icon && !el.querySelector('i')) { const mark=node(document,'i',undefined,'fa-solid fa-'+icon);mark.setAttribute('aria-hidden','true');el.prepend(mark); } return el; };
-  const button = (text, action, intent = 'neutral') => { const el = node(document,'button',text,'teacher-button'); el.type='button'; intent=intent===true ? 'delete' : intent; styleAction(el,intent,{edit:'pen-to-square',delete:'trash-can',add:'plus'}[intent]); el.addEventListener('click',action); return el; };
+  const button = (text, action, intent = 'neutral', icon) => { const el = node(document,'button',text,'teacher-button'); el.type='button'; intent=intent===true ? 'delete' : intent; styleAction(el,intent,icon ?? {edit:'pen-to-square',delete:'trash-can',add:'plus'}[intent]); el.addEventListener('click',action); return el; };
   function controls() {
     if (!active) return;
     const blocked = busy || modal || !live() || !authorized || !!batchDialog?.isOpen;
     for (const el of container.querySelectorAll('button,input,select,textarea')) el.disabled = blocked;
     if (staff) {
       const noYear = !data || !data.academic_year && !editing || !get('activityGroupForm').hidden || !data.groups.length && !editing;
+      get('activityManagement').setAttribute('aria-busy',String(busy));
       for (const el of form.querySelectorAll('button,input,select,textarea')) el.disabled ||= noYear;
       field('show_on_index').closest('label').hidden = !editing?.published_at;
       get('activityPublicationHelp').textContent=editing?.published_at ? 'กิจกรรมเผยแพร่แล้ว · เลือกการแสดงหน้าแรกแล้วบันทึกการแก้ไข โดยคงประวัติการเผยแพร่เดิม' : 'ฉบับร่างไม่แสดงหน้าแรก · กดเผยแพร่กิจกรรมเพื่อแสดงต่อผู้เข้าชมโดยไม่ต้องเข้าสู่ระบบ';
@@ -66,14 +71,14 @@ export function mountCoopActivities({ document, container, staff = false, servic
     get('activityPrev').disabled ||= offset === 0; get('activityNext').disabled ||= offset+20 >= total;
     datePicker?.refresh();
   }
-  function closeDetail() { current=null; get('activityDetail').hidden=true; get('activityActions').replaceChildren(); }
+  function closeDetail() { current=null; activityDateTrigger=null; get('activityDetail').hidden=true; get('activityActions').replaceChildren(); }
   function handle(error, retry = refresh) {
     retryAction=retry; get('activityRetry').hidden=[401,403].includes(error.status);
     const message = !error.status && (error.code === 'ERR_NETWORK' || /^Unable to connect|^The request timed out/.test(error.message || '')) ? 'เชื่อมต่อระบบปฏิทินไม่ได้ กรุณาตรวจ Backend และการตั้งค่า API แล้วลองอีกครั้ง' : error.message || 'ดำเนินการปฏิทินไม่สำเร็จ';
     if ([401,403].includes(error.status)) {
       authorized=false; confirmationClose?.(); confirmationClose=null; batchDialog?.dispose(); data=null;
       for (const id of ['activityResults','activityManagement','activityDetailBody','activityHistory','activityGroupList']) get(id)?.replaceChildren();
-      if (staff) {get('activityGroupForm').reset();get('activityGroupForm').hidden=true;editingGroup=null;groupBaseline='';}
+      if (staff) {get('activityManagementMeta').textContent='';get('activityGroupForm').reset();get('activityGroupForm').hidden=true;editingGroup=null;groupBaseline='';}
       closeDetail(); form?.reset(); editing=null; copySource=null; selectedGroups=[]; baseline='';
     }
     say(message); if (staff) get('activityFormMessage').textContent=message; toast(message,'error');
@@ -164,25 +169,50 @@ export function mountCoopActivities({ document, container, staff = false, servic
       },onClose:()=>{confirmationClose=null;modal=false;controls();if (saved && live()) queueMicrotask(async()=>{selectedGroups=selectedGroups.filter(id=>id!==group.id);const refreshed=await refresh(true);if (live()) toast(refreshed ? 'ลบกลุ่มแล้ว' : 'ลบกลุ่มแล้ว แต่โหลดปฏิทินไม่สำเร็จ กรุณาลองอีกครั้ง',refreshed ? 'success' : 'warning');});}
     });
   }
-  function management(rows) {
+  function managementAction(label, action, intent, icon) {
+    const el=button('',action,intent,icon);
+    el.classList.add('activity-management-icon');
+    el.title=label; el.setAttribute('aria-label',label);
+    return el;
+  }
+  function management(rows, academicYear) {
     const root=get('activityManagement'); if (!staff) return;
-    root.replaceChildren(); const scroll=node(document,'div',undefined,'activity-management-scroll'), table=node(document,'table'), head=node(document,'thead'), tr=node(document,'tr'), body=node(document,'tbody');
-    table.append(node(document,'caption',`จัดการกิจกรรม · ${rows.length} รายการ`));
+    get('activityManagementMeta').textContent=`${academicYear ? 'ปีการศึกษา '+academicYear : 'กิจกรรมเดิม / ยังไม่ระบุปี'} · ${rows.length} กิจกรรม`;
+    const scroll=node(document,'div',undefined,'activity-management-table-scroll'), table=node(document,'table',undefined,'activity-management-table'), head=node(document,'thead'), tr=node(document,'tr'), body=node(document,'tbody');
+    scroll.tabIndex=0; scroll.setAttribute('role','region'); scroll.setAttribute('aria-labelledby','activityManagementHeading');
+    table.setAttribute('aria-labelledby','activityManagementHeading');
     for (const label of ['วัน / เดือน / ปี','ชื่อกิจกรรม','กลุ่มนักศึกษา','สถานะ','จัดการ']) { const th=node(document,'th',label); th.scope='col'; tr.append(th); } head.append(tr);
     for (const row of rows) {
       const line=node(document,'tr'), cell=node(document,'td'), actions=node(document,'div',undefined,'activity-row-actions');cell.append(actions);
-      for (const text of [activityCalendarRange(row),row.title,(row.groups || []).map(group=>group.display_name).join(' / ') || 'ยังไม่ระบุ',statusLabels[row.status]+(row.published_at ? row.show_on_index ? ' · แสดงหน้าแรก' : ' · ไม่แสดงหน้าแรก' : '')]) line.append(node(document,'td',text));
-      if (row.status!=='canceled') actions.append(button('แก้ไข',()=>openForm(row),'edit'));
-      actions.append(button('ลบ',event=>askDelete(row,event.currentTarget),true),button('รายละเอียด / ประวัติ',()=>detail(row.id))); line.append(cell); body.append(line);
+      const groupCell=node(document,'td'), groups=node(document,'div',undefined,'activity-management-groups');
+      for (const group of row.groups || []) {
+        const chip=node(document,'span',group.display_name,'activity-management-group');
+        chip.dataset.headerTone=group.header_tone; groups.append(chip);
+      }
+      if (!groups.childElementCount) groups.append(node(document,'span','ยังไม่ระบุ','activity-management-note'));
+      groupCell.append(groups);
+      const statusCell=node(document,'td'), badge=node(document,'span',statusLabels[row.status],'activity-status');
+      badge.dataset.status=row.status; statusCell.append(badge);
+      if (row.published_at) statusCell.append(node(document,'span',row.show_on_index ? 'แสดงหน้าแรก' : 'ไม่แสดงหน้าแรก','activity-management-note'));
+      const dateRange=activityCalendarRange(row).replace(' - ',' – ');
+      line.append(node(document,'td',dateRange,'activity-management-date'),node(document,'td',row.title,'activity-management-title'),groupCell,statusCell);
+      if (row.status!=='canceled') actions.append(managementAction('แก้ไข',()=>openForm(row),'edit'));
+      actions.append(managementAction('ลบ',event=>askDelete(row,event.currentTarget),'delete'),managementAction('รายละเอียด / ประวัติ',async event=>{
+        const trigger=event.currentTarget;
+        trigger.setAttribute('aria-busy','true');
+        try { await detail(row.id); }
+        finally { trigger.removeAttribute('aria-busy'); }
+      },'neutral','clock-rotate-left')); line.append(cell); body.append(line);
     }
     if (!rows.length) { const line=node(document,'tr'), cell=node(document,'td','ยังไม่มีกิจกรรม'); cell.colSpan=5; line.append(cell); body.append(line); }
-    table.append(head,body); scroll.append(table); root.append(scroll);
+    table.append(head,body); scroll.append(table); root.replaceChildren(scroll);
   }
   async function refresh(force = false) {
     if (busy || modal || batchDialog?.isOpen || !live() || !authorized) return false;
     if ((dirty() || staff && !get('activityGroupForm').hidden) && !force) { say('กรุณาบันทึกหรือล้างฟอร์ม และปิดฟอร์มกลุ่มก่อนเปลี่ยนเงื่อนไข'); if (data) get('activityAcademicYear').value=data.academic_year ? String(data.academic_year) : 'legacy'; return false; }
     busy=true; controls(); closeDetail(); get('activityRetry').hidden=true; say('กำลังโหลดกิจกรรม…');
     const monthly=get('activityView').value==='month', annual=get('activityView').value==='annual';
+    get('activityYearContext').hidden=annual;
     get('activityMonthLabel').hidden=!monthly; get('activityMonthNavigation').hidden=!monthly; for (const id of ['activityFromLabel','activityToLabel']) get(id).hidden=monthly || annual;
     get('activityResults').replaceChildren(); get('activityResults').setAttribute('aria-busy','true');
     try {
@@ -197,8 +227,8 @@ export function mountCoopActivities({ document, container, staff = false, servic
       if (annual || staff) {
         const result=await services.getActivitySchedule(query,staff); if (!live()) return false;
         data=result; populateYears(result); get('activityYearContext').textContent=result.academic_year ? 'ปีการศึกษา '+result.academic_year : 'กิจกรรมเดิม / ยังไม่ระบุปี';
-        if (staff) { if (editing && editing.academic_year !== result.academic_year) {editing=null;copySource=null;baseline='';} management(result.activities); renderGroupManagement(); if (!editing) resetForm(); else renderTargets(); }
-        if (annual) { renderAnnualSchedule(get('activityResults'),result,id=>detail(id)); total=result.activities.length; container.querySelector('.activity-paging').hidden=true; say(`พบ ${total} กิจกรรม`); return true; }
+        if (staff) { if (editing && editing.academic_year !== result.academic_year) {editing=null;copySource=null;baseline='';} management(result.activities,result.academic_year); renderGroupManagement(); if (!editing) resetForm(); else renderTargets(); }
+        if (annual) { renderAnnualSchedule(get('activityResults'),result,id=>detail(id),{ showAcademicYear:false, onDateSelect:staff ? showDateActivities : undefined }); total=result.activities.length; container.querySelector('.activity-paging').hidden=true; say('โหลดกำหนดการแล้ว'); return true; }
       }
       if (monthly) {
         if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(get('activityMonth').value)) throw Error('กรุณาเลือกเดือนที่ถูกต้อง');
@@ -222,15 +252,37 @@ export function mountCoopActivities({ document, container, staff = false, servic
         const today=bangkokLocal(new Date()).slice(0,10);
         for (const day of calendarDays(get('activityMonth').value,rows)) {
           const weekday=new Date(day.date+'T00:00:00Z').getUTCDay();
-          const cell=node(document,'div',undefined,'activity-day'+(weekday===0 || weekday===6 ? ' is-weekend' : '')+(day.activities.length ? ' has-events' : '')+(day.date===today ? ' is-today' : '')), date=node(document,'span',String(day.day),'activity-day-number'); if (day.date===today) date.setAttribute('aria-current','date'); cell.append(date);
+          const cell=node(document,'div',undefined,'activity-day'+(weekday===0 || weekday===6 ? ' is-weekend' : '')+(day.activities.length ? ' has-events' : '')+(day.date===today ? ' is-today' : ''));
+          const date = staff ? activityDateButton(document, String(day.day),
+            new Date(`${day.date}T00:00:00+07:00`).toLocaleDateString('th-TH-u-ca-buddhist', { dateStyle:'long', timeZone:'Asia/Bangkok' }),
+            day.activities, showDateActivities) : node(document,'span',String(day.day));
+          date.className='activity-day-number'; if (day.date===today) date.setAttribute('aria-current','date'); cell.append(date);
           for (const row of day.activities) { const el=button(row.title+' · '+statusLabels[row.status],()=>detail(row.id)); el.className='activity-event activity-'+row.status; el.title=activityCalendarRange(row)+' · '+row.title; cell.append(el); } grid.append(cell);
         }
         root.append(grid);
       } else for (const row of rows) { const card=node(document,'article',undefined,'activity-card'); renderActivity(card,row); card.append(button('รายละเอียด',()=>detail(row.id))); root.append(card); }
       if (!rows.length) root.append(node(document,'p','ไม่มีกิจกรรมตรงกับเงื่อนไข','activity-empty'));
-      container.querySelector('.activity-paging').hidden=monthly || total<=20; get('activityPage').textContent=`หน้า ${offset/20+1} · ${total} กิจกรรม`; say(`พบ ${total} กิจกรรม`); return true;
+      container.querySelector('.activity-paging').hidden=monthly || total<=20; get('activityPage').textContent=`หน้า ${offset/20+1}`; say('โหลดกิจกรรมแล้ว'); return true;
     } catch (error) { if (live()) { if (staff && data) get('activityAcademicYear').value=data.academic_year ? String(data.academic_year) : 'legacy'; handle(error); } return false; }
     finally { get('activityResults')?.removeAttribute('aria-busy'); busy=false; controls(); }
+  }
+  function showDetailPanel(title) {
+    const heading=get('activityDetailHeading'); heading.textContent=title;
+    get('activityDetail').hidden=false; heading.focus();
+  }
+  function showDateActivities(label, rows, trigger) {
+    if (!staff || busy || modal || batchDialog?.isOpen || !live() || !authorized) return;
+    closeDetail(); activityDateTrigger=trigger;
+    const root=get('activityDetailBody'); root.replaceChildren(); get('activityHistory').replaceChildren();
+    if (rows.length) {
+      const list=node(document,'ul');
+      for (const row of rows) {
+        const item=node(document,'li');
+        item.append(button(`${row.title} · ${statusLabels[row.status]}`,()=>detail(row.id,trigger))); list.append(item);
+      }
+      root.append(list);
+    } else root.append(node(document,'p','ไม่มีกิจกรรมตรงกับเงื่อนไขในวันนี้'));
+    showDetailPanel(`กิจกรรม · ${label}`);
   }
   function renderHistory(events) {
     const root=get('activityHistory'); root.replaceChildren(node(document,'h3','ประวัติการดำเนินการ (ล่าสุดไม่เกิน 100 รายการ)'));
@@ -241,7 +293,7 @@ export function mountCoopActivities({ document, container, staff = false, servic
     }
     if (!events.length) root.append(node(document,'p','ยังไม่มีประวัติ'));
   }
-  async function detail(id) {
+  async function detail(id, returnFocus = null) {
     if (busy || modal || !live() || !authorized) return; busy=true; controls(); closeDetail();
     try {
       const result=await services.getActivity(id,staff); if (!live()) return; current=result.activity;
@@ -251,8 +303,8 @@ export function mountCoopActivities({ document, container, staff = false, servic
         if (current.status!=='canceled') get('activityActions').append(button('แก้ไข',()=>openForm(current),'edit'),button('ยกเลิกกิจกรรม',event=>askCancel(current,event.currentTarget),true));
         get('activityActions').append(button('คัดลอกกิจกรรม',()=>openForm(current,true)),button('ลบ',event=>askDelete(current,event.currentTarget),true)); renderHistory(result.history || []);
       }
-      get('activityDetail').hidden=false; get('activityDetailHeading').focus(); say('โหลดรายละเอียดแล้ว');
-    } catch(error) { if (live()) handle(error,()=>detail(id)); }
+      activityDateTrigger=returnFocus; showDetailPanel('รายละเอียดกิจกรรม'); say('โหลดรายละเอียดแล้ว');
+    } catch(error) { if (live()) handle(error,()=>detail(id,returnFocus)); }
     finally { busy=false; controls(); }
   }
   async function openForm(row = null, copying = false) {
@@ -339,7 +391,8 @@ export function mountCoopActivities({ document, container, staff = false, servic
   get('activityFilters').addEventListener('submit',event=>{event.preventDefault();offset=0;refresh();});
   for (const id of ['activityView','activityMonth','activityAcademicYear']) get(id).addEventListener('change',()=>{offset=0;refresh();});
   get('activityPrev').addEventListener('click',()=>{offset-=20;refresh();}); get('activityNext').addEventListener('click',()=>{offset+=20;refresh();});
-  get('activityRetry').addEventListener('click',()=>retryAction()); get('activityClose').addEventListener('click',closeDetail);
+  get('activityRetry').addEventListener('click',()=>retryAction());
+  get('activityClose').addEventListener('click',()=>{ const trigger=activityDateTrigger; closeDetail(); if (trigger?.isConnected) trigger.focus(); });
   if (staff) {
     for (const el of container.querySelectorAll('button')) styleAction(el,'neutral');
     styleAction(get('activityNew'),'add','plus');styleAction(get('activityBatch'),'add','plus');styleAction(get('activityGroupAdd'),'add','plus');
@@ -359,7 +412,7 @@ export function mountCoopActivities({ document, container, staff = false, servic
     get('activityPublish').addEventListener('click',event=>saveForm('published',event.currentTarget));
     get('activityHistoryOpen').addEventListener('click',async()=>{
       if (busy || modal || !live() || !authorized) return; busy=true;controls();closeDetail();
-      try {const result=await services.getActivityHistory({academic_year:get('activityAcademicYear').value});if (!live()) return;get('activityDetailBody').replaceChildren();renderHistory(result.history);get('activityDetail').hidden=false;get('activityDetailHeading').focus();}
+      try {const result=await services.getActivityHistory({academic_year:get('activityAcademicYear').value});if (!live()) return;get('activityDetailBody').replaceChildren();renderHistory(result.history);showDetailPanel('รายละเอียดกิจกรรม');}
       catch(error) {if (live()) handle(error);}
       finally {busy=false;controls();}
     });

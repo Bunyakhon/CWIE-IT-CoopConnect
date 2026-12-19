@@ -263,7 +263,15 @@ function createSuperAdminService({ models = require('../models'), now = Date.now
       const grant = current.grant || (type === 'super_admin' ? current.row : null);
       if (!grant) p.fail('ไม่พบ Admin membership', 404);
       const before = grant.permissions;
-      await grant.update({ permissions: value, session_version: grant.session_version + 1 }, { transaction });
+      try {
+        await grant.update({ permissions: value, session_version: grant.session_version + 1 }, { transaction });
+      } catch (error) {
+        const db = error.original || error.parent;
+        if (value.includes(p.FINAL_EXAM_PERMISSION) && db?.code === '23514' && db.constraint === 'super_admin_permissions_check') {
+          p.fail('ฐานข้อมูลยังไม่รองรับสิทธิ์จัดตารางสอบจบ กรุณาตรวจสอบ Constraint ก่อนมอบสิทธิ์', 503);
+        }
+        throw error;
+      }
       await protectGovernance(transaction);
       await audit(admin, 'account.permissions', type, id, { permissions: { before, after: value } }, transaction);
       return publicDetail(await detail(type, id, transaction));

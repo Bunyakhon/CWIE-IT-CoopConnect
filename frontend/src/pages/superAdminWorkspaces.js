@@ -3,7 +3,7 @@ import { mountCoopSearch } from './coopSearch.js';
 import { mountEligibilityCriteria } from './coopEligibilityCriteria.js';
 import { coopStatuses } from './coopWorkspaceUi.js';
 
-export function mountAdminWorkspaces({ document, target, request, failure, has, getToken }) {
+export function mountAdminWorkspaces({ document, target, request, failure, has, getToken, onSelect = () => {} }) {
   const get = id => document.getElementById(id);
   const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const statusLabel = node('label', 'สถานะคำร้อง'), requestStatus = node('select');
@@ -12,6 +12,7 @@ export function mountAdminWorkspaces({ document, target, request, failure, has, 
   let workspace = 'teacher', resource = null, page = 1, serial = 0, detailSerial = 0;
   const urls = new Set();
   let shared = null, sharedModule = null;
+  let requestedResource = null, moduleTitle = '';
   const sharedRoot = node('section'); get('adminWorkspaceRows').after(sharedRoot);
   function closeShared() { shared?.dispose(); shared = null; sharedModule = null; sharedRoot.replaceChildren(); }
   function sharedControls(value) {
@@ -22,7 +23,16 @@ export function mountAdminWorkspaces({ document, target, request, failure, has, 
   }
   function clearFiles() { for (const url of urls) target.URL.revokeObjectURL(url); urls.clear(); }
   const run = action => Promise.resolve().then(action).catch(failure);
-  function reset() { ++serial; ++detailSerial; clearFiles(); closeShared(); sharedControls(false); resource = null; page = 1; get('adminWorkspaceRows').replaceChildren(); get('adminWorkspaceDetail').replaceChildren(); get('adminWorkspaceModules').replaceChildren(); get('adminWorkspacePrevious').disabled = get('adminWorkspaceNext').disabled = true; get('adminWorkspacePage').textContent = ''; }
+  function reset() { ++serial; ++detailSerial; clearFiles(); closeShared(); sharedControls(false); resource = requestedResource = null; moduleTitle = ''; page = 1; get('adminWorkspaceRows').replaceChildren(); get('adminWorkspaceDetail').replaceChildren(); get('adminWorkspaceModules').replaceChildren(); get('adminWorkspacePrevious').disabled = get('adminWorkspaceNext').disabled = true; get('adminWorkspacePage').textContent = ''; }
+  function select(nextWorkspace, nextResource = null, status = '') {
+    if (shared && !shared.canLeave()) return false;
+    if (workspace !== nextWorkspace || nextResource && resource !== nextResource) { reset(); get('adminWorkspaceSearch').reset(); }
+    workspace = nextWorkspace; get('adminWorkspace').value = workspace;
+    if (nextResource) resource = nextResource;
+    requestedResource = nextResource;
+    requestStatus.value = Object.hasOwn(coopStatuses, status) ? status : '';
+    return true;
+  }
   function controls() { get('adminWorkspace').disabled = !(has('accounts.read') && has('overview.read')) && !has('companies.read') && !has('coop-search.read') && !['IT', 'INE'].some(p => has(`coop-prerequisite-catalog.${p}.manage`)); }
   async function detail(id, ticket) {
     const current = resource, detailTicket = ++detailSerial;
@@ -77,7 +87,7 @@ export function mountAdminWorkspaces({ document, target, request, failure, has, 
       if (sharedModule !== resource) {
         closeShared(); sharedModule = resource;
         const adapter = (path, options) => request((resource === 'criteria' ? '/coop-prerequisite-catalog/criteria' : `/${resource}`) + path, options);
-        shared = resource === 'criteria' ? mountEligibilityCriteria({ root: sharedRoot, request: adapter, getToken, onUnauthorized: failure }) : resource === 'f05' ? mountCompanyDirectory({ root: sharedRoot, request: adapter, getToken, role: 'super_admin', canManage: () => has('companies.manage'), onUnauthorized: failure })
+        shared = resource === 'criteria' ? mountEligibilityCriteria({ root: sharedRoot, request: adapter, getToken, canOpenSettings: () => has('settings.write'), onUnauthorized: failure }) : resource === 'f05' ? mountCompanyDirectory({ root: sharedRoot, request: adapter, getToken, role: 'super_admin', canManage: () => has('companies.manage'), onUnauthorized: failure })
           : mountCoopSearch({ root: sharedRoot, request: adapter, getToken, onUnauthorized: failure });
         shared.setActive(true);
       } else await shared.load();
@@ -102,10 +112,10 @@ export function mountAdminWorkspaces({ document, target, request, failure, has, 
           else cell.textContent = row[column.key] ?? 'ไม่ระบุ';
           tr.append(cell);
         }
-        const td = node('td'), button = node('button', current === 'requests' ? 'รายละเอียด' : 'ดูรายละเอียด', 'admin-button secondary'); td.dataset.label = 'รายละเอียด'; button.type = 'button'; button.addEventListener('click', () => run(() => detail(row.id, ticket))); td.append(button); tr.append(td); body.append(tr);
+        const td = node('td'), button = node('button', undefined, 'admin-button secondary admin-row-action'); td.dataset.label = 'รายละเอียด'; button.type = 'button'; button.title = 'ดูรายละเอียด'; button.setAttribute('aria-label', `ดูรายละเอียด ${row.label || result.title}`); const icon = node('i', undefined, 'fa-regular fa-eye'); icon.setAttribute('aria-hidden', 'true'); button.append(icon); button.addEventListener('click', () => run(() => detail(row.id, ticket))); td.append(button); tr.append(td); body.append(tr);
       }
       if (!result.rows.length) { const tr = node('tr'), td = node('td', 'ไม่พบข้อมูลตามเงื่อนไข', 'admin-empty'); td.colSpan = result.columns.length + 1; tr.append(td); body.append(tr); }
-      table.append(node('caption', result.title), head, body); wrapper.append(table); root.replaceChildren(wrapper);
+      const caption = node('caption', result.title); caption.className = 'admin-sr-only'; table.append(caption, head, body); wrapper.append(table); root.replaceChildren(wrapper);
       const from = result.rows.length ? (result.page - 1) * result.limit + 1 : 0;
       get('adminWorkspacePage').textContent = `แสดง ${from}–${from ? from + result.rows.length - 1 : 0} จาก ${result.total} รายการ · หน้า ${result.page}/${Math.max(1, Math.ceil(result.total / result.limit))}`; get('adminWorkspacePrevious').disabled = result.page <= 1; get('adminWorkspaceNext').disabled = result.page * result.limit >= result.total;
     } catch (error) { if (ticket === serial) { root.replaceChildren(node('p', 'โหลดข้อมูลไม่ได้ กรุณาค้นหาหรือโหลดอีกครั้ง', 'admin-pending')); throw error; } }
@@ -123,12 +133,24 @@ export function mountAdminWorkspaces({ document, target, request, failure, has, 
     if (ticket !== serial) return;
     get('adminWorkspaceTitle').textContent = result.title; get('adminWorkspaceModules').replaceChildren();
     const available = result.modules.filter(item => item.available);
-    if (!available.some(item => item.id === resource)) resource = available[0]?.id || null;
+    const refused = requestedResource && !available.some(item => item.id === requestedResource);
+    if (!available.some(item => item.id === resource)) resource = refused ? null : available[0]?.id || null;
+    moduleTitle = available.find(item => item.id === resource)?.label || result.title;
+    const unavailable = node('details', undefined, 'admin-workspace-unavailable'), unavailableItems = node('div');
+    unavailable.append(node('summary', 'ความสามารถที่ยังไม่เปิดใช้งาน'), unavailableItems);
     for (const item of result.modules) {
-      const article = node('article', undefined, 'admin-module'), button = node('button', item.available ? 'เปิดโมดูล' : 'ยังไม่รองรับการดำเนินการนี้', 'admin-button secondary'); button.type = 'button'; button.disabled = !item.available; if (item.id === resource) button.setAttribute('aria-pressed', 'true');
-      article.append(node('span', item.access, 'admin-badge'), node('h4', item.label), node('p', item.description), button);
-      button.addEventListener('click', () => { if (shared && !shared.canLeave()) return; if (item.route === '#data') { target.location.hash = '#data'; return; } resource = item.id; page = 1; for (const b of get('adminWorkspaceModules').querySelectorAll('[aria-pressed]')) b.removeAttribute('aria-pressed'); button.setAttribute('aria-pressed', 'true'); run(rows); }); get('adminWorkspaceModules').append(article);
+      if (!item.available) { const note = node('article'); note.append(node('strong', item.label), node('p', item.description, 'admin-muted')); unavailableItems.append(note); continue; }
+      const button = node('button', item.label, 'admin-button secondary'); button.type = 'button'; button.title = `${item.access} · ${item.description}`; button.setAttribute('aria-pressed', String(item.id === resource));
+      button.addEventListener('click', () => {
+        if (shared && !shared.canLeave()) return;
+        if (item.route === '#data') { target.location.hash = '#data'; return; }
+        resource = item.id; requestedResource = null; moduleTitle = item.label; page = 1;
+        for (const b of get('adminWorkspaceModules').querySelectorAll('[aria-pressed]')) b.setAttribute('aria-pressed', String(b === button));
+        target.history.replaceState(null, '', `#workspace/${workspace}/${resource}`); onSelect(); run(rows);
+      }); get('adminWorkspaceModules').append(button);
     }
+    if (unavailableItems.childElementCount) get('adminWorkspaceModules').append(unavailable);
+    if (refused) { get('adminWorkspaceRows').replaceChildren(); get('adminWorkspaceDetail').replaceChildren(); throw Object.assign(Error('ไม่มีสิทธิ์เข้าถึงโมดูลนี้'), { status: 403 }); }
     if (resource) await rows(); else get('adminWorkspaceRows').replaceChildren(node('p', 'ไม่มีโมดูลที่ได้รับสิทธิ์', 'admin-empty'));
   }
   get('adminWorkspace').addEventListener('change', () => {
@@ -141,5 +163,5 @@ export function mountAdminWorkspaces({ document, target, request, failure, has, 
   get('adminWorkspaceSearch').addEventListener('submit', event => { event.preventDefault(); page = 1; run(rows); });
   requestStatus.addEventListener('change', () => { page = 1; run(rows); });
   get('adminWorkspacePrevious').addEventListener('click', () => { if (page > 1) page--; run(rows); }); get('adminWorkspaceNext').addEventListener('click', () => { page++; run(rows); });
-  return { load, reset, controls, selectCriteria() { get('adminWorkspace').value = 'department_staff'; resource = 'criteria'; page = 1; }, canLeave: () => !shared || shared.canLeave() };
+  return { load, reset, controls, select, get selection() { return { workspace, resource, title: moduleTitle }; }, selectCriteria() { return select('department_staff', 'criteria'); }, canLeave: () => !shared || shared.canLeave() };
 }

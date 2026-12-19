@@ -2,6 +2,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { Op } = require("sequelize");
 const defaultStorage = require("../config/storage");
+const { recordTopicChange } = require("./coopTopicResult.service");
 
 const FILE_POLICY = {
   coop_project_book: { directory: "projectBooks", mime: { "application/pdf": [".pdf"] } },
@@ -53,8 +54,11 @@ function createStudentCoopProjectService(models, storage = defaultStorage) {
         // Value-based CAS also covers first creation under the Student lock.
         // There is no revision column: a change away and back (ABA) is not detected.
         if ((project?.topic || "") !== body.expected_topic) fail(409, "หัวข้อโครงการเปลี่ยนแล้ว ร่างของคุณยังอยู่ กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก", "TOPIC_CONFLICT");
-        if (project) await project.update({ topic }, { transaction });
-        else project = await CoopProject.create({ student_id: owner.id, topic }, { transaction });
+        if (!project || project.topic !== topic) {
+          if (project) await project.update({ topic }, { transaction });
+          else project = await CoopProject.create({ student_id: owner.id, topic }, { transaction });
+          await recordTopicChange(models, project, transaction);
+        }
         // Build the response before COMMIT; no follow-up read can turn an
         // acknowledged write into an error response.
         const result = await projectData(owner, project, transaction);

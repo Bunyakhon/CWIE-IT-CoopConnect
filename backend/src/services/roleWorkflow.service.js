@@ -21,6 +21,7 @@ const { teacherPage } = require('./teacherSearch.service');
 const { ROLE_APPROVAL_STAGES: STAGES } = require('./coopRequestApproval.rules');
 const { reviewReadOptions, normalizeReview } = require('./coopRequestReview.compat');
 const documentRead = require('./coopDocumentRead.service');
+const { coopCancellationReadiness } = require('./coopCancellationReadiness');
 
 const REQUEST_STATUSES = [
   "submitted",
@@ -36,13 +37,38 @@ const REQUEST_STATUSES = [
 const STAFF_REVIEW_STATUSES = ['submitted', 'staff_review', 'advisor_review', 'department_head_review'];
 const STAFF_POST_APPROVAL_CANCELLABLE_STATUSES = ['approved', 'document_issued'];
 const STAFF_CANCELLABLE_STATUSES = [...STAFF_REVIEW_STATUSES, ...STAFF_POST_APPROVAL_CANCELLABLE_STATUSES];
-function cancellationState(request) {
-  // The same predicate drives the Staff button and the locked write check.
+const CANCELLATION_REASONS = {
+  F02_WORK_STARTED: 'ยกเลิกคำร้องไม่ได้ เนื่องจากเริ่มปฏิบัติงานแล้ว',
+  F02_STATUS_NOT_CANCELLABLE: 'คำร้องนี้ไม่สามารถยกเลิกได้ในสถานะปัจจุบัน',
+  F02_ACTOR_SCHEMA_NOT_READY: 'ระบบยังไม่พร้อมบันทึกผู้ดำเนินการยกเลิกคำร้อง กรุณาติดต่อผู้ดูแลระบบ',
+  F02_TRANSITION_SCHEMA_NOT_READY: 'ระบบยังไม่พร้อมบันทึกการเปลี่ยนสถานะเพื่อยกเลิกคำร้องในขั้นตอนนี้ กรุณาติดต่อผู้ดูแลระบบ',
+};
+function cancellationState(request, readiness) {
+  const postApproval = STAFF_POST_APPROVAL_CANCELLABLE_STATUSES.includes(request.status);
+  let code;
+  if (request.status === 'in_progress' || (postApproval && request.started_at != null)) code = 'F02_WORK_STARTED';
+  else if (!STAFF_CANCELLABLE_STATUSES.includes(request.status)) code = 'F02_STATUS_NOT_CANCELLABLE';
+  else if (!readiness.typedActor) code = 'F02_ACTOR_SCHEMA_NOT_READY';
   // Missing started_at is not evidence that an approved placement has not begun.
-  const allowed = STAFF_REVIEW_STATUSES.includes(request.status)
-    || (STAFF_POST_APPROVAL_CANCELLABLE_STATUSES.includes(request.status) && request.started_at === null);
-  return { allowed, expected_status: request.status,
-    expected_updated_at: request.updatedAt };
+  else if (!readiness.review || (postApproval && (!readiness.postApproval || request.started_at !== null))) code = 'F02_TRANSITION_SCHEMA_NOT_READY';
+  return { allowed: !code, expected_status: request.status, expected_updated_at: request.updatedAt,
+    ...(code ? { reason_code: code, reason: CANCELLATION_REASONS[code] } : {}) };
+}
+function staffCancellationPayload(body) {
+  const invalid = message => Object.assign(new WorkflowError(message, 400), { code: 'F02_INVALID_CANCEL_PAYLOAD' });
+  if (!body || typeof body !== 'object' || Array.isArray(body)
+    || Object.keys(body).some(key => !['reason', 'expected_status', 'expected_updated_at'].includes(key)))
+    throw invalid('ข้อมูลคำขอยกเลิกไม่ถูกต้อง กรุณาโหลดรายละเอียดล่าสุดแล้วลองอีกครั้ง');
+  const { reason, expected_status: status, expected_updated_at: updatedAt } = body;
+  const time = typeof updatedAt === 'string' ? Date.parse(updatedAt) : NaN;
+  if (!Object.hasOwn(body, 'expected_status') || !Object.hasOwn(body, 'expected_updated_at')
+    || !REQUEST_STATUSES.includes(status) || typeof updatedAt !== 'string'
+    || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(updatedAt) || !Number.isFinite(time)
+    || new Date(time).toISOString() !== updatedAt)
+    throw invalid('กรุณาโหลดรายละเอียดล่าสุดและส่ง expected_status กับ expected_updated_at ให้ครบและถูกต้องก่อนยกเลิกคำร้อง');
+  if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 2000)
+    throw invalid('กรุณาระบุเหตุผลการยกเลิกไม่เกิน 2000 ตัวอักษร');
+  return { reason: reason.trim(), status, time };
 }
 const JOB_STATUSES = [
   "pending_email_verification",
@@ -186,8 +212,7 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
     });
     return academic.attach(requests.map(request => {
       const row = request.toJSON();
-      return { ...row, ...(row.reviews ? { reviews: row.reviews.map(normalizeReview) } : {}),
-        ...(role === 'department_staff' ? { cancellation: cancellationState(request) } : {}) };
+      return { ...row, ...(row.reviews ? { reviews: row.reviews.map(normalizeReview) } : {}) };
     }));
   }
   async function staffTrackingPage(query) {
@@ -210,7 +235,8 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
       const requests = await m.CoopRequest.findAll({ where: requestWhere,
         include: [...include, prerequisiteInclude(m), documentRead.documentInclude(m)],
         order: [['submitted_at', 'DESC'], ['id', 'ASC']], subQuery: false, ...pagination, transaction });
-      const rows = await academic.attach(requests.map(request => ({ ...request.toJSON(), cancellation: cancellationState(request) })), { transaction });
+      const readiness = requests.length ? await coopCancellationReadiness(m, transaction) : null;
+      const rows = await academic.attach(requests.map(request => ({ ...request.toJSON(), cancellation: cancellationState(request, readiness) })), { transaction });
       if (query.metadata !== '1') return rows; // Preserve existing array consumers.
       const count = condition => m.CoopRequest.count({ where: condition ? { [Op.and]: [requestWhere, condition] } : requestWhere,
         include, distinct: true, col: 'id', transaction });
@@ -259,7 +285,7 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
         ],
       });
       return { request: (await academic.attach([request], { history: true, transaction }))[0], reviews: reviews.map(normalizeReview),
-        ...(role === 'department_staff' ? { cancellation: cancellationState(request),
+        ...(role === 'department_staff' ? { cancellation: cancellationState(request, await coopCancellationReadiness(m, transaction)),
           document_revisions: await documentRead.documentRevisions(m, request.documents || [], transaction) } : {}) };
     });
   }
@@ -267,21 +293,8 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
     if (role === 'department_staff' && decision !== 'cancel') throw new WorkflowError('Staff cannot approve or forward Coop Requests', 403);
     uuid(id);
     const cancellation = role === 'department_staff' && decision === 'cancel';
-    let expected;
-    if (cancellation) {
-      object(body, ['reason', 'expected_status', 'expected_updated_at']);
-      // Older reason-only clients remain supported. The Staff UI sends both
-      // preconditions, including transitions between two cancellable stages.
-      if ('expected_status' in body || 'expected_updated_at' in body) {
-        if (!REQUEST_STATUSES.includes(body.expected_status) || typeof body.expected_updated_at !== 'string'
-          || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(body.expected_updated_at)
-          || !Number.isFinite(Date.parse(body.expected_updated_at))
-          || new Date(body.expected_updated_at).toISOString() !== body.expected_updated_at)
-          throw new WorkflowError('Expected status and updated timestamp must both be valid');
-        expected = { status: body.expected_status, time: Date.parse(body.expected_updated_at) };
-      }
-    }
-    const reason = cancellation ? text(body.reason, 'reason', 2000) : decisionPayload(body, decision);
+    const command = cancellation ? staffCancellationPayload(body) : null;
+    const reason = cancellation ? command.reason : decisionPayload(body, decision);
     const stage = role === 'department_staff' ? {from: STAFF_CANCELLABLE_STATUSES, next: 'cancelled'} : STAGES[role];
     if (!stage || !(role === 'department_staff' ? ['cancel'] : ['approve','reject']).includes(decision))
       throw new WorkflowError("Unsupported review decision");
@@ -292,10 +305,6 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
         transaction,
         transaction.LOCK.SHARE,
       );
-      if (currentActor.role === 'super_admin') {
-        const [[schema]] = await m.sequelize.query("SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid='public.coop_request_reviews'::regclass AND attname='super_admin_id' AND atttypid='uuid'::regtype AND NOT attisdropped) AS ready", { transaction });
-        if (!schema.ready) throw new WorkflowError('การยกเลิกคำร้องรอเปิดใช้โครงสร้างผู้ดำเนินการ กรุณาติดต่อผู้ดูแลระบบ', 503);
-      }
       // Capacity mutex first, then the existing Student -> Request order.
       const reference = await m.CoopRequest.findByPk(id, {
         attributes: ["student_id", "job_posting_id"],
@@ -316,13 +325,17 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
         lock: transaction.LOCK.UPDATE,
       });
       if (!request) throw new WorkflowError('Coop request was not found', 404);
-      if (expected && (request.status !== expected.status || new Date(request.updatedAt).getTime() !== expected.time))
-        throw new WorkflowError('Request changed since it was loaded; refresh before cancelling', 409);
-      if (cancellation ? !cancellationState(request).allowed : !stage.from.includes(request.status))
-        throw new WorkflowError(
-          cancellation ? 'คำร้องนี้ยกเลิกไม่ได้ ต้องอยู่ระหว่างพิจารณาหรืออนุมัติแล้วแต่ยังไม่เริ่มปฏิบัติงาน' : "Request is no longer awaiting this review stage",
-          409,
-        );
+      if (cancellation) {
+        if (request.status !== command.status || new Date(request.updatedAt).getTime() !== command.time)
+          throw Object.assign(new WorkflowError('คำร้องเปลี่ยนแปลงแล้ว กรุณาโหลดรายละเอียดล่าสุดก่อนยกเลิก', 409), { code: 'F02_REQUEST_CHANGED' });
+        const state = cancellationState(request, await coopCancellationReadiness(m, transaction));
+        if (!state.allowed) {
+          const status = state.reason_code.endsWith('_SCHEMA_NOT_READY') ? 503 : 409;
+          throw Object.assign(new WorkflowError(state.reason, status), { code: state.reason_code });
+        }
+      } else if (!stage.from.includes(request.status)) {
+        throw new WorkflowError('Request is no longer awaiting this review stage', 409);
+      }
       const fromStatus = request.status;
       if (decision === 'approve') await require('./coopEligibility.service').createEligibilityService(m).approval(request, student, transaction);
       const toStatus = decision === "reject" ? 'rejected' : stage.next;

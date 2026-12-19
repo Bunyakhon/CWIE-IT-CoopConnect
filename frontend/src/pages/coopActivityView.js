@@ -42,6 +42,13 @@ export function calendarDays(month, activities) {
   return Array.from({ length }, (_,i) => { const date = `${month}-${String(i+1).padStart(2,'0')}`, from = new Date(`${date}T00:00+07:00`).getTime(), to = from + 86400000; return { date, day: i+1, activities: activities.filter(row => new Date(row.starts_at) < to && new Date(row.ends_at) > from) }; });
 }
 export function node(document, tag, value, className) { const el = document.createElement(tag); if (value !== undefined) el.textContent = value; if (className) el.className = className; return el; }
+export function activityDateButton(document, text, label, rows, onSelect) {
+  const button = node(document, 'button', text);
+  button.type = 'button';
+  button.setAttribute('aria-label', `ดูกิจกรรม ${label}`);
+  button.addEventListener('click', () => onSelect(label, rows, button));
+  return button;
+}
 // Only these three marks create elements; HTML/CSS in stored text always stays literal.
 export function renderActivityText(root, value, format = 'plain', depth = 0) {
   const text = String(value || '');

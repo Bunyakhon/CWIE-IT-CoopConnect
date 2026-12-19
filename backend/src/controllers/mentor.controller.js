@@ -1,40 +1,13 @@
 const {
   Mentor,
   Student,
-  StudentProfile,
   sequelize,
 } = require("../models");
 
 const {
   createMentorVerificationToken,
+  sendVerificationForMentor,
 } = require("../services/mentorToken.service");
-
-const {
-  sendMentorVerificationEmail,
-} = require("../services/email.service");
-
-async function sendVerificationForMentor(mentor, token) {
-  // Ownership comes from the persisted Mentor FK, never from request data.
-  // Explicit attributes include faculty, which the Student default scope omits.
-  const student = await Student.findByPk(mentor.student_id, {
-    attributes: ["id", "first_name", "last_name", "major", "faculty"],
-    include: [{ model: StudentProfile, as: "profile", attributes: ["prefix"], required: false }],
-  });
-  if (!student || student.id !== mentor.student_id) throw new Error("Mentor student owner not found");
-  return sendMentorVerificationEmail({
-    to: mentor.email,
-    firstName: mentor.first_name,
-    lastName: mentor.last_name,
-    token,
-    student: {
-      firstName: student.first_name,
-      lastName: student.last_name,
-      major: student.major,
-      faculty: student.faculty,
-      prefix: student.profile?.prefix,
-    },
-  });
-}
 
 // ==============================
 // Helper

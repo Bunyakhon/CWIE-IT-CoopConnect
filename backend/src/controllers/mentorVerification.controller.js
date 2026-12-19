@@ -7,6 +7,7 @@ const {
 const {
   hashVerificationToken,
   createMentorVerificationToken,
+  sendVerificationForMentor,
   withMentorVerification,
 } = require("../services/mentorToken.service");
 const { authorizeActor } = require("../services/unifiedAuth.service");
@@ -186,7 +187,7 @@ async function updateMentorProfile(req, res) {
 
     const cleanEmail =
       typeof email === "string"
-        ? email.trim()
+        ? email.toLowerCase().trim()
         : "";
 
     const cleanFirstName =
@@ -228,6 +229,7 @@ async function updateMentorProfile(req, res) {
     }
 
     const saved = await withMentorVerification(token, async ({ mentor, verification, transaction }) => {
+      const previousEmail = mentor.email;
       await mentor.update({
         email: cleanEmail,
         first_name: cleanFirstName,
@@ -239,17 +241,29 @@ async function updateMentorProfile(req, res) {
         verified_at: null,
       }, { transaction });
       const rotated = await createMentorVerificationToken(mentor.id, { transaction, expiresAt: verification.expires_at });
-      return { mentor, verification_token: rotated.token, expires_at: rotated.record.expires_at };
+      return { mentor, emailChanged: mentor.email !== previousEmail, rotated };
     });
+
+    const data = { mentor: saved.mentor, expires_at: saved.rotated.record.expires_at };
+    if (saved.emailChanged) {
+      // The transaction has committed. The new capability goes only to the new mailbox.
+      data.verification_email_sent = false;
+      try {
+        await sendVerificationForMentor(saved.mentor, saved.rotated.token);
+        data.verification_email_sent = true;
+      } catch {
+        console.error("MENTOR VERIFICATION EMAIL ERROR");
+      }
+    } else {
+      data.verification_token = saved.rotated.token;
+    }
 
     res.set("Cache-Control", "no-store");
     return res.status(200).json({
       success: true,
       message:
         "แก้ไขข้อมูลพี่เลี้ยงสำเร็จ",
-      data: {
-        ...saved,
-      },
+      data,
     });
   } catch (error) {
     if (error.status) return res.status(error.status).json({ success: false, message: error.message });

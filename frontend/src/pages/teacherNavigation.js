@@ -9,7 +9,7 @@ const panels = {
   teacherOverview: 'teacherOverview', coopApprovals: 'coopApprovals', advisorRequests: 'advisorRequests',
   teacherCoopSearch: 'teacherCoopSearch', teacherAdvising: 'teacherAdvising', coopChairman: 'coopChairman',
   teacherStudents: 'supervisionScheduling', supervisionScheduling: 'supervisionScheduling', supervisionResults: 'supervisionScheduling',
-  projectDocuments: 'projectDocuments', teacherEvaluations: 'teacherEvaluations', 'own-account': 'own-account',
+  projectDocuments: 'projectDocuments', teacherTopicExams: 'teacherTopicExams', teacherFinalExams: 'teacherFinalExams', teacherEvaluations: 'teacherEvaluations', 'own-account': 'own-account',
 };
 const views = Object.keys(panels);
 const supervisionViews = {
@@ -28,6 +28,8 @@ const iconPaths = {
   '#supervisionScheduling': 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2M8 14h3M8 17h6',
   '#supervisionResults': 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 14l2 2 5-5',
   '#projectDocuments': 'M3 7h7l2 2h9v11H3zM3 7V4h6l2 3',
+  '#teacherTopicExams': 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2M8 14h3M8 17h6',
+  '#teacherFinalExams': 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2M8 15l3 3 5-5',
   '#teacherEvaluations': 'M4 20h16M7 16v-4M12 16V7M17 16V3',
   '#own-account': 'M20 21v-2a7 7 0 0 0-14 0v2M13 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
   [adminPath]: 'M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8 12l3 3 5-6',

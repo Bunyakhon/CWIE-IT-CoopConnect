@@ -3,25 +3,26 @@ const { fail } = require('./coopTopicExam.rules');
 const { assertAccountAccess } = require('./adminAccountAccess.service');
 const { resolveAdminPrincipal } = require('./teacherAdminGrant.service');
 const CAPABILITY = 'topic-exams.manage';
+const requireTopicPermission = principal => p.requirePermission(principal, CAPABILITY);
 // A request body, actor string or copied object cannot supply this server-only
 // handle. Only the route's existing manager guard creates one, after JWT auth.
 const managerContexts = new WeakMap();
-async function manager(req, models) {
+async function manager(req, models, requireAdminPermission = requireTopicPermission) {
   if (req.user?.actor_type === 'department_staff' && req.user.role === 'department_staff' && req.user.staff_id === req.user.id) {
     if (await models.DepartmentStaff.findOne({ where: { id: req.user.id, is_active: true }, attributes: ['id'] })) return `department_staff:${req.user.id}`;
   } else if (req.superAdmin) {
-    p.developmentOnly(); p.requirePermission(req.superAdmin, CAPABILITY);
+    p.developmentOnly(); requireAdminPermission(req.superAdmin);
     return `super_admin:${req.superAdmin.id}`;
   }
   fail('ไม่มีสิทธิ์จัดการสอบหัวข้อโครงการ CO-09', 403, 'CO09_FORBIDDEN');
 }
-async function managerContext(req, models) {
-  const actor = await manager(req, models);
+async function managerContext(req, models, requireAdminPermission = requireTopicPermission) {
+  const actor = await manager(req, models, requireAdminPermission);
   const fields = ['id', 'actor_type', 'role', 'staff_id', 'teacher_id', 'super_admin_id', 'student_id',
     'session_version', 'admin_grant_id', 'admin_session_version', 'iat', 'exp'];
   const claims = Object.freeze(Object.fromEntries(fields.filter(key => req.user?.[key] !== undefined).map(key => [key, req.user[key]])));
   const context = Object.freeze({ actor });
-  managerContexts.set(context, { claims, models });
+  managerContexts.set(context, { claims, models, requireAdminPermission });
   return context;
 }
 function assertManagerSession(context) {
@@ -62,7 +63,7 @@ async function revalidateManager(context, models, transaction) {
     // req.superAdmin object cached by middleware before the lock wait.
     const principal = await resolveAdminPrincipal(models, claims, { transaction, lock: transaction.LOCK.SHARE });
     if (!principal) fail('Admin Session ถูกเพิกถอนแล้ว', 401, 'CO09_SESSION_REQUIRED');
-    p.requirePermission(principal, CAPABILITY);
+    managerContexts.get(context).requireAdminPermission(principal);
     actor = `super_admin:${principal.id}`;
   }
   if (actor !== context.actor) deny();

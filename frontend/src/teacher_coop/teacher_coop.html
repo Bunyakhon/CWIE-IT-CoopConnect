@@ -42,6 +42,8 @@
             <a class="sidebar-item" href="#supervisionScheduling">นัดหมายนิเทศ</a>
             <a class="sidebar-item" href="#supervisionResults">บันทึกผลนิเทศ</a>
             <a class="sidebar-item" href="#projectDocuments">เอกสารโครงการ</a>
+            <a class="sidebar-item" href="#teacherTopicExams">ตารางสอบ CO-09</a>
+            <a class="sidebar-item" href="#teacherFinalExams">ตารางสอบจบโครงการ 100%</a>
             <a class="sidebar-item" href="#teacherEvaluations">การประเมิน</a>
           </div>
           <div class="teacher-menu-group" id="teacherAccountMenu" role="group" aria-labelledby="teacherAccountMenuHeading">
@@ -110,7 +112,7 @@
         </section>
         <section id="supervisionScheduling" aria-labelledby="supervisionHeading" hidden>
           <div class="teacher-heading"><div><p class="teacher-eyebrow" id="teacherSupervisionEyebrow">การนิเทศและประเมิน / นัดหมายนิเทศ</p><h1 id="supervisionHeading">นัดหมายนิเทศ</h1><p id="teacherSupervisionDescription">จัดการนัดนิเทศครั้งที่ 1–2 ตรวจสอบพี่เลี้ยง และติดตามการยืนยัน วันเวลาใช้ Asia/Bangkok</p></div></div>
-          <p class="teacher-scope-note">แสดงนักศึกษาที่คุณเป็นที่ปรึกษาโครงการ / อาจารย์นิเทศตามข้อมูลที่ยืนยันแล้ว รายชื่อนี้ยังไม่รวมความสัมพันธ์อาจารย์ที่ปรึกษาประจำชั้น ซึ่งใช้พิจารณาคำร้องในเมนูคำร้องสหกิจศึกษา</p>
+          <p id="teacherSupervisionScope" class="teacher-scope-note">เฉพาะอาจารย์นิเทศที่ได้รับมอบหมายในปัจจุบันเท่านั้นที่จัดการนัดหมายได้</p>
           <div class="teacher-workspace-card" aria-labelledby="teacherSupervisionListHeading">
           <div class="teacher-card-heading"><div><h2 id="teacherSupervisionListHeading">นักศึกษาในความดูแล</h2><p id="teacherStudentListHelp">เลือกนักศึกษาเพื่อดูนัดหมาย ข้อมูลพี่เลี้ยง และผลนิเทศ</p></div></div>
           <p id="supervisionMessage" class="supervision-message" role="status" aria-live="polite"></p>
@@ -165,6 +167,19 @@
             <div id="teacherDocumentsIdentity"></div><div id="teacherDocumentsCards" class="teacher-document-cards"></div>
           </section>
         </section>
+        <section id="teacherTopicExams" aria-labelledby="teacherTopicExamsHeading" hidden>
+          <div class="teacher-heading"><div><p class="teacher-eyebrow">การนิเทศและประเมิน / ตารางสอบ CO-09</p><h1 id="teacherTopicExamsHeading">ตารางสอบหัวข้อโครงการ CO-09</h1><p>แสดงเฉพาะตารางที่คุณเป็นกรรมการสอบ · เวลาประเทศไทย (Asia/Bangkok)</p></div></div>
+          <div class="teacher-workspace-card">
+            <p class="teacher-message" data-topic-exam-status role="status"></p>
+            <div class="teacher-request-list" data-topic-exam-list aria-busy="false"></div>
+            <div class="teacher-pagination" data-topic-exam-paging hidden><button type="button" class="teacher-button" data-topic-exam-prev>ก่อนหน้า</button><span data-topic-exam-page></span><button type="button" class="teacher-button" data-topic-exam-next>ถัดไป</button></div>
+            <button type="button" class="teacher-button" data-topic-exam-retry hidden>ลองโหลดตารางสอบอีกครั้ง</button>
+          </div>
+        </section>
+        <section id="teacherFinalExams" class="final-exam" aria-labelledby="teacherFinalExamsHeading" hidden>
+          <div class="teacher-heading"><div><p class="teacher-eyebrow">การนิเทศและประเมิน / ตารางสอบจบ</p><h1 id="teacherFinalExamsHeading">ตารางสอบจบโครงการ 100%</h1><p>เฉพาะตารางที่คุณเป็นกรรมการสอบ · เวลาประเทศไทย (Asia/Bangkok)</p></div></div>
+          <div class="teacher-workspace-card" data-final-teacher></div>
+        </section>
         <section id="teacherEvaluations" aria-labelledby="teacherEvaluationHeading" hidden>
           <div class="teacher-heading"><div><p class="teacher-eyebrow">การนิเทศและประเมิน / การประเมิน</p><h1 id="teacherEvaluationHeading">การประเมิน</h1><p>หมวดงานประเมินสำหรับอาจารย์ที่ปรึกษาและอาจารย์นิเทศ</p></div><span class="teacher-neutral-badge">รอเกณฑ์การประเมิน / กำลังพัฒนา</span></div>
           <div class="teacher-planned-grid"><article class="teacher-workspace-card teacher-planned-card"><h2>ประเมินนักศึกษา</h2><p>การประเมินผลการปฏิบัติงานสหกิจศึกษา</p><span class="teacher-neutral-badge">รอเกณฑ์การประเมิน / กำลังพัฒนา</span></article><article class="teacher-workspace-card teacher-planned-card"><h2>ประเมินสถานประกอบการ</h2><p>การประเมินสถานประกอบการโดยอาจารย์</p><span class="teacher-neutral-badge">รอเกณฑ์การประเมิน / กำลังพัฒนา</span></article><article class="teacher-workspace-card teacher-planned-card"><h2>ประเมินในการนิเทศครั้งที่ 2</h2><p>แยกจากบันทึกผลนิเทศเชิงบรรยาย</p><span class="teacher-neutral-badge">รอเกณฑ์การประเมิน / กำลังพัฒนา</span></article><article class="teacher-workspace-card teacher-planned-card"><h2>ประเมินผลงานและสอบสุดท้าย</h2><p>บันทึกฝึกงาน เล่มโครงการ ชิ้นงาน โปสเตอร์ และสอบสุดท้าย</p><span class="teacher-neutral-badge">รอเกณฑ์การประเมิน / กำลังพัฒนา</span></article></div>
@@ -218,5 +233,7 @@
     <script type="module" src="/src/pages/teacherCoopRequests.js"></script>
     <script type="module" src="/src/pages/teacherSupervision.js"></script>
     <script type="module" src="/src/pages/teacherProjectDocuments.js"></script>
+    <script type="module" src="/src/pages/teacherTopicExams.js"></script>
+    <script type="module" src="/src/pages/coopFinalExamReaders.js"></script>
   </body>
 </html>

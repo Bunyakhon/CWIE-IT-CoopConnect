@@ -2,7 +2,7 @@ import { apiRequest } from './client.js';
 import { getStudentToken } from '../auth/studentAuthStorage.js';
 import { getRoleToken, getApplicationAdminToken } from '../auth/roleAuthStorage.js';
 export function topicExamClient(role = 'student', request = apiRequest) {
-  const getToken = role === 'student' ? getStudentToken : role === 'admin' ? getApplicationAdminToken : () => getRoleToken('department_staff');
+  const getToken = role === 'student' ? getStudentToken : role === 'admin' ? getApplicationAdminToken : () => getRoleToken(role === 'teacher' ? 'teacher' : 'department_staff');
   async function call(path, { version, ...options } = {}) {
     const token = getToken();
     if (!token) throw Object.assign(Error('กรุณาเข้าสู่ระบบใหม่'), { status: 401 });

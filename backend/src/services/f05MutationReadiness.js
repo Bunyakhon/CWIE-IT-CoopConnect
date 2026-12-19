@@ -184,13 +184,15 @@ async function inspectF05Mutation(m, transaction) {
     });
   }
 
-  const expectedPermissions = require("./superAdmin.policy").ALL_PERMISSIONS;
+  const { ALL_PERMISSIONS, BOOTSTRAP_PERMISSIONS } = require("./superAdmin.policy");
+  // F05 must work before and after the separate Final capability CHECK update.
+  // Require the exact pre-Final or current set, never a partial or arbitrary set.
+  const expectedPermissions = [BOOTSTRAP_PERMISSIONS, ALL_PERMISSIONS];
 
   if (
     !Array.isArray(adminPermissions) ||
-    adminPermissions.length !== expectedPermissions.length ||
-    new Set(adminPermissions).size !== expectedPermissions.length ||
-    expectedPermissions.some((key) => !adminPermissions.includes(key))
+    !expectedPermissions.some(keys => adminPermissions.length === keys.length &&
+      new Set(adminPermissions).size === keys.length && keys.every(key => adminPermissions.includes(key)))
   ) {
     return unavailable("ADMIN_ALLOWLIST", {
       expected: expectedPermissions,

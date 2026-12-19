@@ -7,6 +7,7 @@ import { periodQuery, populatePeriodFilters } from './coopPeriodFilters.js';
 import { showConfirmModal, showToast, setButtonLoading } from '../ui/feedback.js';
 import { mountStaffTeachers } from './staffTeachers.js';
 import { mountStaffSidebar } from './staffSidebar.js';
+import { mountFinalExams } from './coopFinalExams.js';
 import { mountCompanyDirectory } from './companyDirectory.js';
 import { LETTER_STATUS, trackingDate, renderTrackingSummary, statusBadge } from './coopDocumentStatus.js';
 const PAGE_SIZE = 25;
@@ -167,7 +168,7 @@ export function mountStaffDocuments({ document, storage, location, me = getCurre
     if (!data.revisions.length) history.append(node('p', 'ยังไม่มีประวัติเอกสาร'));
     for (const revision of data.revisions) {
       const owner = data.documents.find(doc => doc.id === revision.coop_document_id);
-      const name = revision.super_admin_id ? 'Super Admin' : revision.staff ? `${revision.staff.first_name} ${revision.staff.last_name}` : 'เจ้าหน้าที่';
+      const name = revision.actor_name || 'ไม่พบชื่อผู้ดำเนินการในประวัติ';
       history.append(node('p', `${DOCUMENT_TITLES[owner?.document_type] || 'เอกสาร'} · ฉบับ ${revision.version} · ${ACTIONS[revision.action]} · ${name} · ${date(revision.createdAt)}${revision.reason ? ` · เหตุผล: ${revision.reason}` : ''}${owner?.status !== 'generated' || owner?.version !== revision.version ? ' · ประวัติ ไม่ใช่ฉบับปัจจุบัน' : ''}`, 'staff-document-history-item'));
       if (owner && revision.status === 'generated') for (const [mode, label] of [['preview', 'ดูฉบับนี้'], ['download', 'ดาวน์โหลดฉบับนี้']]) { const button = node('button', label, 'teacher-button'); button.type = 'button'; button.addEventListener('click', () => preview(mode, revision.version, owner.document_type)); history.append(button); }
     }
@@ -296,14 +297,24 @@ export function mountStaffDocuments({ document, storage, location, me = getCurre
 function mountStaffWorkspace({ document, target, sessionReady }) {
   if (!document.body.hasAttribute('data-staff-workspace') || document.body.dataset.staffMounted) return;
   document.body.dataset.staffMounted = 'true';
-  mountStaffSidebar({ document });
   const get = id => document.getElementById(id);
+  const finalRoot = get('staffFinalExam');
+  const topicLink = document.querySelector('.sidebar-menu a[href="#co09Manager"]');
+  const finalLink = topicLink?.cloneNode(true);
+  if (finalRoot && finalLink) {
+    finalLink.href = '#staffFinalExam'; finalLink.title = 'จัดตารางสอบจบโครงการ 100%'; finalLink.dataset.finalStaffLink = ''; finalLink.hidden = true;
+    finalLink.querySelector('.staff-sidebar-item-label').textContent = finalLink.title;
+    topicLink.after(finalLink);
+  }
+  mountStaffSidebar({ document });
+  let finalManager;
   const token = roleSessionStorage.getItem(STAFF_TOKEN_KEY);
   const live = () => !!token && roleSessionStorage.getItem(STAFF_TOKEN_KEY) === token;
   const views = {
     staffOverview: 'ภาพรวมงานเจ้าหน้าที่', staffCoopRequests: 'ตรวจสอบคำร้องสหกิจศึกษา',
     documents: 'จัดการเอกสารสหกิจศึกษา', staffPrerequisiteCatalog: 'จัดการเกณฑ์สหกิจศึกษา',
     staffCompanies: 'จัดการสถานประกอบการ', co09Manager: 'จัดการสอบหัวข้อ CO-09',
+    staffFinalExam: 'จัดตารางสอบจบโครงการ 100%',
     staffTeachers: 'จัดการข้อมูลอาจารย์',
     activities: 'ปฏิทินกิจกรรมสหกิจศึกษา', 'own-account': 'ข้อมูลส่วนตัว',
   };
@@ -315,7 +326,7 @@ function mountStaffWorkspace({ document, target, sessionReady }) {
     request: (path, options) => staffRequest('/api/staff/companies' + path, options),
     getToken: () => roleSessionStorage.getItem(STAFF_TOKEN_KEY), onUnauthorized: accessError });
   let companies = mountCompanies();
-  target.addEventListener('pagehide', () => companies.dispose());
+  target.addEventListener('pagehide', () => { companies.dispose(); finalManager?.setActive(false); });
   target.addEventListener('pageshow', event => { if (event.persisted && live()) { companies = mountCompanies(); navigate(); } });
   target.addEventListener('storage', () => { if (!live()) companies.dispose(); });
   const node = (tag, text, cls) => { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (cls) el.className = cls; return el; };
@@ -324,6 +335,8 @@ function mountStaffWorkspace({ document, target, sessionReady }) {
   function accessError(error) {
     if (!live() || [401, 403].includes(error.status)) {
       authorized = false; ++overviewSerial; companies.dispose();
+      finalManager?.revoke('ไม่สามารถยืนยันเซสชันเจ้าหน้าที่ได้ กรุณาเข้าสู่ระบบใหม่');
+      if (finalLink) finalLink.hidden = true;
       get('staffOverviewQueues').replaceChildren();
       get('staffOverviewDocumentsSummary').replaceChildren();
       get('staffOverviewDocumentsSummary').removeAttribute('aria-busy');
@@ -364,6 +377,7 @@ function mountStaffWorkspace({ document, target, sessionReady }) {
       showToast('กรุณาบันทึกหรือยกเลิกร่าง และรอให้การดำเนินการเอกสารเสร็จก่อนเปลี่ยนหน้า', 'warning'); return;
     }
     if (activeView === 'co09Manager' && view !== activeView && get('co09Manager')?.staffCanLeave?.() === false) { target.history.replaceState(null, '', '#co09Manager'); showToast('กรุณาปิดรายละเอียดและจัดการร่าง CO-09 ก่อนเปลี่ยนหน้า', 'warning'); return; }
+    if (activeView === 'staffFinalExam' && view !== activeView && finalManager?.canLeave() === false) { target.history.replaceState(null, '', '#staffFinalExam'); showToast('กรุณารอให้การดำเนินการตารางสอบเสร็จก่อนเปลี่ยนหน้า', 'warning'); return; }
     if (activeView === 'activities' && view !== activeView && get('activities')?.staffCanLeave?.() === false) { target.history.replaceState(null, '', '#activities'); showToast('กรุณาปิดแบบฟอร์มกิจกรรมและรอให้การดำเนินการเสร็จก่อนเปลี่ยนหน้า', 'warning'); return; }
     if (activeView === 'own-account' && view !== activeView && get('own-account')?.staffCanLeave?.() === false) {
       target.history.replaceState(null, '', '#own-account');
@@ -384,6 +398,7 @@ function mountStaffWorkspace({ document, target, sessionReady }) {
     activeView = view;
     document.dispatchEvent(new CustomEvent('staff:viewchange', { detail: { view } }));
     teachers?.setActive(view === 'staffTeachers');
+    finalManager?.setActive(authorized && live() && view === 'staffFinalExam');
     if (authorized && live()) {
       if (view === 'staffOverview' && (!overviewLoaded || changed)) refreshOverview();
       companies.setActive(view === 'staffCompanies', legacyJobs);
@@ -458,8 +473,16 @@ function mountStaffWorkspace({ document, target, sessionReady }) {
   }
   controls(); navigate();
   sessionReady.then(profile => {
-    if (!profile || !live()) { say('staffOverviewMessage', 'ยังโหลดบัญชีไม่ได้ กรุณาโหลดหน้าใหม่หรือเข้าสู่ระบบอีกครั้ง', true); return; }
+    if (!profile || !live()) {
+      say('staffOverviewMessage', 'ยังโหลดบัญชีไม่ได้ กรุณาโหลดหน้าใหม่หรือเข้าสู่ระบบอีกครั้ง', true);
+      if (finalRoot) finalRoot.querySelector('[role="status"]').textContent = 'ยังตรวจสอบบัญชีไม่ได้ กรุณาโหลดหน้าใหม่หรือเข้าสู่ระบบอีกครั้ง';
+      return;
+    }
     authorized = true;
+    if (finalRoot && profile.workspace_actor !== 'super_admin') {
+      finalManager = mountFinalExams({ document, root: finalRoot, role: 'staff', onDenied: () => { if (finalLink) finalLink.hidden = true; } });
+      if (finalLink) finalLink.hidden = false;
+    } else if (finalRoot) finalRoot.querySelector('[role="status"]').textContent = 'สำหรับ Admin ให้เปิดจากพื้นที่ผู้ดูแลด้วยสิทธิ์จัดตารางสอบจบ';
     const name = [profile.first_name, profile.last_name].filter(Boolean).join(' ');
     get('staffWelcomeName').textContent = name;
     if (profile.workspace_actor === 'super_admin') {

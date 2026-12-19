@@ -19,7 +19,7 @@ export function mountStudentPlacementWorkspace({ root, kind, request, getToken, 
   const heading = node('h3', location ? 'สถานที่ปฏิบัติงาน' : 'แนะนำสถานประกอบการ');
   if (location) {
     const image = node('span', undefined, 'student-work-section-icon'); image.append(choiceIcon(document, 'location')); heading.prepend(image);
-    heading.id = 'studentWorkLocationHeading'; root.setAttribute('aria-labelledby', heading.id);
+    heading.id = 'studentWorkLocationHeading'; heading.tabIndex = -1; root.setAttribute('aria-labelledby', heading.id);
   }
   root.replaceChildren(heading, node('p', location ? 'ระบุสถานที่จริงสำหรับการเดินทางและการนิเทศสหกิจศึกษา' : 'แบ่งปันประสบการณ์จากการปฏิบัติงานจริงเพื่อประกอบการตัดสินใจของรุ่นน้อง', 'coop-workspace-note'));
   const context = node('section', undefined, 'section-card student-placement-context'), message = node('p'), retry = location ? null : button('โหลดข้อมูลล่าสุด', () => reload()), view = node('section', undefined, 'student-placement-saved'), form = node('form', undefined, 'section-card student-placement-form');
@@ -30,7 +30,7 @@ export function mountStudentPlacementWorkspace({ root, kind, request, getToken, 
   state.append(stateIcon, stateTitle, stateDescription, stateActions);
   message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite'); state.setAttribute('aria-live', 'polite');
   root.append(...(location ? [message,context,form] : [message,state,context,toolbar,view,form]));
-  let data = null, loaded = false, loading = false, saving = false, editing = true, serial = 0, session = null, dirty = false, clearConfirm = null, phase = 'idle';
+  let data = null, loaded = false, loading = false, saving = false, deleting = false, allowLocationDefaults = true, editing = true, serial = 0, session = null, dirty = false, clearConfirm = null, phase = 'idle';
   const live = () => !!session && session === getToken();
   let addressEditor, maps, mapSearch, savedMap, linkButton, reason, counter, checkMessage, consent, example, exampleText, saveHint, locationBaseline; const radios = [];
   const changed = () => { dirty = location ? JSON.stringify({address:addressEditor.signature(),maps:maps.value.trim()}) !== locationBaseline : JSON.stringify(values()) !== JSON.stringify(baseline()); controls(); };
@@ -66,11 +66,21 @@ export function mountStudentPlacementWorkspace({ root, kind, request, getToken, 
   const cancel = button('ยกเลิก', () => { restore(); editing = !stored(); if (location && phase === 'conflict') return load({ force: true }); draw(); }), save = node('button', location ? 'บันทึกข้อมูล' : 'บันทึกความคิดเห็น', 'teacher-button teacher-button--primary'); save.type = 'submit';
   const actions = node('div', undefined, 'student-placement-actions student-placement-actions--end');
   if (!location) { saveHint = node('p',undefined,'coop-workspace-note student-recommendation-save-hint'); saveHint.id = 'studentRecommendationSaveHint'; save.setAttribute('aria-describedby',saveHint.id); actions.append(saveHint); }
-  actions.append(cancel, save); form.append(actions);
+  let deleteButton, deleteLabel;
+  if (location) {
+    actions.classList.add('student-work-location-footer');
+    deleteButton = button('', deleteLocation);
+    deleteButton.classList.add('student-work-location-delete'); deleteButton.hidden = true;
+    const icon = node('i'); icon.className = 'fa-solid fa-trash-can'; icon.setAttribute('aria-hidden', 'true');
+    deleteLabel = node('span', 'ลบสถานที่ปฏิบัติงาน'); deleteButton.append(icon, deleteLabel);
+    const mainActions = node('div', undefined, 'student-work-location-footer-main'); mainActions.append(cancel, save);
+    actions.append(deleteButton, mainActions);
+  } else actions.append(cancel, save);
+  form.append(actions);
   function stored() { return location ? data?.location : data?.recommendation; }
   function values() { return location ? { ...addressEditor.values(), google_maps_url: maps.value.trim() } : { recommendation: radios.find(r => r.input.checked)?.input.value || '', reason: reason.value.replace(/^[\p{White_Space}\uFEFF]+|[\p{White_Space}\uFEFF]+$/gu,''), publication_consent: consent.checked }; }
   function baseline() { const row = stored(); return location ? { address: row?.address || '', google_maps_url: row?.google_maps_url || '' } : { recommendation: row?.recommendation || '', reason: row?.reason || '', publication_consent: row?.publication_consent === true }; }
-  function restore() { const row = baseline(); if (location) { addressEditor.restore(stored() || data?.company_address_defaults); maps.value = row.google_maps_url; maps.setCustomValidity(''); checkMessage.textContent = ''; locationBaseline = JSON.stringify({address:addressEditor.signature(),maps:maps.value.trim()}); } else { for (const r of radios) r.input.checked = r.input.value === row.recommendation; reason.value = row.reason; consent.checked = row.publication_consent; } dirty = false; controls(); }
+  function restore() { const row = baseline(); if (location) { addressEditor.restore(stored() || (allowLocationDefaults ? data?.company_address_defaults : null)); maps.value = row.google_maps_url; maps.setCustomValidity(''); checkMessage.textContent = ''; locationBaseline = JSON.stringify({address:addressEditor.signature(),maps:maps.value.trim()}); } else { for (const r of radios) r.input.checked = r.input.value === row.recommendation; reason.value = row.reason; consent.checked = row.publication_consent; } dirty = false; controls(); }
   function controls() {
     const enabled = loaded && live() && !!data?.can_save && !loading && !saving && (!location || ['ready','validation'].includes(phase));
     for (const input of form.querySelectorAll('input,textarea,button')) input.disabled = location ? !enabled : !getToken() || loading || saving || phase === 'unauthorized';
@@ -87,9 +97,12 @@ export function mountStudentPlacementWorkspace({ root, kind, request, getToken, 
     save.disabled = !enabled || !dirty; cancel.disabled = loading || saving || !loaded; if (retry) retry.disabled = loading || saving;
     if (!location) { save.disabled ||= ['error','unauthorized'].includes(phase); cancel.disabled = loading || saving || !dirty; }
     if (location) {
+      deleteButton.hidden = !loaded || !live() || !data?.can_delete || !stored() || stored().coop_request_id !== null;
+      deleteButton.disabled = !enabled || deleteButton.hidden;
+      deleteLabel.textContent = deleting ? 'กำลังลบ...' : 'ลบสถานที่ปฏิบัติงาน';
       addressEditor.setDisabled(!enabled); mapSearch.disabled = !live() || loading || saving || !addressEditor.values().address;
       if (linkButton) linkButton.disabled = !data?.can_link || dirty || loading || saving || !live() || phase !== 'ready';
-      const icon = node('i'); icon.className = 'fa-solid fa-floppy-disk'; icon.setAttribute('aria-hidden','true'); save.replaceChildren(icon,node('span',saving?'กำลังบันทึก...':'บันทึกสถานที่ปฏิบัติงาน'));
+      const icon = node('i'); icon.className = 'fa-solid fa-floppy-disk'; icon.setAttribute('aria-hidden','true'); save.replaceChildren(icon,node('span',saving&&!deleting?'กำลังบันทึก...':'บันทึกสถานที่ปฏิบัติงาน'));
     } else save.textContent = saving ? 'กำลังบันทึก...' : 'บันทึกความคิดเห็น';
     form.setAttribute('aria-busy', String(saving)); root.setAttribute('aria-busy', String(loading));
   }
@@ -137,7 +150,7 @@ export function mountStudentPlacementWorkspace({ root, kind, request, getToken, 
     const p = data.placement || data.request_company;
     if (p) {
       grid(context,[['สถานประกอบการตามคำร้อง',p.company_name],['ตำแหน่งงาน',p.job_title],['รอบสหกิจศึกษา (ปี / ภาคเรียน)',p.academic_year?`${p.academic_year} / ${p.semester}`:null],['สถานะคำร้อง',coopStatuses[p.status]],['ช่วงปฏิบัติงาน',`${p.work_start_date||'ไม่ระบุ'} – ${p.work_end_date||'ไม่ระบุ'}`],['ที่อยู่ตามคำร้อง',p.company_address],['จังหวัด',p.company_province]]);
-      if (!stored() && data.company_address_defaults) context.append(node('p','เติมที่อยู่จากสถานประกอบการตามคำร้องให้แล้ว กรุณาตรวจสอบสถานที่จริงและเพิ่มลิงก์ Google Maps ก่อนบันทึก','coop-workspace-note'));
+      if (!stored() && allowLocationDefaults && data.company_address_defaults) context.append(node('p','เติมที่อยู่จากสถานประกอบการตามคำร้องให้แล้ว กรุณาตรวจสอบสถานที่จริงและเพิ่มลิงก์ Google Maps ก่อนบันทึก','coop-workspace-note'));
       if (!data.placement) context.append(node('p','คำร้องยังอยู่ระหว่างพิจารณา สามารถบันทึกสถานที่เบื้องต้นได้ การเชื่อมรอบยังใช้เงื่อนไขอนุมัติเดิม','coop-workspace-note'));
       else if (preliminary) {
         context.append(node('p','ข้อมูลเบื้องต้นยังไม่ใช่สถานที่ของรอบนี้ บันทึกก่อนแล้วกดยืนยันการเชื่อมข้อมูล','coop-workspace-note'));
@@ -149,13 +162,40 @@ export function mountStudentPlacementWorkspace({ root, kind, request, getToken, 
     const url = safeMapsUrl(stored()?.google_maps_url); savedMap.hidden = !url; if (url) savedMap.href = url; else savedMap.removeAttribute('href');
     controls();
   }
+  function deleteLocation() {
+    if (!loaded || !live() || !data?.can_delete || !stored() || stored().coop_request_id !== null || loading || saving || clearConfirm || !['ready', 'validation'].includes(phase)) return;
+    const token = session, body = { location_id: stored().id, version: stored().version,
+      context_request_id: data.placement?.id || data.request_company?.id || null };
+    let removed = false;
+    clearConfirm = showConfirmModal({ title: 'ลบสถานที่ปฏิบัติงาน?',
+      message: 'ข้อมูลสถานที่ปฏิบัติงานเบื้องต้น ที่อยู่ และลิงก์แผนที่ที่บันทึกไว้จะถูกลบ รวมถึงร่างในฟอร์มนี้ โดยไม่กระทบประวัติคำร้องหรือข้อมูลสถานประกอบการหลัก',
+      variant: 'danger', confirmLabel: 'ลบสถานที่ปฏิบัติงาน', loadingLabel: 'กำลังลบ...', returnFocus: deleteButton, fallbackFocus: heading,
+      onClose: () => {
+        clearConfirm = null;
+        if (!removed || session !== token || !live()) return;
+        reset(); allowLocationDefaults = false;
+        void load({ force: true });
+      },
+      onConfirm: async () => {
+        if (!live() || session !== token) throw new Error('สิทธิ์การใช้งานเปลี่ยนแล้ว กรุณาเปิดข้อมูลล่าสุด');
+        if (loading || saving) throw new Error('กรุณารอการโหลดหรือบันทึกข้อมูลให้เสร็จก่อนลบ');
+        const ticket = ++serial; saving = deleting = true; controls();
+        try {
+          const result = await request('/api/student-coop/work-location', { method: 'DELETE', body });
+          if (!live() || ticket !== serial) return;
+          if (result.deleted !== true) throw new Error('ยังไม่ได้รับการยืนยันการลบ กรุณาเปิดข้อมูลล่าสุด');
+          removed = true; showToast('ลบสถานที่ปฏิบัติงานสำเร็จ', 'success');
+        } catch (error) { if (ticket === serial) failure(error); throw error; }
+        finally { if (ticket === serial) { saving = deleting = false; controls(); } }
+      } });
+  }
   function linkLocation() {
     if (!data?.can_link || dirty || loading || saving || clearConfirm) return;
     const p = data.placement;
     clearConfirm = showConfirmModal({title:'ยืนยันเชื่อมข้อมูลสถานที่?',message:`สถานประกอบการ: ${p.company_name}\nตำแหน่ง: ${p.job_title||'ไม่ระบุ'}\nปี/ภาคเรียน: ${p.academic_year||'ไม่ระบุ'} / ${p.semester||'ไม่ระบุ'}\nช่วงปฏิบัติงาน: ${p.work_start_date||'ไม่ระบุ'} – ${p.work_end_date||'ไม่ระบุ'}\nข้อมูลเบื้องต้นจะผูกกับคำร้องนี้ โดยไม่เขียนทับสถานที่ของรอบอื่น`,
       onClose:()=>{clearConfirm=null;},onConfirm:async()=>{
         const ticket = ++serial; saving = true; controls();
-        try { const result = await request('/api/student-coop/work-location/link',{method:'POST',body:{request_id:p.id,version:data.version}}); if(!live()||ticket!==serial)return; data=result;phase='ready';restore();draw();showToast('เชื่อมข้อมูลสถานที่กับรอบสหกิจศึกษาแล้ว','success'); }
+        try { const result = await request('/api/student-coop/work-location/link',{method:'POST',body:{request_id:p.id,location_id:stored().id,version:data.version}}); if(!live()||ticket!==serial)return; data=result;phase='ready';restore();draw();showToast('เชื่อมข้อมูลสถานที่กับรอบสหกิจศึกษาแล้ว','success'); }
         catch(error){if(ticket===serial)failure(error);throw error;} finally{if(ticket===serial){saving=false;draw();}}
       }});
   }
@@ -199,6 +239,7 @@ export function mountStudentPlacementWorkspace({ root, kind, request, getToken, 
     if (location) { maps.setCustomValidity(safeMapsUrl(maps.value.trim())?'':'กรุณาระบุ HTTPS Google Maps Link ที่รองรับ'); if (!addressEditor.validate()) return; }
     if (!form.reportValidity()) { phase = 'validation'; message.textContent = 'กรุณาตรวจสอบข้อมูลในช่องที่ระบุ'; message.setAttribute('role', 'alert'); return; }
     const ticket = ++serial, body = { ...values(), request_id: location ? stored()?.coop_request_id || null : data.placement.id, version: data.version };
+    if (location) { body.context_request_id = data.placement?.id || data.request_company?.id || null; body.location_id = stored()?.id || null; }
     saving = true; controls(); message.textContent = 'กำลังบันทึก...';
     try {
       const result = await request(`/api/student-coop/${kind}`, { method: 'PUT', body }); if (!live() || ticket !== serial) return;
@@ -206,8 +247,22 @@ export function mountStudentPlacementWorkspace({ root, kind, request, getToken, 
     } catch (e) { if (ticket === serial) failure(e); }
     finally { if (ticket === serial) { saving = false; controls(); } }
   });
-  function reset() { ++serial; session = null; loaded = loading = saving = dirty = false; data = null; phase = 'idle'; editing = true; clearConfirm?.(); clearConfirm = null; message.textContent = ''; form.reset(); if (location) restore(); draw(); }
+  function reset() { ++serial; session = null; loaded = loading = saving = deleting = dirty = false; allowLocationDefaults = true; data = null; phase = 'idle'; editing = true; clearConfirm?.(); clearConfirm = null; message.textContent = ''; form.reset(); if (location) { restore(); savedMap.hidden = true; savedMap.removeAttribute('href'); } draw(); }
+  function invalidateCancelledRequest(requestId) {
+    if (!location) return;
+    const contextId = data?.placement?.id || data?.request_company?.id || stored()?.coop_request_id;
+    if (contextId !== requestId) return;
+    if (dirty || saving) {
+      // The context is stale, not the student's independent form data.
+      ++serial;
+      loading = saving = deleting = false;
+      clearConfirm?.(); clearConfirm = null;
+      failure({ status: 409, message: 'คำร้องถูกยกเลิกแล้ว กรุณาเปิดข้อมูลสถานที่ล่าสุดก่อนบันทึก' });
+    } else {
+      reset();
+    }
+  }
   target.addEventListener('beforeunload', event => { if (dirty || saving) { event.preventDefault(); event.returnValue = ''; } });
   draw();
-  return { load, reset, hasChanges: () => dirty, isBusy: () => loading || saving, isSaving: () => saving };
+  return { load, reset, invalidateCancelledRequest, hasChanges: () => dirty, isBusy: () => loading || saving, isSaving: () => saving };
 }

@@ -20,6 +20,7 @@ function handler(action, { teacherDirectory = false } = {}) {
           success: false,
           ...(teacherDirectory && ['first_name', 'last_name', 'first_name_en', 'last_name_en', 'academic_title', 'major'].includes(error.field) ? { field: error.field } : {}),
           ...(error.code?.startsWith('C04_') ? { code: error.code, ...(error.eligibility ? { eligibility: error.eligibility } : {}) } : {}),
+          ...([400, 409, 503].includes(status) && error.code?.startsWith('F02_') ? { code: error.code } : {}),
           message:
             error.status === status
               ? error.message

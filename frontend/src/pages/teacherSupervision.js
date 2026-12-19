@@ -10,11 +10,15 @@ import { teacherStatusBadge } from './teacherStatus.js';
 import { renderWorkLocation } from './workLocationView.js';
 export function mountTeacherSupervision({ document, storage, services = api, confirm = showConfirmModal, toast = showToast, loading = setButtonLoading, resultMount = typeof mountSupervisionResult === "function" ? mountSupervisionResult : null }) {
   const $ = id => document.getElementById(id), container = $("supervisionStudents");
-  const presentation = createTeacherListPresentation({ document, list: container, message: $("supervisionMessage"), onRetry: () => refresh({ preserveDetail: true }), picker: $("teacherSupervisionPicker"), emptyTitle: "ยังไม่มีนักศึกษาในความดูแล", emptyDescription: "นักศึกษาที่คุณได้รับสิทธิ์เป็นอาจารย์นิเทศหรือที่ปรึกษาโครงการจะแสดงที่นี่" });
+  const presentation = createTeacherListPresentation({ document, list: container, message: $("supervisionMessage"), onRetry: () => refresh({ preserveDetail: true }), picker: $("teacherSupervisionPicker"), emptyTitle: "ยังไม่มีนักศึกษาในความดูแล", emptyDescription: "ยังไม่พบนักศึกษาที่ได้รับมอบหมายสำหรับงานนี้" });
   let current = null, studentId = null, offset = 0, next = false, busy = false, sequence = 0, modal = false, rows = [];
   const resultWidgets = [];
   const studentCards = new Map();
-  let scheduleDirty = false;
+  let pendingViewRefresh = null, workflowSelection = null, viewEpoch = 0;
+  const currentView = () => document.body.dataset.teacherView;
+  const scheduling = () => currentView() === 'supervisionScheduling';
+  const scope = () => scheduling() ? 'supervisor' : 'advisor';
+  const canSchedule = () => scheduling() && current?.can_manage_appointments === true;
   const searchToolbar = mountTeacherSearchToolbar({ document, anchor: $('supervisionMessage'),
     placeholder: 'ค้นหานักศึกษาในความดูแล: ชื่อ รหัส หรือบริษัท', pageSize: () => listView.pageSize,
     onApply: () => { offset = 0; refresh({ preserveDetail: true }); } });
@@ -24,15 +28,19 @@ export function mountTeacherSupervision({ document, storage, services = api, con
   const clearResults = () => { resultWidgets.splice(0).forEach(widget => widget.dispose()); };
   const say = (message, type = "info") => { $("supervisionMessage").textContent = message; $("supervisionMessage").dataset.type = type; };
   const target = document.defaultView;
-  let popupId = null, popupRow = null, popupData = null, popupOpener = null, popupToken = null, popupVersion = 0, popupController, popupLoading = false, popupTimer;
+  let popupId = null, popupRow = null, popupData = null, popupOpener = null, popupVersion = 0, popupController, popupLoading = false, popupTimer;
+  let workspaceToken = storage.getItem('teacherToken');
   const studentModal = mountContentModal({ document, overlay: $('teacherStudentDetailOverlay'), panel: $('teacherStudentDetailDialog'), initialFocus: $('teacherStudentDetailClose'),
     returnFocus: () => popupOpener?.isConnected ? popupOpener : [...container.querySelectorAll('[data-student-open-id]')].find(node => node.dataset.studentOpenId === popupId),
     fallbackFocus: () => $('supervisionHeading'),
     onClose: () => { popupVersion++; popupController?.abort(); popupLoading = false; target.clearInterval(popupTimer); controls(); } });
   function inlineVisibility() {
-    const studentView = document.body.dataset.teacherView === 'teacherStudents';
+    const studentView = currentView() === 'teacherStudents';
     $('supervisionDetail').hidden = !current || studentView;
-    $('teacherStudentListHelp').textContent = studentView ? 'เลือกการ์ดหรือดูรายละเอียดเพื่อเปิดข้อมูลนักศึกษาในหน้าต่าง' : 'เลือกนักศึกษาเพื่อดูนัดหมาย ข้อมูลพี่เลี้ยง และผลนิเทศ';
+    $('teacherStudentListHelp').textContent = studentView ? 'เลือกการ์ดหรือดูรายละเอียดเพื่อเปิดข้อมูลนักศึกษาในหน้าต่าง' : scheduling() ? 'เลือกนักศึกษาที่คุณได้รับมอบหมายให้เป็นอาจารย์นิเทศ' : 'เลือกนักศึกษาเพื่อดูนัดหมายและผลนิเทศ';
+    $('teacherSupervisionScope').textContent = scheduling()
+      ? 'เฉพาะอาจารย์นิเทศที่ได้รับมอบหมายในปัจจุบันเท่านั้นที่จัดการนัดหมายได้'
+      : 'แสดงนักศึกษาที่คุณเป็นที่ปรึกษาโครงการตามสิทธิ์การดูข้อมูลเดิม';
   }
   function popupMessage(text, error = false) {
     const node = $('teacherStudentDetailMessage'); node.textContent = text; node.setAttribute('role', error ? 'alert' : 'status');
@@ -43,10 +51,12 @@ export function mountTeacherSupervision({ document, storage, services = api, con
     $('teacherStudentDetailBody').append(list);
   }
   function popupSession() {
-    if (!popupToken || storage.getItem('teacherToken') === popupToken) return true;
-    studentModal.close(); popupVersion++; popupController?.abort(); popupId = null; popupRow = popupData = null; popupToken = null;
+    const token = storage.getItem('teacherToken');
+    if (token === workspaceToken) return true;
+    workspaceToken = token; ++viewEpoch; pendingViewRefresh = workflowSelection = null;
+    studentModal.close(); popupVersion++; popupController?.abort(); popupId = null; popupRow = popupData = null;
     $('teacherStudentDetailBody').replaceChildren(); $('teacherStudentDetailHeading').textContent = 'รายละเอียดนักศึกษา'; $('teacherStudentDetailCode').textContent = '';
-    clearResults(); studentCards.clear(); rows = []; current = null; studentId = null; sequence++; container.replaceChildren(); $('supervisionStudentSelect').replaceChildren(); inlineVisibility();
+    clearDetail(); studentCards.clear(); rows = []; container.replaceChildren(); $('supervisionStudentSelect').replaceChildren();
     say('เซสชันเปลี่ยนแล้ว กรุณาโหลดหน้าใหม่ก่อนเปิดข้อมูลนักศึกษา', 'error'); controls(); return false;
   }
   async function openStudentPopup(row, opener) {
@@ -54,7 +64,7 @@ export function mountTeacherSupervision({ document, storage, services = api, con
       || (!studentModal.isOpen && document.body.classList.contains('has-app-modal'))) return;
     popupController?.abort(); popupId = row.id; popupRow = row; popupData = null; popupOpener = opener || popupOpener;
     if ([...$('supervisionStudentSelect').options].some(option => option.value === row.id)) $('supervisionStudentSelect').value = row.id;
-    popupToken = storage.getItem('teacherToken'); const ticket = ++popupVersion, token = popupToken;
+    const ticket = ++popupVersion, token = storage.getItem('teacherToken');
     popupController = new AbortController(); popupLoading = true;
     $('teacherStudentDetailHeading').textContent = `${row.first_name || ''} ${row.last_name || ''}`.trim(); $('teacherStudentDetailCode').textContent = `รหัสนักศึกษา ${row.student_id}`;
     $('teacherStudentDetailBody').replaceChildren(); $('teacherStudentDetailRetry').hidden = true; $('teacherStudentDetailScroll').scrollTop = 0;
@@ -62,7 +72,7 @@ export function mountTeacherSupervision({ document, storage, services = api, con
     for (const [id, card] of studentCards) card.root.classList.toggle('is-selected', id === popupId);
     controls();
     try {
-      const result = await services.getSupervisionStudent(row.id, { signal: popupController.signal });
+      const result = await services.getSupervisionStudent(row.id, { signal: popupController.signal, scope: 'advisor' });
       if (ticket !== popupVersion || !studentModal.isOpen || popupId !== row.id || !popupSession() || storage.getItem('teacherToken') !== token) return;
       if (result.student?.id !== row.id || !Array.isArray(result.requests)) throw Error('ข้อมูลนักศึกษาไม่ตรงกับรายการที่เลือก กรุณาลองใหม่');
       popupData = result;
@@ -91,12 +101,12 @@ export function mountTeacherSupervision({ document, storage, services = api, con
   $('teacherStudentDetailClose').addEventListener('click', () => studentModal.close());
   $('teacherStudentDetailCloseBottom').addEventListener('click', () => studentModal.close());
   $('teacherStudentDetailRetry').addEventListener('click', () => { if (!popupLoading && popupRow) openStudentPopup(popupRow, popupOpener); });
-  async function openWorkflow(view) {
+  function openWorkflow(view) {
     if (popupLoading || !popupData || busy || modal || !popupSession()) return;
-    const id = popupId, token = storage.getItem('teacherToken'); studentModal.close();
-    if (((studentId === id && current) || await detail(id)) && popupId === id && storage.getItem('teacherToken') === token && target.location.hash === '#teacherStudents') {
-      target.location.hash = `#${view}`; // Explicit footer click only; never navigate from a load response.
-    }
+    if (view === 'supervisionScheduling' && popupData.can_manage_appointments !== true) return;
+    workflowSelection = { view, id: popupId };
+    studentModal.close();
+    target.location.hash = `#${view}`;
   }
   $('teacherStudentGoScheduling').addEventListener('click', () => openWorkflow('supervisionScheduling'));
   $('teacherStudentGoResults').addEventListener('click', () => openWorkflow('supervisionResults'));
@@ -107,17 +117,26 @@ export function mountTeacherSupervision({ document, storage, services = api, con
     const disabled = busy || modal || studentModal.isOpen || !storage.getItem("teacherToken");
     searchToolbar.setBusy(disabled);
     listView.setBusy(disabled);
-    for (const id of ["supervisionSave", "supervisionStudentSelect"]) $(id).disabled = disabled;
+    $("supervisionStudentSelect").disabled = disabled;
+    for (const id of ["supervisionSave", "supervisionNew", "supervisionFieldset"]) $(id).disabled = disabled || !canSchedule();
     $("supervisionPrevious").disabled = disabled || offset === 0; $("supervisionNext").disabled = disabled || !next;
-    $("supervisionFieldset").disabled = disabled; container.querySelectorAll("button").forEach(b => { b.disabled = disabled; });
+    container.querySelectorAll("button").forEach(b => { b.disabled = disabled; });
     container.setAttribute('aria-busy', String(busy));
     $('teacherStudentDetailDialog').setAttribute('aria-busy', String(popupLoading));
     $('teacherStudentDetailRetry').disabled = popupLoading || !storage.getItem('teacherToken');
     for (const id of ['teacherStudentGoScheduling', 'teacherStudentGoResults']) { $(id).hidden = !popupData; $(id).disabled = popupLoading || busy || modal || !storage.getItem('teacherToken'); }
+    $('teacherStudentGoScheduling').hidden = popupData?.can_manage_appointments !== true;
+  }
+  function clearDetail() {
+    ++sequence; clearResults(); current = null; studentId = null;
+    for (const id of ['supervisionStudentName', 'supervisionMentorInfo', 'supervisionPlacementInfo', 'supervisionAppointments', 'supervisionHistory']) $(id).replaceChildren();
+    if ($('teacherNoAppointments')) $('teacherNoAppointments').hidden = true;
+    $('supervisionStudentSelect').value = '';
+    edit(); inlineVisibility();
   }
   function error(err) {
     say(err.message, "error");
-    if ([401, 403].includes(err.status)) { clearResults(); studentCards.clear(); rows = []; storage.removeItem("teacherToken"); current = null; studentId = null; ++sequence; container.replaceChildren(); $("supervisionDetail").hidden = true; $("supervisionStudentSelect").replaceChildren(); }
+    if ([401, 403].includes(err.status)) { storage.removeItem("teacherToken"); clearDetail(); studentCards.clear(); rows = []; container.replaceChildren(); $("supervisionStudentSelect").replaceChildren(); }
   }
   function edit(row = null) {
     $("supervisionForm").reset(); $("supervisionMentorChecked").checked = false;
@@ -128,7 +147,7 @@ export function mountTeacherSupervision({ document, storage, services = api, con
       const date = bangkokInputs(row.scheduled_at); $("supervisionDate").value = date.date; $("supervisionTime").value = date.time; $("supervisionNotes").value = row.notes;
       if (row.snapshot.is_substitute) { $("supervisionSubstitute").checked = true; for (const key of ["email", "first_name", "last_name", "position", "reason"]) $(`substitute_${key}`).value = row.snapshot.attending_mentor[key]; }
     }
-    scheduleDirty = !!row; substitute(); controls();
+    substitute(); controls();
   }
   function substitute() {
     const enabled = $("supervisionSubstitute").checked; $("supervisionSubstituteFields").hidden = !enabled;
@@ -136,18 +155,20 @@ export function mountTeacherSupervision({ document, storage, services = api, con
   }
   async function detail(id) {
     if (busy || !storage.getItem("teacherToken")) return false;
-    clearResults(); busy = true; const ticket = ++sequence, token = storage.getItem('teacherToken'); current = null; studentId = id; $("supervisionDetail").hidden = true; controls(); say("กำลังโหลดข้อมูลนัดหมาย...");
+    clearDetail(); busy = true;
+    const ticket = ++sequence, token = storage.getItem('teacherToken'), readScope = scope();
+    studentId = id; controls(); say("กำลังโหลดข้อมูลนัดหมาย...");
     try {
-      const result = await services.getSupervisionStudent(id); if (ticket !== sequence || storage.getItem('teacherToken') !== token) return false;
+      const result = await services.getSupervisionStudent(id, { scope: readScope }); if (ticket !== sequence || storage.getItem('teacherToken') !== token) return false;
       if (result.student?.id !== id) throw Error('ข้อมูลนักศึกษาไม่ตรงกับรายการที่เลือก กรุณาโหลดใหม่');
       current = result; $("supervisionStudentName").textContent = `${result.student.name} · ${result.student.code}`;
-      $("supervisionStudentSelect").value = id;
+      selectCurrentStudent();
       for (const [key, card] of studentCards) card.root.classList.toggle("is-selected", key === id);
       const selectedCard = studentCards.get(id);
       if (selectedCard) selectedCard.company.textContent = result.requests.length === 1 ? result.requests[0].company_name : "ยังไม่มีสถานประกอบการที่ยืนยันได้เพียงรายการเดียว";
       if (selectedCard?.mentor) selectedCard.mentor.textContent = mentorText(result);
       const mentor = result.mentor;
-      $("supervisionMentorInfo").textContent = mentor ? `พี่เลี้ยงเดิม: ${mentor.first_name} ${mentor.last_name} · ${mentor.position} · ${mentor.email} · ${mentor.status === "verified" ? "ยืนยันข้อมูลแล้ว" : "ยังไม่ยืนยันข้อมูล"}` : "ยังไม่มีข้อมูลพี่เลี้ยง";
+      $("supervisionMentorInfo").textContent = mentor ? `พี่เลี้ยงเดิม: ${mentor.first_name} ${mentor.last_name} · ${mentor.position} · ${mentor.email} · ${mentor.status === "verified" && mentor.verified_at ? "ยืนยันข้อมูลแล้ว" : "ยังไม่ยืนยันข้อมูล"}` : "ยังไม่มีข้อมูลพี่เลี้ยง";
       $("supervisionPlacementInfo").textContent = result.requests.length === 1 ? `${result.requests[0].company_name} · ช่วงฝึกงาน ${result.requests[0].work_start_date || "-"} – ${result.requests[0].work_end_date || "-"}` : "ต้องมีคำร้องที่อนุมัติเพียงรายการเดียวก่อนสร้างนัด";
       $("supervisionAppointments").replaceChildren();
       for (const request of result.requests) {
@@ -158,35 +179,49 @@ export function mountTeacherSupervision({ document, storage, services = api, con
       if ($("teacherNoAppointments")) $("teacherNoAppointments").hidden = result.appointments.length > 0;
       for (const row of result.appointments) {
         const card = element(document, "article", "", "supervision-card"), body = document.createElement("div"); renderAppointment(body, row); card.append(body);
-        if (new Date(row.scheduled_at) > new Date()) {
+        if (canSchedule() && row.owned_by_current_supervisor !== true) {
+          card.append(element(document, 'p', 'นัดนี้เป็นของอาจารย์คนอื่น ดูประวัติได้ แต่ไม่สามารถแก้ไขหรือส่งลิงก์ใหม่'));
+        } else if (canSchedule() && new Date(row.scheduled_at) > new Date()) {
           const actions = element(document, "div", "", "supervision-actions supervision-appointment-actions");
-          const button = element(document, "button", "แก้ไข / เลื่อนนัด", "teacher-button"); button.type = "button"; button.addEventListener("click", () => { if (!busy && !modal) edit(row); }); actions.append(button);
-          if (row.status === "pending_confirmation") { const resend = element(document, "button", "ส่งลิงก์ยืนยันใหม่", "teacher-button"); resend.type = "button"; resend.addEventListener("click", () => sendAgain(row)); actions.append(resend); }
+          if (result.requests.length === 1 && result.requests[0].id === row.request_id) {
+            const button = element(document, "button", "แก้ไข / เลื่อนนัด", "teacher-button"); button.type = "button"; button.addEventListener("click", () => { if (!busy && !modal && canSchedule()) edit(row); }); actions.append(button);
+          }
+          if (row.status === "pending_confirmation" && result.requests.some(request => request.id === row.request_id)) { const resend = element(document, "button", "ส่งลิงก์ยืนยันใหม่", "teacher-button"); resend.type = "button"; resend.addEventListener("click", () => sendAgain(row)); actions.append(resend); }
           card.append(actions);
         }
         $("supervisionAppointments").append(card);
-        if (resultMount) resultWidgets.push(resultMount({ document, container: card, appointment: row, studentId: id, services, confirm, toast, loading, onAuthError: error, onSaved: () => { const button = card.querySelector('.supervision-actions button'); if (button) button.disabled = true; } }));
+        if (resultMount && readScope === 'advisor') resultWidgets.push(resultMount({ document, container: card, appointment: row, studentId: id, services, confirm, toast, loading, onAuthError: error }));
       }
       renderAppointmentHistory($("supervisionHistory"), result.history); edit(); inlineVisibility(); say("โหลดข้อมูลนักศึกษาแล้ว เลือกงานนัดหมายหรือผลนิเทศจากเมนูเพื่อดำเนินการต่อ"); return true;
     } catch (err) { if (ticket !== sequence || storage.getItem('teacherToken') !== token) return false; error(err); return false; }
-    finally { busy = false; controls(); }
+    finally { busy = false; controls(); void flushViewRefresh(); }
   }
   async function refresh({ preserveDetail = false } = {}) {
     if (busy || modal || !storage.getItem("teacherToken")) return;
-    const keepDetail = preserveDetail && !!current;
+    let keepDetail = preserveDetail && !!current;
     searchToolbar.loading();
     searchToolbar.setLoading(true);
-    if (!keepDetail) { clearResults(); current = null; studentId = null; $("supervisionDetail").hidden = true; }
+    if (!keepDetail) clearDetail();
     studentCards.clear(); rows = []; busy = true; const ticket = ++sequence, token = storage.getItem('teacherToken'); container.replaceChildren(); controls(); say("กำลังโหลดนักศึกษาในความดูแล...");
     presentation.setState("loading");
     try {
-      const query = { ...searchToolbar.query(), sort: listView.sort, page_size: listView.pageSize };
+      const query = { ...searchToolbar.query(), sort: listView.sort, page_size: listView.pageSize, scope: scope() };
       let result = await services.listSupervisionStudents(offset, query);
       if (ticket !== sequence || storage.getItem('teacherToken') !== token) return;
       if (!result.students.length && offset) { offset = 0; result = await services.listSupervisionStudents(offset, query); }
       if (ticket !== sequence || storage.getItem('teacherToken') !== token) return;
       if (!storage.getItem("teacherToken")) { presentation.setState("error", { retry: false }); return; }
       if (!Array.isArray(result.students) || !Number.isInteger(result.total) || new Set(result.students.map(row => row.id)).size !== result.students.length) throw Error('ข้อมูลรายการนักศึกษาไม่ถูกต้อง กรุณาโหลดใหม่');
+      if (keepDetail && query.scope === 'supervisor' && !result.students.some(row => row.id === studentId)) {
+        // Filtering/paging can also hide the selected row. Recheck access before keeping its draft.
+        try { await services.getSupervisionStudent(studentId, { scope: query.scope }); }
+        catch (err) {
+          if (ticket !== sequence || storage.getItem('teacherToken') !== token) return;
+          if (!(err.status === 404 && err.data?.code === 'STUDENT_NOT_FOUND')) throw err;
+          clearDetail(); keepDetail = false;
+        }
+        if (keepDetail && (ticket !== sequence || storage.getItem('teacherToken') !== token)) return;
+      }
       next = offset + result.students.length < result.total; const select = $("supervisionStudentSelect"); select.replaceChildren();
       rows = result.students;
       pageNumber.textContent = rows.length ? `หน้า ${offset / listView.pageSize + 1}` : '';
@@ -196,18 +231,20 @@ export function mountTeacherSupervision({ document, storage, services = api, con
         const option = element(document, "option", `${studentName} · ${row.student_id}`); option.value = row.id; select.append(option);
       }
       renderStudents();
-      if (keepDetail) {
-        if (![...select.options].some(option => option.value === studentId)) {
-          const selected = element(document, "option", `${current.student.name} · ${current.student.code}`); selected.value = studentId; select.append(selected);
-        }
-        select.value = studentId;
-      }
+      if (keepDetail) selectCurrentStudent();
       const studentView = document.body.dataset.teacherView === 'teacherStudents';
       if (studentView && [...select.options].some(option => option.value === popupId)) select.value = popupId;
-      say(result.students.length ? studentView ? 'เลือกนักศึกษาเพื่อเปิดรายละเอียดในหน้าต่าง' : "เลือกนักศึกษาเพื่อนัดนิเทศครั้งที่ 1 หรือ 2" : "ยังไม่มีนักศึกษาที่คุณเป็นอาจารย์นิเทศ / ที่ปรึกษาโครงการ");
+      say(result.students.length ? studentView ? 'เลือกนักศึกษาเพื่อเปิดรายละเอียดในหน้าต่าง' : scheduling() ? 'เลือกนักศึกษาเพื่อนัดนิเทศครั้งที่ 1 หรือ 2' : 'เลือกนักศึกษาเพื่อดูผลนิเทศ' : scheduling() ? 'ยังไม่มีนักศึกษาที่คุณได้รับมอบหมายให้เป็นอาจารย์นิเทศ' : 'ยังไม่มีนักศึกษาในความดูแล');
       searchToolbar.update(result);
       presentation.setState("ready", { count: result.students.length, filtered: searchToolbar.active(), pageable: offset > 0 || next });
-    } catch (err) { if (ticket !== sequence || storage.getItem('teacherToken') !== token) return; error(err); presentation.setState("error", { retry: !!storage.getItem("teacherToken") }); } finally { busy = false; searchToolbar.setLoading(false); controls(); }
+    } catch (err) { if (ticket !== sequence || storage.getItem('teacherToken') !== token) return; error(err); presentation.setState("error", { retry: !!storage.getItem("teacherToken") }); } finally { busy = false; searchToolbar.setLoading(false); controls(); void flushViewRefresh(); }
+  }
+  function selectCurrentStudent() {
+    const select = $('supervisionStudentSelect');
+    if (![...select.options].some(option => option.value === studentId)) {
+      const selected = element(document, 'option', `${current.student.name} · ${current.student.code}`); selected.value = studentId; select.append(selected);
+    }
+    select.value = studentId;
   }
   function mentorText(context) {
     if (!context) return 'เปิดรายละเอียดเพื่อดูพี่เลี้ยง';
@@ -248,7 +285,7 @@ export function mountTeacherSupervision({ document, storage, services = api, con
         identity.append(element(document, 'span', (row.first_name || 'น').slice(0, 1), 'teacher-student-avatar'), element(document, 'h3', studentName));
         root.append(identity, element(document, 'p', `รหัสนักศึกษา ${row.student_id}`, 'teacher-student-code'));
         if (studentView) root.append(element(document, 'p', `สาขา ${row.major || 'ไม่ระบุ'} · ${academicPeriodText(row)}`, 'teacher-student-code'));
-        root.append(element(document, 'span', 'ที่ปรึกษาโครงการ / อาจารย์นิเทศ', 'teacher-neutral-badge'), teacherStatusBadge(document, statuses[row.status] || 'ไม่ระบุสถานะ', row.status, 'teacher-neutral-badge'), company, open); container.append(root);
+        root.append(element(document, 'span', scheduling() ? 'อาจารย์นิเทศ' : 'ที่ปรึกษาโครงการ', 'teacher-neutral-badge'), teacherStatusBadge(document, statuses[row.status] || 'ไม่ระบุสถานะ', row.status, 'teacher-neutral-badge'), company, open); container.append(root);
         if (studentView) { root.dataset.studentPopup = row.id; root.addEventListener('click', event => { if (!event.target.closest('button,a,input,select,textarea')) openStudentPopup(row, open); }); }
       }
       root.classList.toggle('is-selected', selected); studentCards.set(row.id, { root, company, mentor });
@@ -256,58 +293,80 @@ export function mountTeacherSupervision({ document, storage, services = api, con
     controls();
   }
   function mutation(title, message, operation) {
-    if (busy || modal || studentModal.isOpen || !current || !storage.getItem("teacherToken")) return;
-    modal = true; controls(); const target = studentId;
-    confirm({ title, message, confirmLabel: "ยืนยัน", onClose: () => { modal = false; controls(); }, onConfirm: async () => {
-      if (busy || target !== studentId || !storage.getItem("teacherToken")) return;
+    if (busy || modal || studentModal.isOpen || !canSchedule() || !storage.getItem("teacherToken")) return;
+    modal = true; controls(); const selected = studentId, epoch = viewEpoch, token = storage.getItem('teacherToken');
+    const sameContext = () => viewEpoch === epoch && scheduling() && storage.getItem('teacherToken') === token;
+    confirm({ title, message, confirmLabel: "ยืนยัน", onClose: () => { modal = false; controls(); void flushViewRefresh(); }, onConfirm: async () => {
+      if (busy || selected !== studentId || !sameContext() || !canSchedule()) return;
       busy = true; controls(); loading($("supervisionSave"), true, "กำลังบันทึก...");
-      let result, failure;
-      try { result = await operation(); } catch (err) { failure = err; error(err); }
+      let result;
+      try { result = await operation(selected); } catch (err) {
+        if (!sameContext()) return;
+        if (err.status === 404 && (err.data?.code || err.code) === 'STUDENT_NOT_FOUND') {
+          clearDetail();
+          pendingViewRefresh = { epoch, token };
+        }
+        error(err); toast(err.message, 'error');
+        return; // Keep the draft on a failed save unless the scope was lost.
+      }
       finally { busy = false; loading($("supervisionSave"), false, "กำลังบันทึก...", "บันทึกนัดหมาย"); }
-      if (storage.getItem("teacherToken")) {
-        const reloaded = await detail(target);
-        const text = failure ? failure.message : `${result.appointment ? "บันทึกนัดแล้ว" : "ดำเนินการส่งลิงก์แล้ว"}${result.email_sent ? " ส่งอีเมลแล้ว" : " แต่ส่งอีเมลไม่สำเร็จ กรุณาส่งลิงก์ใหม่"}${!reloaded ? " และโหลดข้อมูลล่าสุดไม่สำเร็จ กรุณาเปิดรายละเอียดอีกครั้ง" : ""}`;
-        say(text, failure || !result?.email_sent || !reloaded ? "error" : "success"); toast(text, failure || !result?.email_sent || !reloaded ? "error" : "success");
+      if (sameContext()) {
+        const reloaded = await detail(selected);
+        if (!sameContext()) return;
+        const text = `${result.appointment ? "บันทึกนัดแล้ว" : "ดำเนินการส่งลิงก์แล้ว"}${result.email_sent ? " ส่งอีเมลแล้ว" : " แต่ส่งอีเมลไม่สำเร็จ กรุณาส่งลิงก์ใหม่"}${!reloaded ? " และโหลดข้อมูลล่าสุดไม่สำเร็จ กรุณาเปิดรายละเอียดอีกครั้ง" : ""}`;
+        say(text, !result.email_sent || !reloaded ? "error" : "success"); toast(text, !result.email_sent || !reloaded ? "error" : "success");
       }
       controls();
     } });
   }
-  function sendAgain(row) { mutation("ส่งลิงก์ยืนยันใหม่", "ลิงก์เดิมของนัดนี้จะใช้ไม่ได้", () => services.resendSupervisionLink(studentId, row.id, row.version)); }
+  function sendAgain(row) { mutation("ส่งลิงก์ยืนยันใหม่", "ลิงก์เดิมของนัดนี้จะใช้ไม่ได้", id => services.resendSupervisionLink(id, row.id, row.version)); }
   $("supervisionForm").addEventListener("submit", event => {
-    event.preventDefault(); if (!current || busy || modal || !$("supervisionForm").reportValidity()) return;
+    event.preventDefault(); if (!canSchedule() || busy || modal || !$("supervisionForm").reportValidity()) return;
     if (!current.mentor?.verified_at || current.mentor.status !== "verified" || !$("supervisionMentorChecked").checked) { say("กรุณาตรวจสอบข้อมูลพี่เลี้ยงที่ยืนยันแล้วก่อนนัดหมาย", "error"); return; }
-    const version = $("supervisionVersion").value, body = { date: $("supervisionDate").value, time: $("supervisionTime").value, notes: $("supervisionNotes").value, mentor_verified_at: current.mentor.verified_at };
+    if (current.requests.length !== 1) { say("ต้องมีคำร้องที่อนุมัติเพียงรายการเดียวก่อนบันทึกนัด", "error"); return; }
+    const version = $("supervisionVersion").value, body = { date: $("supervisionDate").value, time: $("supervisionTime").value, notes: $("supervisionNotes").value, request_id: current.requests[0].id, mentor_verified_at: current.mentor.verified_at };
     if (version) { body.version = Number(version); body.reason = $("supervisionReason").value; }
     if ($("supervisionSubstitute").checked) body.substitute = Object.fromEntries(["email", "first_name", "last_name", "position", "reason"].map(key => [key, $(`substitute_${key}`).value]));
-    const visit = Number($("supervisionVisit").value), target = studentId;
-    mutation(version ? "แก้ไข / เลื่อนนัดนิเทศ" : "สร้างนัดนิเทศ", "นัดฉบับนี้จะรอพี่เลี้ยงยืนยันข้อมูลและนัดหมาย ผ่านลิงก์ที่ส่งไปยังอีเมลของผู้เข้าร่วม", () => services.saveSupervision(target, visit, body, !!version));
+    const visit = Number($("supervisionVisit").value);
+    mutation(version ? "แก้ไข / เลื่อนนัดนิเทศ" : "สร้างนัดนิเทศ", "นัดฉบับนี้จะรอพี่เลี้ยงยืนยันข้อมูลและนัดหมาย ผ่านลิงก์ที่ส่งไปยังอีเมลของผู้เข้าร่วม", id => services.saveSupervision(id, visit, body, !!version));
   });
   $("supervisionSubstitute").addEventListener("change", substitute);
-  $("supervisionNew").addEventListener("click", () => { if (!busy && !modal) edit(); });
-  for (const event of ["input", "change"]) $("supervisionForm").addEventListener(event, () => { scheduleDirty = true; });
+  $("supervisionNew").addEventListener("click", () => { if (!busy && !modal && canSchedule()) edit(); });
   const supervisionViews = ["teacherStudents", "supervisionScheduling", "supervisionResults"];
-  let previousView = document.body.dataset.teacherView;
-  document.addEventListener("teacher:viewchange", async event => {
-    const view = event.detail.view, entering = supervisionViews.includes(view) && !supervisionViews.includes(previousView);
-    const studentViewChanged = view === 'teacherStudents' || previousView === 'teacherStudents';
+  let previousView = currentView();
+  async function flushViewRefresh() {
+    if (busy || modal || !pendingViewRefresh) return;
+    const pending = pendingViewRefresh; pendingViewRefresh = null;
+    if (!pending.token || pending.token !== storage.getItem('teacherToken')) return;
+    await refresh({ preserveDetail: pending.preserveDetail });
+    if (pending.id && pending.epoch === viewEpoch && pending.token === storage.getItem('teacherToken') && current?.student?.id !== pending.id) await detail(pending.id);
+  }
+  document.addEventListener("teacher:viewchange", event => {
+    const view = event.detail.view;
+    if (view === previousView) return;
+    const scopeChanged = (previousView === 'supervisionScheduling') !== (view === 'supervisionScheduling');
+    const entering = supervisionViews.includes(view);
     previousView = view;
     if (view !== 'teacherStudents') studentModal.close();
+    const selected = workflowSelection?.view === view ? workflowSelection.id : scopeChanged && view !== 'teacherStudents' ? current?.student?.id : null;
+    workflowSelection = null;
+    if (scopeChanged) {
+      popupId = null; popupRow = popupData = null; $('teacherStudentDetailBody').replaceChildren();
+      clearDetail(); rows = []; studentCards.clear(); container.replaceChildren(); $('supervisionStudentSelect').replaceChildren();
+      offset = 0; next = false;
+    }
+    const epoch = ++viewEpoch;
     inlineVisibility();
-    if (studentViewChanged) renderStudents();
-    if (view === 'teacherStudents' && [...$('supervisionStudentSelect').options].some(option => option.value === popupId)) $('supervisionStudentSelect').value = popupId;
-    if (!entering || busy || modal) return;
-    // Update only the list while drafts are mounted. Reload a clean detail only
-    // after checking again: a result form may have changed during the list read.
-    await refresh({ preserveDetail: true });
-    if (['supervisionScheduling', 'supervisionResults'].includes(document.body.dataset.teacherView) && current && !scheduleDirty && !resultWidgets.some(widget => widget.hasPendingChanges?.())) await detail(studentId);
+    pendingViewRefresh = entering ? { epoch, id: selected, token: storage.getItem('teacherToken'), preserveDetail: !scopeChanged } : null;
+    controls(); void flushViewRefresh();
   });
   $("supervisionStudentSelect").addEventListener("change", event => {
     if (document.body.dataset.teacherView === 'teacherStudents') { const row = rows.find(student => student.id === event.target.value); if (row) openStudentPopup(row, event.target); return; }
-    if (event.target.value) detail(event.target.value); else { ++sequence; current = null; studentId = null; $("supervisionDetail").hidden = true; }
+    if (event.target.value) detail(event.target.value); else clearDetail();
   });
   $("supervisionPrevious").addEventListener("click", () => { if (!busy && !modal && offset) { offset = Math.max(0, offset - listView.pageSize); refresh({ preserveDetail: true }); } });
   $("supervisionNext").addEventListener("click", () => { if (!busy && !modal && next) { offset += listView.pageSize; refresh({ preserveDetail: true }); } });
-  $("teacherLogout").addEventListener("click", () => { studentModal.close(); popupVersion++; popupController?.abort(); target.clearInterval(popupTimer); popupId = null; popupRow = popupData = null; $('teacherStudentDetailBody').replaceChildren(); clearResults(); studentCards.clear(); rows = []; ++sequence; current = null; studentId = null; $("supervisionDetail").hidden = true; container.replaceChildren(); });
+  $("teacherLogout").addEventListener("click", () => { studentModal.close(); popupVersion++; popupController?.abort(); target.clearInterval(popupTimer); popupId = null; popupRow = popupData = null; $('teacherStudentDetailBody').replaceChildren(); ++viewEpoch; pendingViewRefresh = workflowSelection = null; clearDetail(); studentCards.clear(); rows = []; container.replaceChildren(); });
   inlineVisibility(); const ready = refresh(); return { ready, refresh, detail };
 }
 if (typeof document !== "undefined") mountTeacherSupervision({ document, storage: roleSessionStorage });

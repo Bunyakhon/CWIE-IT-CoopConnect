@@ -56,6 +56,7 @@ export function mountStaffCoopRequests({ document, storage, location, me = getCu
   function revoke() { authorized = false; eligibility.dispose(); consentSearch.dispose(); storage.removeItem(STAFF_TOKEN_KEY); root.replaceChildren(); clearDetail(); panel.hidden = true; closeModal?.(); controls(); location.replace('/login.html'); }
   function auth(error) { if ([401, 403].includes(error.status)) { revoke(); return true; } return false; }
   function failure(error) {
+    if (error.data?.code?.startsWith('F02_') && error.data.message) return error.data.message;
     if (error.status === 400) return 'ข้อมูลไม่ถูกต้อง กรุณาระบุเหตุผลไม่เกิน 2000 ตัวอักษร';
     if ([404, 409].includes(error.status)) return 'คำร้องเปลี่ยนแปลงแล้ว กรุณาตรวจสอบรายละเอียดล่าสุดก่อนยกเลิก';
     return 'ดำเนินการไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
@@ -153,7 +154,7 @@ export function mountStaffCoopRequests({ document, storage, location, me = getCu
       ? ['approved', 'document_issued'].includes(row.status)
         ? 'คำร้องอนุมัติแล้วและยังไม่เริ่มปฏิบัติงาน สามารถยกเลิกได้โดยระบุเหตุผลและยืนยันหนึ่งครั้ง ประวัติการอนุมัติเดิมยังคงอยู่'
         : 'คำร้องยังรอพิจารณา สามารถยกเลิกได้โดยระบุเหตุผลและยืนยันหนึ่งครั้ง'
-      : 'คำร้องนี้ไม่เข้าเงื่อนไขการยกเลิก คำร้องที่เริ่มปฏิบัติงานแล้วหรือสิ้นสุดกระบวนการแล้วจะไม่เปิดให้ยกเลิก';
+      : data.cancellation?.reason || 'คำร้องนี้ไม่เข้าเงื่อนไขการยกเลิก คำร้องที่เริ่มปฏิบัติงานแล้วหรือสิ้นสุดกระบวนการแล้วจะไม่เปิดให้ยกเลิก';
   }
   async function openDetail(id) {
     if (!live() || reading || (modalOpen && !submitting)) return false;
@@ -191,7 +192,9 @@ export function mountStaffCoopRequests({ document, storage, location, me = getCu
         return true;
       } catch (error) {
         if (auth(error) || !live()) return true;
-        if ([404, 409].includes(error.status)) { toast(failure(error), 'warning'); await Promise.all([refresh(), openDetail(id)]); return true; }
+        if ([404, 409].includes(error.status) || (error.status === 503 && error.data?.code?.startsWith('F02_'))) {
+          toast(failure(error), 'warning'); await Promise.all([refresh(), openDetail(id)]); return true;
+        }
         toast(failure(error), 'error'); throw Error(failure(error));
       } finally { submitting = false; loading(get('staffCoopCancel'), false, 'กำลังยกเลิก...'); controls(); }
     } });

@@ -158,13 +158,32 @@ function createStaffDocumentsService(m, { render = renderDevelopmentLetter, admi
     return { rows, total, limit, offset, filters: { periods } };
     });
   }
+  async function documentRevisionHistory(documents) {
+    if (!documents.length) return [];
+    const revisions = await m.CoopDocumentRevision.findAll({ where: { coop_document_id: { [Op.in]: documents.map(doc => doc.id) } }, attributes: ['id', 'coop_document_id', 'version', 'action', 'status', 'department_staff_id', 'super_admin_id', 'document_number', 'content_sha256', 'reason', 'createdAt'], include: staffInclude, order: [['created_at', 'ASC'], ['version', 'ASC']] });
+    // Resolve only actor references present in this authorized document history.
+    // A Teacher name is valid for an Admin only through that Admin membership.
+    const adminIds = [...new Set(revisions.filter(row => row.super_admin_id && !row.department_staff_id).map(row => row.super_admin_id))];
+    const admins = adminIds.length ? await m.SuperAdmin.findAll({ where: { id: { [Op.in]: adminIds } }, attributes: ['id', 'teacher_id', 'first_name', 'last_name'] }) : [];
+    const teacherIds = [...new Set(admins.map(admin => admin.teacher_id).filter(Boolean))];
+    const teachers = teacherIds.length ? await m.Teacher.findAll({ where: { id: { [Op.in]: teacherIds } }, attributes: ['id', 'first_name', 'last_name'] }) : [];
+    const teachersById = new Map(teachers.map(teacher => [teacher.id, teacher]));
+    const adminsById = new Map(admins.map(admin => [admin.id, admin.teacher_id ? teachersById.get(admin.teacher_id) : admin]));
+    return revisions.map(revision => {
+      let person;
+      if (revision.super_admin_id && !revision.department_staff_id) person = adminsById.get(revision.super_admin_id);
+      else if (revision.department_staff_id && !revision.super_admin_id && revision.staff?.id === revision.department_staff_id) person = revision.staff;
+      const actorName = [person?.first_name, person?.last_name].filter(name => typeof name === 'string' && name.trim()).map(name => name.trim()).join(' ');
+      return { ...revision.toJSON(), actor_name: actorName || null };
+    });
+  }
   async function detail(staffId, id) {
     uuid(id, 'request id'); await actor(staffId, undefined, true);
     const request = await m.CoopRequest.findByPk(id, { include: [{ model: m.Student, as: 'student', attributes: STUDENT_FIELDS }, { model: m.CoopRequestDeliveryMethod, as: 'deliveryMethods', attributes: ['method'] }, { model: m.JobPosting, as: 'jobPosting', attributes: ['id', 'title', 'description'] }] });
     if (!request) fail(404, 'ไม่พบคำร้อง');
     const history = await reviews(id);
     const documents = await m.CoopDocument.findAll({ where: { coop_request_id: id }, attributes: DOC_FIELDS, order: [['document_type', 'ASC']] });
-    const revisions = await m.CoopDocumentRevision.findAll({ where: { coop_document_id: { [Op.in]: documents.map(doc => doc.id) } }, attributes: ['id', 'coop_document_id', 'version', 'action', 'status', 'department_staff_id', 'super_admin_id', 'document_number', 'content_sha256', 'reason', 'createdAt'], include: [{ model: m.DepartmentStaff, as: 'staff', attributes: ['id', 'first_name', 'last_name'] }], order: [['created_at', 'ASC'], ['version', 'ASC']] });
+    const revisions = await documentRevisionHistory(documents);
     const savedCooperation = documents.find(doc => doc.document_type === 'cooperation');
     const hasResponseSchema = await responseSchemaReady();
     const company = hasResponseSchema ? await responseRead(id) : { response: null, history: [] };

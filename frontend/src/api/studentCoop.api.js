@@ -15,6 +15,13 @@ export const saveMyCoopProject = (topic, expectedTopic, options) => projectReque
 export const getMyProjectAdvisorRequest = options => projectRequest("/api/student-coop/project-advisor-request", options);
 export const getProjectAdvisorTeachers = options => projectRequest("/api/student-coop/project-advisors", options);
 export const requestMyProjectAdvisor = (teacherId, options) => projectRequest("/api/student-coop/project-advisor-request", { ...options, method: "POST", body: { teacher_id: teacherId } });
+async function projectAdvisorLifecycleRequest(id, action, options) {
+  const result = await projectRequest(`/api/coop-advising/requests/${encodeURIComponent(id)}${action}`, options);
+  if (result?.success !== true || !result.data) throw Object.assign(new Error("ข้อมูลตอบกลับไม่สมบูรณ์"), { status: 503 });
+  return result.data;
+}
+export const getMyProjectAdvisorLifecycle = (id, options) => projectAdvisorLifecycleRequest(id, "", options);
+export const confirmMyProjectAdvisor = (id, version, options) => projectAdvisorLifecycleRequest(id, "/student-confirm", { ...options, method: "POST", body: { expected_version: version } });
 export const getMyCoopProjectFiles = options => projectRequest("/api/student-coop/project-files", options);
 export function uploadMyCoopProjectFile(category, file, options) {
   if (!["project-book", "poster"].includes(category)) throw new Error("ประเภทไฟล์ไม่ถูกต้อง");

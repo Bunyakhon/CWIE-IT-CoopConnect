@@ -1,0 +1,18 @@
+.final-exam { min-width: 0; overflow-wrap: anywhere; }
+.final-exam :where(.final-exam-card) { margin-block: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.final-exam :where(.final-exam-grid) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-3); }
+.final-exam :where(.final-exam-actions) { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-2); }
+.final-exam :where(.final-exam-actions > label) { flex: 1 1 14rem; }
+.final-exam :where(label) { display: grid; gap: var(--space-1); min-width: 0; }
+.final-exam :where(input, select, textarea) { width: 100%; min-height: 44px; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-2); background: var(--surface); color: var(--text); font: inherit; }
+.final-exam :where(button) { min-height: 44px; max-width: 100%; white-space: normal; font: inherit; }
+.final-exam :where(button, input, select, textarea, summary, a):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.final-exam button:disabled { opacity: .65; cursor: not-allowed; }
+.final-exam [data-final-danger] { background: var(--surface); color: var(--color-danger); border: 1px solid var(--color-danger); }
+.final-exam [role="alert"] { color: var(--color-danger); }
+.final-exam :where(dt) { font-weight: 600; }
+.final-exam :where(dd) { margin: 0 0 var(--space-2); }
+.final-exam :where(ul) { padding-inline-start: var(--space-5); }
+.final-exam :where(summary) { cursor: pointer; padding-block: var(--space-2); }
+.final-exam [hidden] { display: none !important; }
+[data-final-staff-link][hidden] { display: none !important; }

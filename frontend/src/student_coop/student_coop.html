@@ -851,7 +851,6 @@
             </div>
           </div>
 
-          <section id="studentAnnualSchedule" class="annual-schedule-widget" aria-label="ปฏิทินกิจกรรมสหกิจศึกษา"></section>
           <div class="section-card coop-request-empty" id="coopRequestEmpty">
             <div class="coop-request-empty-layout">
               <span class="coop-request-empty-icon"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i></span>
@@ -1013,14 +1012,16 @@
             </div>
             <div class="form-group project-advisor-field">
               <label for="projectAdvisor">อาจารย์ที่ปรึกษาโครงการ</label>
-              <p id="projectAdvisorSelectionHelp" class="project-help">เมื่อเลือกอาจารย์ ระบบจะส่งคำขอยืนยันทันที การยืนยันอาจารย์แยกจากผลตรวจเอกสารและสถานะสอบ</p>
+              <p id="projectAdvisorSelectionHelp" class="project-help">เมื่อเลือกอาจารย์ ระบบจะส่งคำขอทันที เมื่ออาจารย์ตอบรับแล้ว ให้ตรวจสอบชื่อและยืนยันที่ปรึกษาของคุณ</p>
               <select id="projectAdvisor" disabled aria-describedby="projectAdvisorSelectionHelp projectAdvisorStatus projectAdvisorHelp">
                 <option value="">-- เลือกอาจารย์ --</option>
               </select>
-              <p id="projectAdvisorStatus" class="project-advisor-status" role="status" aria-live="polite" aria-busy="true"><span class="coop-status-badge project-advisor-badge">กำลังโหลดสถานะอาจารย์...</span></p>
+              <p id="projectAdvisorStatus" class="project-advisor-status" role="status" aria-live="polite" aria-busy="true" tabindex="-1"><span class="coop-status-badge project-advisor-badge">กำลังโหลดสถานะอาจารย์...</span></p>
               <p id="projectAdvisorHelp" class="project-help">เลือกอาจารย์เพื่อส่งคำขอยืนยัน หัวข้อโครงการบันทึกและแก้ไขได้ทันที</p>
               <p class="message" id="projectAdvisorMessage" role="status"></p>
+              <button type="button" class="btn-primary" id="confirmProjectAdvisorBtn" hidden disabled aria-describedby="projectAdvisorHelp">ยืนยันอาจารย์ที่ปรึกษาโครงการ</button>
               <button type="button" class="btn-secondary" id="retryProjectAdvisorBtn" hidden>ลองโหลดข้อมูลอาจารย์อีกครั้ง</button>
+              <button type="button" class="btn-secondary" id="resendProjectAdvisorBtn" hidden>ลองส่งคำขออีกครั้ง</button>
             </div>
 
             <div class="form-group project-topic-field">
@@ -1050,6 +1051,9 @@
           </section>
 
           <section id="co09Student" aria-label="การสอบหัวข้อโครงการสหกิจศึกษา CO-09"></section>
+          <section id="studentFinalExam" aria-labelledby="studentFinalExamHeading" hidden>
+            <h3 id="studentFinalExamHeading">ตารางสอบจบโครงการ 100%</h3>
+          </section>
 
           <!-- Retain the upload section ID for existing anchors and navigation callers. -->
           <section id="panel-report-upload" class="section-card project-upload-card" aria-labelledby="coopProjectUploadTitle">

@@ -153,16 +153,44 @@ teacher:create ถามข้อมูลสถาบันที่ผู้�
 
 ApprovedTeacher allowlistเก็บเฉพาะเครื่องที่ `backend/src/seeders/data/admin-target.local.json`: JSON objectมีเฉพาะ `first_name`, `last_name`, `academic_title` เป็นข้อความของบุคคลที่ได้รับอนุมัติจริง ไม่มีPassword/Email/Role. Localไฟล์รอบนี้คัดลอกค่าapprovedเดิมตรงตัว ไม่เปลี่ยนผู้ได้รับอนุมัติ. FreshCloneให้Operatorจัดเตรียมเอง; ขาด/ผิดรูปแบบจะfail closed และไม่ใช้proposed_roleจากTeacherSeedแทนallowlist. ค่าโหลดเฉพาะตอนAdminBootstrapต้องใช้ ไม่บังคับTeacher/Staff hidden-input helpersให้มีไฟล์นี้. คงStrongPassword/HiddenInput/ExplicitGrant/Idempotency/Teacher-backed architectureเดิม; ไม่ให้Headแก่SuperAdminอัตโนมัติ.
 
-## Local Development Teacher Seed
+## Local Development Personnel Data — 25 Records
 
-`teacher:seed` อ่าน private input `backend/src/seeders/data/teachers.seed.local.json` ที่ผู้ใช้จัดเตรียมเอง จำนวน23รายการ; ไม่สร้าง roster หรือเดาข้อมูลสถาบัน. Preview เป็นค่าเริ่มต้น ตรวจ JSON/Teacher Model และ duplicate email ข้าม Student/Teacher/DepartmentStaff/SuperAdmin/Company/Mentor ผ่าน read-only transaction แล้ว rollback; ไม่มี password prompt และไม่แสดงข้อมูลบุคลากร.
+Local Project นี้เตรียม private JSON เดิมครบ Teacher23/Staff2 แล้ว โดยรักษา Email และข้อมูลบัญชีเดิม ไม่ต้องสร้างไฟล์ใหม่จากตัวอย่างใน README. Teacher มี position หัวหน้าภาควิชา1/อาจารย์22 (รวม Teacher ที่มี Super Admin grant เดิม); Staff2 มี position เจ้าหน้าที่บริหารงานทั่วไปและชื่ออังกฤษจากข้อมูลผู้ใช้. position เป็นข้อมูลโปรไฟล์ ไม่กำหนด Role/Head/Admin Grant. ชื่ออังกฤษเป็น Development transliterations ที่ยังไม่ได้ยืนยันอย่างเป็นทางการ. ไฟล์บุคลากรไม่รวมใน Git/Fresh Clone/Docker Image และห้ามใช้กับ Production.
+
+### Database ปัจจุบัน — Apply SQL เท่านั้น
+
+จาก Project Root ใน **Windows CMD** ผู้ใช้รันไฟล์ที่เตรียมไว้แล้ว:
+
+```cmd
+docker compose exec -T postgres psql -X -U postgres -d cwie_system -v ON_ERROR_STOP=1 -v environment=development -v confirm=cwie_system -f - < backend\private\personnel-profile-update.sql
+```
+
+SQL ใช้รูปแบบ guard เดียวกับ teacher-english-names.sql: จำกัด development/PG16/public/cwie_system/Local Unix socket และใช้ Transaction. จับคู่ Email เต็มตรงตัวในตาราง Teacher/Staff ของแต่ละ Actor; เติม position/first_name_en/last_name_en แยกแต่ละช่องเฉพาะ NULL/ว่าง/whitespace ไม่ทับค่าที่ผู้ใช้แก้เอง ไม่แตะ Password/Role/Head/Admin Grant/Status/email_verified/updated_at และไม่ INSERT. แสดง UPDATED/UNCHANGED/NOT_FOUND รายบัญชีพร้อมยอดรวม; ยืนยันผลเมื่อ COMMIT สำเร็จเท่านั้น. รันซ้ำได้โดยไม่ทับช่องที่มีค่า เก็บผลที่มีข้อมูลบุคลากรไว้เฉพาะเครื่อง. ถ้า position เดิมมีค่าแม้ต่างจาก Seed จะคงเดิมตามกติกาไม่ทับข้อมูล; NOT_FOUND ต้องตรวจตัวตน/บัญชีจริงก่อน ไม่ Seed ทั้งระบบเพื่อแก้ผลนี้อัตโนมัติ.
+
+ไม่ต้อง Reset/Reseed/Apply Schema และไม่ต้องรัน teacher-english-names.sql เดิมซ้ำ; ไฟล์เดิมคงไว้เป็นประวัติการ Apply ก่อนหน้า. Codex สร้างไฟล์เท่านั้น **ยังไม่ได้ Apply SQL หรือ Seed Database**.
+
+### ติดตั้งใหม่ — Seed เมื่อ Fresh Schema พร้อมแล้วเท่านั้น
+
+ใช้หลังผู้ดำเนินงานเตรียม Schema ตาม Runbook และทบทวน private input/ready_for_import เดิมแล้ว; ไม่ใช่ขั้นตอนสำหรับ Database ปัจจุบันด้านบน. Teacher มาก่อน Staff เพราะ Staff ตรวจภาควิชาจาก Teacher ที่มีอยู่. คำสั่งไม่มี --apply เป็น Preview; Apply ต้อง Interactive Terminal และรับ Password แบบซ่อนผ่าน Helper/Model Hooks เดิม:
 
 ```cmd
 docker compose run --rm --no-deps backend npm run teacher:seed
 docker compose run --rm --no-deps backend npm run teacher:seed -- --apply --confirm=cwie_system
+docker compose run --rm --no-deps backend npm run staff:seed
+docker compose run --rm --no-deps backend npm run staff:seed -- --apply --confirm=cwie_system
 ```
 
-Apply ใช้ Development/PG16/public/cwie_system/LocalHost/Port guards เดิม และต้องมี `ready_for_import: true` หลังผู้ใช้ทบทวนข้อมูลเอง; หากเป็นfalse ให้คงPreviewและหยุดApply. Emailยังเป็นdraft/unverified ไม่ถือว่าverifiedจากการนำเข้า. ต้องใช้InteractiveTerminal กรอกและยืนยันรหัสผ่านทดสอบแบบซ่อนผ่านHelperเดิม; ไม่อ่านรหัสผ่านจากJSON/Environment/Arguments ไม่บันทึกรหัสผ่านลงSourceหรือREADME. Legacy password metadata ในJSONถูกละเว้น; ผู้ใช้ควรนำออกจากprivate inputเอง. ใช้Teacher Model validation/bcrypt hookเดิม ไม่ลดPolicyของteacher:createหรือAdminGrant.
+Seeder ไม่ Grant Head/Admin ตาม position หรือ proposed_role และไม่เปลี่ยนบัญชีเดิม; การกำหนดสิทธิ์ใช้ขั้นตอนที่ได้รับอนุมัติเดิมแยกต่างหาก. ไม่ต้องรัน Admin Bootstrap ซ้ำสำหรับบัญชีเดิมในงานนี้.
+
+## Local Development Teacher Seed
+
+`teacher:seed` อ่าน private input `backend/src/seeders/data/teachers.seed.local.json` เดิมจำนวน23รายการที่จัดเตรียมแล้วใน Local นี้จากข้อมูลผู้ใช้ ไม่เดา Email หรือข้อมูลสถาบัน. Preview เป็นค่าเริ่มต้น ตรวจ JSON/Teacher Model และ duplicate email ข้าม Student/Teacher/DepartmentStaff/SuperAdmin/Company/Mentor ผ่าน read-only transaction แล้ว rollback; ไม่มี password prompt และไม่แสดงข้อมูลบุคลากร.
+
+รองรับ `first_name_en`/`last_name_en` เดิม (optional เพื่อรองรับ private input รุ่นก่อน) และแปลงเป็นตัวพิมพ์ใหญ่ตาม Teacher Model ก่อนสร้างบัญชีใหม่. Seed note ระบุว่าชื่ออังกฤษเป็นข้อมูลถอดเสียงสำหรับ Development ที่ยังไม่ได้ยืนยันอย่างเป็นทางการ; ไม่เปลี่ยนชื่อไทย/Email/Role/Status/Password/email_verified. บัญชีเดิมยังถูก skip และไม่ถูกแก้ Profile โดย Seeder.
+
+รองรับ position เดิมและกำหนดครบใน private JSON แล้ว โดยไม่เปลี่ยนชื่อไทย/อังกฤษ คำนำหน้า Email Password metadata proposed_role status หรือ email_verified เดิม. Seeder บันทึก position ของบัญชีใหม่เท่านั้น; position/ชื่ออังกฤษของบัญชีเดิมไม่ใช่ identity conflict และจะไม่ถูกแก้ทับ แม้ต่างจาก Seed. สำหรับบัญชีเดิมใช้ personnel-profile-update.sql และคำสั่งส่วน Database ปัจจุบันด้านบน; คำสั่ง Seed แยกไว้เฉพาะติดตั้งใหม่.
+
+Apply ใช้ Development/PG16/public/cwie_system/LocalHost/Port guards เดิม และต้องมี `ready_for_import: true` หลังผู้ใช้ทบทวนข้อมูลเอง; หากเป็นfalse ให้คงPreviewและหยุดApply. Emailยังเป็นdraft/unverified ไม่ถือว่าverifiedจากการนำเข้า. ต้องใช้InteractiveTerminal กรอกและยืนยันรหัสผ่านทดสอบแบบซ่อนผ่านHelperเดิม; ไม่อ่านรหัสผ่านจากJSON/Environment/Arguments ไม่บันทึกรหัสผ่านลงSourceหรือREADME. Legacy password metadata ในJSONคงเดิมตามขอบเขตงานแต่ถูกละเว้น ไม่ใช่credential inputของSeeder. ใช้Teacher Model validation/bcrypt hookเดิม ไม่ลดPolicyของteacher:createหรือAdminGrant.
 
 ตรวจและvalidateทุกบัญชีก่อนINSERT; Applyล็อกActorTablesชั่วคราวเพื่อป้องกันConcurrentCrossActorEmailCollision ใช้Transactionเดียวทั้งหมด. ExistingTeacherที่ข้อมูลตรงกันถูกskipและไม่เปลี่ยนPassword/Role/Profile; EmailหรือIdentityConflictใด ๆ ยกเลิกทั้งชุด. ไม่เพิ่มProgram/Major ไม่ใช้proposed_roleเพื่อGrant ไม่ส่งEmail/สร้างGoogleIdentity/เปิดExternalAuth. การให้Head/Adminเป็นคำสั่งแยกตามPolicyเดิม; AdminGrantต้องเปลี่ยนPasswordให้ผ่านPolicyเดิมก่อน.
 
@@ -184,9 +212,9 @@ bootstrapSuperAdmin.js ส่งต่อให้ assignTeacherAdmin.js เด�
 
 ## Local Development Department Staff Seed
 
-`staff:seed` และคำสั่งเดิม `staff:create` ใช้entry `createDepartmentStaff.js` เดียวกัน; ไม่มีargumentsหรือใช้ --preview จะPreviewผ่านread-only transactionแล้วrollback. ตามworkflowใหม่ข้อมูลบัญชีมาจากprivate JSONเท่านั้น ไม่อ่านDEPARTMENT_STAFF_*หรือpasswordจากenvironment. ผู้ใช้จัดเตรียม `backend/src/seeders/data/staff.seed.local.json` เอง; ไม่สร้างรายชื่อหรือprivate seed fileให้.
+`staff:seed` และคำสั่งเดิม `staff:create` ใช้entry `createDepartmentStaff.js` เดียวกัน; ไม่มีargumentsหรือใช้ --preview จะPreviewผ่านread-only transactionแล้วrollback. ข้อมูลบัญชีมาจากprivate JSONเท่านั้น ไม่อ่านDEPARTMENT_STAFF_*หรือpasswordจากenvironment. Local `backend/src/seeders/data/staff.seed.local.json` เดิมมี2รายการพร้อม Email อยู่แล้ว; รอบนี้ Reuse โดยคงข้อมูลเดิมและเพิ่มชื่ออังกฤษ ไม่สร้างบัญชีหรือเดา Email ใหม่.
 
-โครงสร้างด้านล่างเป็นtemplate ต้องแทนที่placeholdersก่อนใช้งาน; ไฟล์ต้องเป็นUTF-8ไม่เกิน1MiB และstaffเป็นarrayหนึ่งรายการขึ้นไป ไม่จำกัดจำนวนตายตัว:
+โครงสร้างด้านล่างใช้สำหรับอ้างอิงเท่านั้น ไม่ต้องสร้างไฟล์จาก template นี้ในงานรอบนี้; ไฟล์จริงเตรียมแล้ว เป็นUTF-8ไม่เกิน1MiB และstaffเป็นarrayหนึ่งรายการขึ้นไป ไม่จำกัดจำนวนตายตัว:
 
 ```json
 {
@@ -197,6 +225,9 @@ bootstrapSuperAdmin.js ส่งต่อให้ assignTeacherAdmin.js เด�
     {
       "first_name": "<approved first name>",
       "last_name": "<approved last name>",
+      "first_name_en": "<development transliteration>",
+      "last_name_en": "<development transliteration>",
+      "position": "<approved profile position>",
       "email": "<approved lowercase email>",
       "department": "<exact existing Teacher.department>",
       "status": "active",
@@ -207,16 +238,11 @@ bootstrapSuperAdmin.js ส่งต่อให้ assignTeacherAdmin.js เด�
 }
 ```
 
-Requiredfieldsตามtemplate; first_name/last_nameยาว1–100, department1–255, email3–254และผ่านModel email validation. ห้ามleading/trailing whitespace/controlcharacters; emailต้องlowercase. positionเป็นoptionaltext1–255; root note/email_patternเป็นoptional descriptive strings โดยemail_patternไม่กำหนดAuthorizationหรือบังคับDomainเอง. Unknownfields/Password/Program/Major/Privilegefieldsถูกปฏิเสธ. statusรองรับactiveเท่านั้นซึ่งmapเป็นis_active=true; email_verified=false/proposed_roleเป็นmetadata ไม่persistเป็นสิทธิ์หรือหลักฐานownership. Staff Modelไม่มีemail_verifiedจึงไม่อ้างว่าได้เก็บverificationflagในDatabase.
-
-```cmd
-docker compose run --rm --no-deps backend npm run staff:seed
-docker compose run --rm --no-deps backend npm run staff:seed -- --apply --confirm=cwie_system
-```
+first_name/last_nameยาว1–100, department1–255, email3–254และผ่านModel email validation. ห้ามleading/trailing whitespace/controlcharacters; emailต้องlowercase. position/first_name_en/last_name_en เป็นoptionaltext1–255 เพื่อรองรับ input รุ่นก่อน; ชื่ออังกฤษถูกแปลง uppercase และ validate ตามModelเดิมก่อนสร้างบัญชี. root note/email_patternเป็นoptional descriptive strings โดยemail_patternไม่กำหนดAuthorizationหรือบังคับDomainเอง. Unknownfields/Password/Program/Major/Privilegefieldsถูกปฏิเสธ. statusรองรับactiveเท่านั้นซึ่งmapเป็นis_active=true; email_verified=false/proposed_roleเป็นmetadata ไม่persistเป็นสิทธิ์หรือหลักฐานownership. Staff Modelไม่มีemail_verifiedจึงไม่อ้างว่าได้เก็บverificationflagในDatabase. คำสั่งติดตั้งใหม่และ SQL สำหรับบัญชีเดิมแยกไว้ด้านบน; Staff note ระบุว่าชื่ออังกฤษเป็น Development transliterations ที่ยังไม่ได้ยืนยันอย่างเป็นทางการ.
 
 หลังผู้ใช้reviewinputแล้วจึงตั้งready_for_import=trueก่อนApply. Applyต้องInteractiveTTY รับ/ยืนยันรหัสผ่านทดสอบแบบซ่อนผ่านbootstrapSuperAdmin.hiddenเดิม ไม่ใส่PasswordในJSON/CMD/README/Handoff. Modelเดิมรองรับรหัสผ่านDevelopment9ตัวอักษร; ไม่เปลี่ยนPolicy/Model ใช้bcrypt cost10ผ่านbeforeValidate hook และจำกัดไม่เกิน72 UTF-8 bytes. Previewvalidateเฉพาะseedfieldsโดยไม่มีPasswordHash; ApplyvalidateModelเต็มทุกpendingaccountก่อนINSERT.
 
-ใช้localConnection/preflightเดิม จำกัดNODE_ENV=development, LocalHost/Port5432, PG16/public/cwie_systemและไม่recovery. ตรวจDepartmentแบบexactกับTeacherที่มีอยู่ พร้อมEmailข้ามStudent/Teacher/DepartmentStaff/SuperAdmin/Company/Mentorรวมnormalized_emailของCompany แม้Inactive/Archived. Applyใช้advisorylockและActorTableLocksเรียงลำดับตามTeacherSeeder แล้วตรวจconflictsซ้ำในTransactionเดียว. บัญชีเดิมที่fieldsตรงกันจะskipโดยไม่เปลี่ยนPassword/Profile/Permissions; mismatches/duplicateidentityในDepartment/unknownDepartmentยกเลิกทั้งชุด ไม่reactivateบัญชีเดิม. ไม่สร้างGrant row/Head/Admin; active Staff ใช้สิทธิ์พื้นฐานและ Catalog IT/INE ตามบทบาท ไม่เพิ่มProgram/Major ไม่ส่งEmail/สร้างGoogleIdentity/เปิดExternalAuth.
+ใช้localConnection/preflightเดิม จำกัดNODE_ENV=development, LocalHost/Port5432, PG16/public/cwie_systemและไม่recovery. ตรวจDepartmentแบบexactกับTeacherที่มีอยู่ พร้อมEmailข้ามStudent/Teacher/DepartmentStaff/SuperAdmin/Company/Mentorรวมnormalized_emailของCompany แม้Inactive/Archived. Applyใช้advisorylockและActorTableLocksเรียงลำดับตามTeacherSeeder แล้วตรวจconflictsซ้ำในTransactionเดียว. บัญชีเดิมที่identity/statusตรงกันจะskipโดยไม่เปลี่ยนPassword/Profile/Permissions; position/ชื่ออังกฤษที่ต่างจากSeedยังคงเดิมและใช้ SQL เติมเฉพาะช่องว่าง ส่วน identity/status mismatch/duplicateidentityในDepartment/unknownDepartmentยกเลิกทั้งชุด ไม่reactivateบัญชีเดิม. ไม่สร้างGrant row/Head/Admin; active Staff ใช้สิทธิ์พื้นฐานและ Catalog IT/INE ตามบทบาท ไม่เพิ่มProgram/Major ไม่ส่งEmail/สร้างGoogleIdentity/เปิดExternalAuth.
 
 Private *.local.jsonถูกGitIgnoreและExcludeจากRoot/BackendDockerBuildContextตามrulesเดิม; CLIผ่านLocalComposeใช้bindmount ไม่ฝังJSONลงImage. DraftEmails/รหัสผ่านทดสอบใช้เฉพาะLocalDevelopment. TableLocksอาจblockwritesชั่วคราวหรือtimeout; Previewเป็นข้อมูลขณะตรวจ ไม่ยืนยันผลApply/PasswordPolicy/Concurrency. **Tests: NOT RUN — USER-OWNED TESTING.**
 

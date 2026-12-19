@@ -37,6 +37,7 @@ function mountStudentPlacementRoutes(router, m) {
   const recommendation = createCompanyRecommendationService(m);
   router.get('/work-location', placementAction(req => { object(req.query, [], { empty: true }); return location.read(req.user); }));
   router.put('/work-location', placementAction(req => location.save(req.user, req.body)));
+  router.delete('/work-location', placementAction(req => location.remove(req.user, req.body)));
   router.post('/work-location/link', placementAction(req => location.link(req.user, req.body)));
   router.get('/company-recommendation', placementAction(req => { object(req.query, [], { empty: true }); return recommendation.read(req.user); }));
   router.put('/company-recommendation', placementAction(req => recommendation.save(req.user, req.body)));

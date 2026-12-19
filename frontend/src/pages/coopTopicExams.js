@@ -1,6 +1,7 @@
 import { topicExamClient } from '../api/coopTopicExams.api.js';
 import { showToast, showConfirmModal } from '../ui/feedback.js';
 import { node, renderDetail, reviewLabels, examLabels, roleLabels, transitions, name, date, bangkokInput, bangkokISO } from './coopTopicExamView.js';
+import { createTopicResultView } from './coopTopicResultView.js';
 import '../styles/coop_topic_exams.css';
 import { documentUrl } from '../validators/projectDocumentUrl.js';
 
@@ -27,6 +28,21 @@ export function renderStaffExamTable(document, root, rows, onOpen) {
       el('td', row.exam.committee.map(member => (member.teacher ? name(member.teacher) : 'ยังไม่ระบุชื่อกรรมการ') + ' (' + (roleLabels[member.role] || member.role) + ')').join(', ') || 'ยังไม่ระบุกรรมการ'), action);
     body.append(line);
   }
+}
+
+function historyAction(entry, previous) {
+  if (entry.snapshot?.action === 'retake') return 'จัดสอบรอบใหม่หลังผลไม่ผ่าน';
+  if (entry.snapshot?.action === 'new-topic') return 'จัดสอบสำหรับหัวข้อใหม่';
+  const status = entry.snapshot?.status;
+  if (status === 'cancelled') return 'ยกเลิกการสอบ';
+  if (status === 'rescheduled') return 'เลื่อนสอบ';
+  if (status === 'completed') return 'บันทึกว่าสอบเสร็จสิ้น';
+  if (status === 'scheduled') {
+    if (entry.version === 1) return 'จัดตารางสอบ';
+    if (previous?.snapshot?.status === 'cancelled') return 'จัดตารางอีกครั้งหลังยกเลิก';
+    if (previous) return 'แก้ไขตารางสอบ';
+  }
+  return 'บันทึกตารางสอบ';
 }
 
 export function mountTopicExams({ document, container, role = 'student', client = topicExamClient(role), toast = showToast, confirm = showConfirmModal, view = null } = {}) {
@@ -74,6 +90,16 @@ export function mountTopicExams({ document, container, role = 'student', client 
   let current = null, teachers = [], page = 1, hasNext = false, busy = false, dirty = false, conflict = false, readFailed = false, serial = 0, session = client.getToken(), revoked = false;
   let previewUrl = null;
   const dirtyForms = new Set();
+  let retake = null, resultView = null;
+  if (manager) {
+    const cancel = el('button', 'ออกจากการจัดสอบรอบใหม่');
+    cancel.type = 'button'; cancel.dataset.co09 = 'cancelRetake'; cancel.hidden = true;
+    get('schedule').after(cancel);
+    const notice = el('p', 'ล็อกกรรมการ วัน เวลา และสถานที่หลังมีการยืนยันผลแล้ว');
+    notice.dataset.co09 = 'committeeLockNotice'; notice.hidden = true;
+    get('schedule').before(notice);
+    cancel.addEventListener('click', () => mayReload(() => readDetail(detailPath())));
+  }
   if (role === 'staff') { detailDialog = workspaceUi(document).modal(container); detailDialog.panel.classList.add('co09-widget', 'co09-staff-dialog'); container.staffCanLeave = () => !busy && !dirty && !detailDialog.isOpen; }
   const live = () => !revoked && !!session && client.getToken() === session;
   function clearPreview() { get('pdfPreview')?.remove(); if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = null; }
@@ -85,7 +111,20 @@ export function mountTopicExams({ document, container, role = 'student', client 
     if (!current) for (const control of get('workspace').querySelectorAll('button,input,select,textarea')) control.disabled = true;
     if (detailDialog) { detailDialog.busy = busy; detailDialog.dirty = dirty; get('refresh').hidden = !readFailed; }
     if (!manager && view) get('refresh').hidden = !readFailed && !conflict;
-    if (manager) { get('prev').disabled ||= page === 1; get('next').disabled ||= !hasNext; if (current?.exam.status === 'completed') get('schedule').querySelector('fieldset').disabled = true; }
+    if (manager) {
+      get('prev').disabled ||= page === 1; get('next').disabled ||= !hasNext;
+      get('schedule').querySelector('fieldset').disabled = busy || !current || !live() || (current.exam.status === 'completed' && !retake);
+      const locked = Boolean(current?.exam.committee_locked && !retake);
+      get('committeeLockNotice').hidden = !locked;
+      if (locked) {
+        get('add').disabled = true;
+        for (const control of get('committee').querySelectorAll('button,select')) control.disabled = true;
+        for (const field of ['day','start','end','mode','location','meeting_url']) input('schedule',field).disabled = true;
+        const status = input('schedule','status');
+        for (const option of status.options) option.disabled = ![current.exam.status, 'completed'].includes(option.value);
+        if (status.selectedOptions[0]?.disabled) status.value = current.exam.status;
+      }
+    }
   }
   function failure(error) {
     if (role === 'staff') readFailed = ![401, 403].includes(error.status);
@@ -101,25 +140,108 @@ export function mountTopicExams({ document, container, role = 'student', client 
     try { await action(); } catch (error) { failure(error); } finally { busy = false; view?.setBusy?.(container, false); controls(); }
   }
   const detailPath = () => manager ? `/manage/students/${current.student.id}` : '/me';
+  function newResultView() {
+    const path = `${detailPath()}/result`;
+    return createTopicResultView(document, { load: () => client.call(path), onRetake: manager ? beginRetake : null,
+      parentModal: detailDialog?.parent, confirm,
+      canMutate: () => live() && !busy && !!current && `${detailPath()}/result` === path && (!detailDialog || detailDialog.isOpen),
+      onLoaded: result => {
+        if (manager && current && result?.schedule_version === current.exam.version && result.committee_locked) { current.exam.committee_locked = true; controls(); }
+      },
+      onOpenRevision: manager ? ({ attempt_id, result_revision, schedule_version }, reason) => client.call(`${path}/revision`, {
+        method: 'POST', version: schedule_version, body: { attempt_id, result_revision, reason },
+      }) : null,
+    });
+  }
+  function invalidateResult() {
+    if (!current || !resultView?.isConnected) return;
+    const next = newResultView();
+    const wasOpen = resultView.open;
+    resultView.replaceWith(next); resultView = next;
+    next.open = wasOpen;
+  }
   function render(resetForm) {
-    clearPreview(); const { documentCard, uploadTarget = documentCard, urlTarget = documentCard } = (view?.renderDetail || renderDetail)(document, get('detail'), current);
+    clearPreview(); const { documentCard, examCard, uploadTarget = documentCard, urlTarget = documentCard } = (view?.renderDetail || renderDetail)(document, get('detail'), current);
+    resultView = examCard ? newResultView() : null;
+    if (resultView) examCard.append(resultView);
     uploadTarget.append(documentControls.files);
     if (!manager) { uploadTarget.append(documentControls.upload); urlTarget.append(documentControls.url); }
     get('workspace').hidden = false;
-    if (detailDialog && !detailDialog.isOpen) { const workspace = get('workspace'); detailDialog.body.append(workspace); detailDialog.open('รายละเอียด CO-09 · ' + name(current.student), document.activeElement, () => { clearPreview(); container.append(workspace); workspace.hidden = true; dirty = false; dirtyForms.clear(); }); }
+    if (detailDialog && !detailDialog.isOpen) { const workspace = get('workspace'); detailDialog.body.append(workspace); detailDialog.open('รายละเอียด CO-09 · ' + name(current.student), document.activeElement, () => { clearPreview(); container.append(workspace); workspace.hidden = true; retake = null; dirty = false; dirtyForms.clear(); }); }
     get('fileActions').hidden = !current.document.file;
     get('identity').replaceChildren(el('p', `${current.student.student_id} · ${name(current.student)} · ${current.student.major || '-'}`), el('p', `อาจารย์ที่ปรึกษาโครงการ: ${name(current.advisor)}`));
     if (!manager) { if (!dirtyForms.has('url')) { input('url','document_url').value = current.document.document_url; urlError(); } return; }
     if (!dirtyForms.has('review') || resetForm === 'review') { input('review','review_status').value = current.document.review_status === 'needs_revision' ? 'needs_revision' : 'approved'; input('review','review_reason').value = current.document.review_reason || ''; }
     if (!dirtyForms.has('schedule') || resetForm === 'schedule') {
-    const exam = current.exam, start = bangkokInput(exam.starts_at), end = bangkokInput(exam.ends_at), statuses = transitions[exam.status] || [];
+    const exam = retake ? { committee: [] } : current.exam, start = bangkokInput(exam.starts_at), end = bangkokInput(exam.ends_at), statuses = retake ? ['scheduled'] : transitions[exam.status] || [];
     input('schedule','status').replaceChildren(...statuses.map(status => { const opt = el('option', examLabels[status]); opt.value = status; return opt; }));
     for (const [key, value] of Object.entries({ day: start.slice(0,10), start: start.slice(11), end: end.slice(11), mode: exam.mode || 'onsite', location: exam.location || '', meeting_url: exam.meeting_url || '', notes: exam.notes || '', reason: '' })) input('schedule',key).value = value;
-    get('schedule').querySelector('fieldset').disabled = exam.status === 'completed';
+    get('schedule').querySelector('fieldset').disabled = !retake && exam.status === 'completed';
     get('committee').replaceChildren(); for (const member of exam.committee) addCommittee(member);
     }
-    get('history').replaceChildren(el('h4','ประวัติกำหนดการ'));
-    for (const entry of current.exam.history || []) get('history').append(el('p', `ครั้งที่ ${entry.version} · ${examLabels[entry.snapshot.status]} · ${date(entry.snapshot.starts_at)} – ${date(entry.snapshot.ends_at)} · ${entry.snapshot.location || '-'} · ${entry.snapshot.reason || ''}`));
+    get('schedule').querySelector('legend').textContent = retake?.kind === 'new-topic' ? 'จัดสอบ CO-09 สำหรับหัวข้อใหม่' : retake ? 'จัดสอบ CO-09 รอบใหม่' : 'จัดตารางสอบหัวข้อโครงการ CO-09';
+    get('schedule').querySelector('button[type="submit"]').textContent = retake ? 'บันทึกตารางสอบรอบใหม่' : 'บันทึกตารางสอบ';
+    get('cancelRetake').hidden = !retake;
+    renderHistory();
+  }
+  function beginRetake(result, kind) {
+    if (!live() || busy || retake || !current) return;
+    if (conflict || result.schedule_version !== current.exam.version) {
+      say('ตารางสอบเปลี่ยนแล้ว กรุณาโหลดรายละเอียดล่าสุดก่อนจัดสอบใหม่', true);
+      return;
+    }
+    const start = () => {
+      if (!live() || busy || retake || !current || result.schedule_version !== current.exam.version) return;
+      retake = { ...result, kind }; render('schedule');
+      dirtyForms.add('schedule'); dirty = true; controls();
+      say(kind === 'new-topic' ? `กำลังจัดสอบสำหรับหัวข้อ: ${result.current_topic}` : 'กรอกกำหนดสอบและเลือกกรรมการสำหรับรอบใหม่');
+      input('schedule', 'day').focus();
+    };
+    if (!dirtyForms.has('schedule')) start();
+    else confirm({ parentModal: detailDialog?.parent, title: 'เริ่มจัดสอบรอบใหม่', message: 'การเริ่มรอบใหม่จะแทนที่ร่างตารางเดิมที่ยังไม่บันทึก', onConfirm: start });
+  }
+  function renderHistory() {
+    const root = get('history'), exam = current.exam, history = exam.history || [];
+    root.replaceChildren(el('h4', 'ประวัติกำหนดการ'));
+    if (exam.version > 0 && !history.some(entry => entry.version === exam.version)) {
+      const retry = el('button', 'โหลดประวัติอีกครั้ง');
+      retry.type = 'button'; retry.disabled = busy || !live();
+      retry.addEventListener('click', () => run(async () => {
+        const loaded = await refreshHistory();
+        if (live()) say(loaded ? 'โหลดประวัติล่าสุดแล้ว' : 'ยังยืนยันประวัติล่าสุดไม่ได้ กรุณาลองใหม่', !loaded);
+      }));
+      root.append(el('p', 'ยังโหลดประวัติของเวอร์ชันปัจจุบันไม่ได้'), retry);
+    } else if (!history.length) root.append(el('p', 'ยังไม่มีประวัติกำหนดการ'));
+    const list = el('ol');
+    history.forEach((entry, index) => {
+      const snapshot = entry.snapshot || {}, item = el('li');
+      const previous = history[index + 1]?.version === entry.version - 1 ? history[index + 1] : null;
+      item.append(el('strong', `เวอร์ชัน ${entry.version} · ${historyAction(entry, previous)}`),
+        el('p', `สถานะตาราง: ${examLabels[snapshot.status] || 'ไม่ระบุ'} · บันทึกเมื่อ ${date(entry.createdAt)} · ผู้ดำเนินการ: ${entry.actor || 'ไม่ระบุ'}`));
+      if (snapshot.starts_at && snapshot.ends_at) item.append(el('p', `กำหนดสอบ: ${date(snapshot.starts_at)} – ${date(snapshot.ends_at)} (Asia/Bangkok)`));
+      if (snapshot.mode === 'online') item.append(el('p', 'รูปแบบสอบ: ออนไลน์'));
+      else if (snapshot.location) item.append(el('p', `สถานที่สอบ: ${snapshot.location}`));
+      if (snapshot.reason) item.append(el('p', `เหตุผล: ${snapshot.reason}`));
+      list.append(item);
+    });
+    if (history.length) root.append(list);
+  }
+  async function refreshHistory() {
+    const exam = current.exam;
+    try {
+      const result = await client.call(detailPath());
+      if (!live()) { wipe(); return false; }
+      const latest = result.data?.exam;
+      if (latest?.id !== exam.id || !Array.isArray(latest.history)) return false;
+      // Keep the editor on its acknowledged revision; history reload must not
+      // replace unrelated drafts or rebase a stale schedule form.
+      exam.history = latest.history.filter(entry => entry.version <= exam.version);
+      renderHistory();
+      return exam.history.some(entry => entry.version === exam.version);
+    } catch {
+      if (!live()) wipe();
+      return false;
+    }
   }
   function addCommittee(member = {}) {
     const row = el('div', undefined, 'co09-committee-row'), teacherLabel = el('label','อาจารย์กรรมการ'), select = el('select'); select.required = true; select.dataset.teacher = 'true';
@@ -131,7 +253,7 @@ export function mountTopicExams({ document, container, role = 'student', client 
     for (const [key,label] of Object.entries(roleLabels)) { const option = el('option',label); option.value = key; roles.append(option); } roles.value = member.role || 'member'; roleLabel.append(roles);
     const remove = el('button','ลบกรรมการ'); remove.type = 'button'; remove.addEventListener('click', () => { row.remove(); dirty = true; dirtyForms.add('schedule'); controls(); }); row.append(teacherLabel,roleLabel,remove); get('committee').append(row);
   }
-  async function readDetail(path) { const response = await client.call(path); if (!live()) return wipe(); current = response.data; readFailed = false; conflict = false; dirty = false; dirtyForms.clear(); render(); say(manager ? 'โหลดข้อมูลล่าสุดแล้ว' : ''); }
+  async function readDetail(path) { const response = await client.call(path); if (!live()) return wipe(); current = response.data; retake = null; readFailed = false; conflict = false; dirty = false; dirtyForms.clear(); render(); say(manager ? 'โหลดข้อมูลล่าสุดแล้ว' : ''); }
   async function mayReload(action) {
     if (!dirty && !conflict) return run(action);
     confirm({ parentModal: detailDialog?.parent, title: 'โหลดข้อมูลล่าสุด', message: 'ร่างที่ยังไม่บันทึกจะถูกแทนที่ กรุณาตรวจสอบข้อมูลล่าสุดก่อนแก้ไขหรือบันทึกอีกครั้ง', confirmLabel: 'โหลดข้อมูลล่าสุด', onConfirm: () => run(action) });
@@ -155,13 +277,15 @@ export function mountTopicExams({ document, container, role = 'student', client 
   async function save(path, options, apply) {
     if (conflict) { say('โปรดโหลดรายละเอียดล่าสุดเพื่อตรวจสอบก่อนบันทึกซ้ำ', true); return; }
     const result = await client.call(path, options); if (!live()) return wipe();
-    const savedForm = path.endsWith('/review') ? 'review' : path.endsWith('/schedule') ? 'schedule' : path.endsWith('document-url') ? 'url' : 'upload';
+    const savedForm = path.endsWith('/review') ? 'review' : /\/(schedule|retake|new-topic)$/.test(path) ? 'schedule' : path.endsWith('document-url') ? 'url' : 'upload';
     apply(result.data); dirtyForms.delete(savedForm); dirty = dirtyForms.size > 0; conflict = false; render(savedForm); say('บันทึกสำเร็จ'); toast('บันทึก CO-09 สำเร็จ','success');
     if (manager) {
-      // Refresh only the queue: keep unrelated review/schedule drafts in place.
-      // A list-read failure cannot undo or misreport an acknowledged save.
-      try { await refresh(); if (live()) say('บันทึกสำเร็จ'); }
-      catch { if (!live()) wipe(); else { readFailed = true; say('บันทึกสำเร็จ แต่โหลดรายการล่าสุดไม่สำเร็จ กรุณาลองใหม่', true); } }
+      // Read back persisted history without replacing drafts or fabricating an event.
+      const historyLoaded = savedForm !== 'schedule' || await refreshHistory();
+      if (!live()) return;
+      const message = historyLoaded ? 'บันทึกสำเร็จ' : 'บันทึกสำเร็จ แต่ยังโหลดประวัติล่าสุดไม่ได้';
+      try { await refresh(); if (live()) say(message, !historyLoaded); }
+      catch { if (!live()) wipe(); else { readFailed = true; say(`${message} · โหลดรายการล่าสุดไม่สำเร็จ กรุณาลองใหม่`, true); } }
     }
   }
   get('refresh').addEventListener('click', () => manager ? run(refresh) : mayReload(refresh));
@@ -186,7 +310,16 @@ export function mountTopicExams({ document, container, role = 'student', client 
       event.preventDefault(); const field = key => input('schedule',key).value;
       const committee = [...get('committee').children].map(row => ({ teacher_id: row.querySelector('[data-teacher]').value, role: row.querySelector('[data-role]').value }));
       const body = { status: field('status'), starts_at: bangkokISO(field('day') && field('start') ? `${field('day')}T${field('start')}` : ''), ends_at: bangkokISO(field('day') && field('end') ? `${field('day')}T${field('end')}` : ''), mode: field('mode'), location: field('location'), meeting_url: field('meeting_url'), notes: field('notes'), reason: field('reason'), committee };
-      run(() => save(`${detailPath()}/schedule`, { method: 'PUT', version: current.exam.version, body }, data => { current.exam = { ...data, history: [{ version: data.version, snapshot: data }, ...(current.exam.history || [])] }; }));
+      const apply = data => { current.exam = { ...data, history: current.exam.history || [] }; retake = null; };
+      if (!retake) {
+        run(() => save(`${detailPath()}/schedule`, { method: 'PUT', version: current.exam.version, body }, apply));
+        return;
+      }
+      const { attempt_id, result_revision, schedule_version, kind, current_topic_revision } = retake;
+      confirm({ parentModal: detailDialog?.parent, title: 'ยืนยันการจัดสอบ CO-09 รอบใหม่',
+        message: 'ระบบจะสร้างรอบสอบใหม่โดยคงผลสอบและกรรมการของรอบเดิมไว้', confirmLabel: 'จัดสอบรอบใหม่',
+        onConfirm: () => run(() => save(`${detailPath()}/${kind}`, { method: 'POST', version: schedule_version,
+          body: { attempt_id, result_revision, schedule: body, ...(kind === 'new-topic' ? { topic_revision: current_topic_revision } : {}) } }, apply)) });
     });
   } else {
     get('upload').addEventListener('submit', event => { event.preventDefault(); run(async () => {
@@ -208,7 +341,7 @@ export function mountTopicExams({ document, container, role = 'student', client 
   target?.addEventListener('pagehide',clearPreview);
   if (role === 'staff') document.addEventListener('staff:viewchange', event => { if (role === 'staff' && event.detail?.view === 'co09Manager' && !dirty && !detailDialog.isOpen) run(refresh); });
   controls();
-  return { refresh: () => !manager && dirty ? Promise.resolve() : run(refresh), ready: manager ? run(refresh) : Promise.resolve(), revoke: wipe, hasChanges: () => dirty, isBusy: () => busy };
+  return { refresh: () => !manager && dirty ? Promise.resolve() : run(refresh), invalidateResult, ready: manager ? run(refresh) : Promise.resolve(), revoke: wipe, hasChanges: () => dirty, isBusy: () => busy };
 }
 
 if (typeof document !== 'undefined') {

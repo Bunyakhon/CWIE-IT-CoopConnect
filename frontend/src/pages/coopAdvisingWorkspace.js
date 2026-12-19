@@ -30,6 +30,7 @@ export function mountCoopAdvisingWorkspace({ root, role, document = root?.ownerD
   const nav = node('div', undefined, 'week5-tabs'); nav.setAttribute('role', 'group'); nav.setAttribute('aria-label', 'รายการที่ต้องการดู');
   const filter = node('form', undefined, 'week5-toolbar'); filter.setAttribute('role', 'search');
   const search = ui.field(filter, 'search', 'ค้นหานักศึกษา', undefined); search.placeholder = 'ชื่อ นามสกุล หรือรหัสนักศึกษา';
+  if (role === 'department_head' || role === 'teacher' || role === 'chairman') search.maxLength = 100;
   const period = ui.field(filter, 'academic_period_id', 'ปีการศึกษา / ภาคเรียน', [['', 'ทุกปี / ภาคเรียน']]);
   const program = ui.field(filter, 'program', 'สาขา', [['', 'ทุกสาขา']]);
   const kind = ui.field(filter, 'assignment_type', 'ประเภทการดูแล', [['', 'ทุกประเภท'], ['project_advisor', types.project_advisor], ['supervisor', types.supervisor]]);
@@ -86,18 +87,26 @@ export function mountCoopAdvisingWorkspace({ root, role, document = root?.ownerD
       context = data;
       const add = (control, value, text) => { const o = node('option', text); o.value = value; control.append(o); };
       const previousPeriod = period.value, previousProgram = program.value;
+      const grants = role === 'chairman' ? (data.chairman_assignments ?? []) : null;
+      const periods = grants ? data.periods.filter(p => grants.some(g => g.academic_period_id === p.id)) : data.periods;
+      const programs = grants ? data.programs.filter(p => grants.some(g => g.program === p)) : data.programs;
       period.replaceChildren(); program.replaceChildren();
-      add(period, '', 'ทุกปี / ภาคเรียน'); for (const p of data.periods) add(period, p.id, `${p.academic_year} / ${p.semester}`);
-      add(program, '', 'ทุกสาขา'); for (const p of data.programs) add(program, p, p);
-      period.value = previousPeriod; program.value = previousProgram;
+      add(period, '', grants ? 'ทุกภาคเรียนที่ได้รับมอบหมาย' : 'ทุกปี / ภาคเรียน'); for (const p of periods) add(period, p.id, `${p.academic_year} / ${p.semester}`);
+      add(program, '', grants ? 'ทุกสาขาที่ได้รับมอบหมาย' : 'ทุกสาขา'); for (const p of programs) add(program, p, p);
+      period.value = grants && !periods.some(p => p.id === previousPeriod) ? '' : previousPeriod;
+      program.value = grants && !programs.includes(previousProgram) ? '' : previousProgram;
       tabs(); root.dispatchEvent(new CustomEvent('coop-advising:context', { bubbles: true, detail: data }));
       return data;
     }).finally(() => { optionsPromise = null; });
     return optionsPromise;
   }
-  async function load(force = false) {
+  async function load(force = false, { keepDetail = false } = {}) {
     if (disposed || writing || !active) return;
     const current = ++ticket; const token = api.getToken();
+    if (!keepDetail && (role === 'department_head' || role === 'teacher' || role === 'chairman') && tab === 'students') {
+      ++detailTicket; selected = selectedSource = null; detail.hidden = true;
+      detailBody.replaceChildren(); pager.replaceChildren();
+    }
     if (session !== token) { context = null; selected = null; metrics.replaceChildren(); detail.hidden = true; }
     session = token;
     refresh.disabled = true; list.setAttribute('aria-busy', 'true'); list.replaceChildren(node('p', 'กำลังโหลดข้อมูลล่าสุด…', 'week5-state'));
@@ -127,7 +136,8 @@ export function mountCoopAdvisingWorkspace({ root, role, document = root?.ownerD
     } catch (error) {
       if (current !== ticket || !live(token)) return;
       if ([401, 403].includes(error.status)) { context = null; selected = null; detail.hidden = true; detailBody.replaceChildren(); metrics.replaceChildren(); nav.replaceChildren(); }
-      list.replaceChildren(node('p', error.data?.code === 'WEEK5_ACTIVATION_REQUIRED' ? 'Week 5 ยังรอการ Activate SQL กรุณาดำเนินการ Preflight → Forward → Postflight ก่อน' : error.status === 403 ? 'บัญชีนี้ยังไม่มีสิทธิ์ Week 5 หรือสิทธิ์เปลี่ยนแล้ว กรุณาตรวจสอบกับผู้ดูแล' : error.message || 'โหลดข้อมูลไม่สำเร็จ', 'week5-state'));
+      const activationMessage = role === 'department_head' || role === 'chairman' ? 'ฐานข้อมูลยังไม่พร้อมสำหรับพื้นที่งานนี้ กรุณาติดต่อผู้ดูแลระบบ' : 'Week 5 ยังรอการ Activate SQL กรุณาดำเนินการ Preflight → Forward → Postflight ก่อน';
+      list.replaceChildren(node('p', error.data?.code === 'WEEK5_ACTIVATION_REQUIRED' ? activationMessage : error.status === 403 ? 'บัญชีนี้ยังไม่มีสิทธิ์ Week 5 หรือสิทธิ์เปลี่ยนแล้ว กรุณาตรวจสอบกับผู้ดูแล' : error.message || 'โหลดข้อมูลไม่สำเร็จ', 'week5-state'));
       pager.replaceChildren(); tools.replaceChildren(); say('ยังโหลดข้อมูลไม่ได้ · กดโหลดข้อมูลล่าสุดเพื่อลองอีกครั้ง', true);
     } finally { if (current === ticket) { refresh.disabled = false; list.setAttribute('aria-busy', 'false'); } }
   }
@@ -216,6 +226,7 @@ export function mountCoopAdvisingWorkspace({ root, role, document = root?.ownerD
   function teacherPicker(fields, owner, periodInput, current = null) {
     const section = node('section', undefined, 'week5-teacher-picker'), searchRow = node('div', undefined, 'week5-picker-search');
     const input = ui.field(searchRow, 'teacher_search', 'ค้นหาอาจารย์', undefined); input.placeholder = 'ชื่อ / นามสกุล';
+    if (role === 'department_head' || role === 'chairman') input.maxLength = 100;
     const searchButton = button('ค้นหาอาจารย์', () => fetchTeachers(1)); searchRow.append(searchButton);
     const select = selectField(section, 'teacher_id', 'เลือกอาจารย์จากทะเบียนจริง', current ? [[current.id, person(current)]] : [], current?.id || '');
     const status = node('p', '', 'week5-muted'), paging = node('div', undefined, 'week5-pager'); status.setAttribute('role', 'status'); section.prepend(searchRow); section.append(status, paging); fields.append(section);
@@ -264,20 +275,32 @@ export function mountCoopAdvisingWorkspace({ root, role, document = root?.ownerD
           } finally {
             writing = false; modal.busy = false; editor.fields.disabled = false; editor.cancel.disabled = false; setButtonLoading(editor.submit, false);
             if (editor.form.dataset.stale) editor.submit.disabled = true;
-            if (live(token)) { await load(); if (selected?.student?.id && !detail.hidden && !(role === 'student' && tab === 'students')) await openStudent(selected.student.id, selectedSource, false); }
+            if (live(token)) { await load(false, { keepDetail: true }); if (selected?.student?.id && !detail.hidden && !(role === 'student' && tab === 'students')) await openStudent(selected.student.id, selectedSource, false); }
           }
         } });
     });
   }
   function editRequest(row, action, source, type = row?.assignment_type) {
     const owner = row ? { id: row.student_id } : selected?.student; if (!owner) return;
+    const chairProposal = role === 'chairman' && action === 'create';
+    const periodId = row?.academic_period_id || period.value;
+    if (chairProposal && (type !== 'project_advisor' || !context?.chairman_assignments?.some(grant =>
+      grant.academic_period_id === periodId && grant.program === owner.major))) {
+      say('กรุณาเลือกภาคการศึกษาที่ได้รับมอบหมายสำหรับสาขาของนักศึกษาก่อนจัดสรร', true);
+      period.focus();
+      return;
+    }
     const editor = form(action === 'create' ? `${role === 'teacher' ? 'เลือกรับนักศึกษา' : 'ส่งคำขอ / จัดสรร'} · ${types[type]}` : actions[action], source); if (!editor) return;
-    const p = periodField(editor.fields, row?.academic_period_id || period.value);
+    const p = periodField(editor.fields, periodId);
+    if (chairProposal) {
+      p.disabled = true;
+      editor.fields.append(node('p', 'ใช้ภาคการศึกษาที่ตรวจสอบแล้วจากรายชื่อนักศึกษา หากต้องการเปลี่ยน ให้กลับไปเลือกจากตัวกรอง', 'week5-muted'));
+    }
     const current = row?.teacher || selected?.teachers.find(t => t.id === row?.requested_advisor_teacher_id);
     teacherPicker(editor.fields, owner, p, current);
     const reason = reasonField(editor.fields, action !== 'create');
     bindSave(editor, row ? '/requests/' + encodeURIComponent(row.id) + (action === 'reassign' ? '/reassign' : '') : '/requests', row && action === 'update' ? 'PATCH' : 'POST', () => ({
-      teacher_id: editor.form.elements.teacher_id.value, academic_period_id: p.value, ...(reason.value.trim() ? { reason: reason.value.trim() } : {}), ...(row ? { expected_version: row.version } : { student_id: owner.id, assignment_type: type }),
+      teacher_id: editor.form.elements.teacher_id.value, academic_period_id: chairProposal ? periodId : p.value, ...(reason.value.trim() ? { reason: reason.value.trim() } : {}), ...(row ? { expected_version: row.version } : { student_id: owner.id, assignment_type: type }),
     }), 'การมอบหมายใหม่จะรออาจารย์ตอบรับก่อนเริ่มดูแล หากเป็นการเปลี่ยนอาจารย์ ระบบจะเก็บรายการและหลักฐานเดิมไว้');
   }
   function requestAction(row, action, source) {
@@ -355,6 +378,13 @@ export function mountCoopAdvisingWorkspace({ root, role, document = root?.ownerD
     ui.table(list, ['วันที่', 'การดำเนินการ', 'ผู้ดำเนินการ', 'เป้าหมาย'], data.rows.map(row => [date(row.createdAt || row.created_at), row.action, row.actor_id, row.target_id]), 'ประวัติจาก Admin Audit API เดิม');
   }
   filter.addEventListener('submit', event => { event.preventDefault(); if (writing) return; page = 1; filter.dataset.period = period.value; filter.dataset.program = program.value; load(); });
+  if (role === 'department_head' || role === 'chairman') {
+    for (const control of [period, program]) control.addEventListener('change', () => {
+      if (writing || modal.isOpen) return;
+      page = 1;
+      load();
+    });
+  }
   function clear() { ++ticket; ++detailTicket; context = selected = null; session = null; metrics.replaceChildren(); list.replaceChildren(); tools.replaceChildren(); pager.replaceChildren(); detail.hidden = true; cancelConfirm?.(); modal.dirty = false; modal.busy = false; modal.parent.resume(); modal.close(); }
   function setActive(value) { active = !!value; if (active) return load(true); ++ticket; ++detailTicket; }
   function dispose() { disposed = true; controller.abort(); clear(); modal.dispose(); }
