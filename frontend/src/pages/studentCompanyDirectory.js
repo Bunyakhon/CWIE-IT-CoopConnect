@@ -1,4 +1,5 @@
 import { jobCapacityNode } from './jobCapacityView.js';
+import { readWithRecovery } from '../api/readWithRecovery.js';
 import { studentDirectoryUi } from './studentDirectoryUi.js';
 import { mountStaffTeacherActions } from './staffTeacherActions.js';
 import { createJobCard } from './studentJobRecommendations.js';
@@ -22,8 +23,7 @@ export function mountStudentCompanyDirectory({ document, request, getToken, canW
   // Both legacy hiring options used the same published-only backend predicate.
   const search = node('button', 'ค้นหา', 'teacher-button teacher-button--primary'); search.type = 'submit';
   const message = node('p'), list = node('div'), pages = node('div', undefined, 'coop-workspace-pager'); message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite');
-  const retry = button('ลองโหลดอีกครั้ง', () => loadDirectory()); retry.hidden = true;
-  form.append(search, button('ล้างตัวกรอง', () => { form.reset(); apply(); })); directory.append(form, message, retry, list, pages);
+  form.append(search, button('ล้างตัวกรอง', () => { form.reset(); apply(); })); directory.append(form, message, list, pages);
   ui.toolbar(form);
   ui.toolbar(browser.querySelector('form'));
   panel.append(summary, summaryNote, tabs, matching, directory, browser);
@@ -84,16 +84,17 @@ export function mountStudentCompanyDirectory({ document, request, getToken, canW
   }
   async function loadDirectory(nextPage = page) {
     if (!active || !alive() || loading) return;
-    const ticket = ++serial; loading = true; actions.close(); retry.hidden = true; renderCompanies([], null, { title: 'กำลังค้นหาสถานประกอบการ', description: 'กรุณารอสักครู่', kind: 'loading', name: 'refresh' }); pages.replaceChildren(); list.setAttribute('aria-busy', 'true'); message.textContent = 'กำลังค้นหาสถานประกอบการ...';
+    const ticket = ++serial; loading = true; actions.close(); renderCompanies([], null, { title: 'กำลังค้นหาสถานประกอบการ', description: 'กรุณารอสักครู่', kind: 'loading', name: 'refresh' }); pages.replaceChildren(); list.setAttribute('aria-busy', 'true'); message.textContent = 'กำลังค้นหาสถานประกอบการ...';
     for (const input of form.elements) input.disabled = true;
     try {
-      const result = await request('/api/student-companies?' + new URLSearchParams({ ...applied, page: nextPage })); if (!alive(ticket)) return;
+      const path = '/api/student-companies?' + new URLSearchParams({ ...applied, page: nextPage });
+      const result = await readWithRecovery(() => request(path), () => active && alive(ticket)); if (!alive(ticket)) return;
       page = result.pagination.page;
       const filtered = Object.values(applied).some(Boolean);
       renderCompanies(result.items, result.pagination, { title: filtered ? 'ไม่พบสถานประกอบการตามตัวกรอง' : 'ยังไม่มีสถานประกอบการที่เปิดให้ค้นหา', description: filtered ? 'ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง' : 'รายการจะแสดงเมื่อมีประกาศเผยแพร่ที่ยังไม่หมดอายุตามสิทธิ์', name: 'search' });
       message.textContent = '';
       pager(pages, result, next => loadDirectory(next));
-    } catch (e) { if (alive(ticket)) { renderCompanies([], null, { title: 'โหลดสถานประกอบการไม่สำเร็จ', description: 'ลองโหลดอีกครั้ง', kind: 'error', name: 'warning' }); error(e); retry.hidden = false; } }
+    } catch (e) { if (alive(ticket)) { renderCompanies([], null, { title: 'โหลดสถานประกอบการไม่สำเร็จ', description: 'ตรวจสอบสถานะการเชื่อมต่อ', kind: 'error', name: 'warning' }); error(e); } }
     finally { if (ticket === serial) { loading = false; list.setAttribute('aria-busy', 'false'); for (const input of form.elements) input.disabled = false; } }
   }
   function apply() { if (loading) return; applied = { q: q.value.trim(), province: province.value, category: category.value }; page = 1; loadDirectory(); }
@@ -121,7 +122,8 @@ export function mountStudentCompanyDirectory({ document, request, getToken, canW
         if(which==='recommendations'){mountPublishedRecommendations({root:body,request,path:`/api/student-companies/${encodeURIComponent(c.id)}/recommendations`,live:()=>alive()&&ticket===detailSerial&&sub===subSerial&&dialog.isOpen,onError:e=>{if([401,403].includes(e.status))error(e);}});return;}
         body.append(node('p', 'กำลังโหลดข้อมูล...'));
         try {
-          const result = await request(`/api/student-companies/${encodeURIComponent(c.id)}/${which === 'jobs' ? 'jobs' : 'recommendations'}?${new URLSearchParams({ page: currentPage })}`);
+          const path = `/api/student-companies/${encodeURIComponent(c.id)}/${which === 'jobs' ? 'jobs' : 'recommendations'}?${new URLSearchParams({ page: currentPage })}`;
+          const result = await readWithRecovery(() => request(path), () => alive() && ticket === detailSerial && sub === subSerial && dialog.isOpen);
           if (!alive() || ticket !== detailSerial || sub !== subSerial || !dialog.isOpen) return;
           body.replaceChildren();
           if (which === 'jobs') {
@@ -136,7 +138,7 @@ export function mountStudentCompanyDirectory({ document, request, getToken, canW
             if (!(result.items || []).length) body.append(node('p', 'ยังไม่มีความคิดเห็นที่เปิดเผยได้'));
           }
           const pagination = node('div', undefined, 'coop-workspace-pager'); body.append(pagination); if (result.pagination) pager(pagination, result, next => show(which, next));
-        } catch (e) { if (ticket === detailSerial && sub === subSerial && alive()) { body.replaceChildren(node('p', e.message || 'ข้อมูลส่วนนี้ยังไม่พร้อมใช้งาน')); if (![503, 404].includes(e.status)) body.append(button('ลองโหลดอีกครั้ง', () => show(which, currentPage))); if ([401, 403].includes(e.status)) error(e); } }
+        } catch (e) { if (ticket === detailSerial && sub === subSerial && alive()) { body.replaceChildren(node('p', e.message || 'ข้อมูลส่วนนี้ยังไม่พร้อมใช้งาน')); if ([401, 403].includes(e.status)) error(e); } }
       }
       for (const [key, label] of [['info', 'ข้อมูลทั่วไป'], ['jobs', 'ประกาศงาน'], ['recommendations', 'ความคิดเห็นจากรุ่นพี่']]) { const b = button(label, () => show(key)); b.dataset.tab = key; tabbar.append(b); } show(initialTab);
     } catch (e) { if (ticket === detailSerial && alive()) error(e, dialog.message); }

@@ -4,6 +4,7 @@ const {
   getMyMentor,
   createMentor,
   updateMyMentor,
+  resendMyMentorVerification,
   deleteMyMentor,
 } = require("../controllers/mentor.controller");
 
@@ -43,6 +44,8 @@ router.put(
   authenticateToken,
   updateMyMentor,
 );
+
+router.post("/me/verification-link", authenticateToken, resendMyMentorVerification);
 
 // ==============================
 // ลบข้อมูลพี่เลี้ยง

@@ -23,14 +23,19 @@ if (root && document.body.dataset.workflowRole === 'teacher') {
     onUnauthorized: invalidate }); }
   const active = () => document.body.dataset.teacherView === 'teacherCoopSearch';
   function errorState(session = false) {
-    const heading = document.createElement('h2'), message = document.createElement('p'), action = document.createElement(session ? 'a' : 'button');
+    const heading = document.createElement('h2'), message = document.createElement('p');
     heading.textContent = 'ค้นหาข้อมูลสหกิจศึกษา'; message.setAttribute('role','alert');
-    message.textContent = session ? 'เซสชันไม่พร้อมใช้งาน กรุณาเข้าสู่ระบบอีกครั้ง' : 'เปิดพื้นที่ค้นหาไม่สำเร็จ กรุณาลองโหลดอีกครั้ง';
-    action.className = 'teacher-button'; action.textContent = session ? 'เข้าสู่ระบบ' : 'ลองโหลดอีกครั้ง';
-    if (session) action.href = '/login.html'; else { action.type = 'button'; action.addEventListener('click', start); }
-    root.replaceChildren(heading,message,action);
+    message.textContent = session ? 'เซสชันไม่พร้อมใช้งาน กรุณาเข้าสู่ระบบอีกครั้ง' : 'เปิดพื้นที่ค้นหาไม่สำเร็จ ระบบจะตรวจสอบเมื่อเปิดเมนูนี้อีกครั้ง';
+    root.replaceChildren(heading, message);
+    if (session) {
+      const signIn = document.createElement('a'); signIn.className = 'teacher-button'; signIn.textContent = 'เข้าสู่ระบบ'; signIn.href = '/login.html'; root.append(signIn);
+    }
   }
-  function activate() { try { Promise.resolve(workspace?.setActive(active())).catch(() => errorState()); } catch { errorState(); } }
+  function activate() {
+    const opened = workspace;
+    const failed = () => { if (workspace === opened) { opened?.dispose(); workspace = null; errorState(); } };
+    try { Promise.resolve(opened?.setActive(active())).catch(failed); } catch { failed(); }
+  }
   function start() {
     workspace?.dispose(); workspace = null;
     if (!getRoleToken('teacher')) { errorState(true); return; }

@@ -1,5 +1,5 @@
 /* Head workspace only. Shared Teacher/Staff/Student presentation stays unchanged. */
-body[data-workflow-role="department_head"] #headDashboardRefresh[hidden] { display: none !important; }
+body[data-workflow-role="department_head"] :is(#headBulkApprove, #headBulkScope)[hidden] { display: none !important; }
 body[data-workflow-role="department_head"] {
   --primary: var(--color-primary); --primary-dark: var(--color-primary-hover); --primary-soft: var(--color-primary-soft);
   --bg: #f8fafc; --white: #fff; --text: #0f172a; --muted: #475569; --border: #cbd5e1;
@@ -20,8 +20,31 @@ body[data-workflow-role="department_head"] .dashboard-content { padding: 28px 32
 body[data-workflow-role="department_head"] .dashboard-content > section { max-width: 1240px; }
 body[data-workflow-role="department_head"] .head-breadcrumb { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 auto 24px; max-width: 1240px; font-size: .9rem; color: var(--muted); }
 body[data-workflow-role="department_head"] .head-breadcrumb a { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
-body[data-workflow-role="department_head"] .head-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; padding: 28px; border: 1px solid var(--border); border-radius: 16px; background: var(--white); box-shadow: inset 4px 0 var(--primary); margin-bottom: 32px; }
+body[data-workflow-role="department_head"] .navbar { border-bottom: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+body[data-workflow-role="department_head"] .navbar .nav-user-info { line-height: 1.5; }
+body[data-workflow-role="department_head"] #headSidebar a.sidebar-item { transition: background-color 140ms ease, color 140ms ease; }
+body[data-workflow-role="department_head"] #headSidebar a.sidebar-item[aria-current="page"] { box-shadow: inset 3px 0 var(--primary); }
+body[data-workflow-role="department_head"] .head-metric { transition: border-color 140ms ease, box-shadow 140ms ease; }
+body[data-workflow-role="department_head"] .head-metric .head-metric-symbol { font-size: 1.15rem; }
+body[data-workflow-role="department_head"] .head-shortcuts i { margin-inline-end: 6px; }
+body[data-workflow-role="department_head"] :is(#headAdvising, #headStudents) .week5-toolbar { border: 1px solid var(--border); background: var(--white); box-shadow: var(--shadow-sm); }
+body[data-workflow-role="department_head"] :is(#headAdvising, #headStudents) .week5-toolbar :is(input, select) { min-height: 44px; }
+body[data-workflow-role="department_head"] :is(#headAdvising, #headStudents) .teacher-button { min-height: 44px; }
+body[data-workflow-role="department_head"] :is(#headAdvising, #headStudents) .teacher-table-scroll { border: 1px solid var(--border); border-radius: 12px; background: var(--white); }
+body[data-workflow-role="department_head"] :is(#headAdvising, #headStudents) .teacher-data-table thead th { background: var(--primary-soft); color: var(--primary-dark); }
+body[data-workflow-role="department_head"] :is(#headAdvising, #headStudents) .teacher-data-table tbody tr:focus-within { background: var(--primary-soft); }
+body[data-workflow-role="department_head"] :is(.head-metric, #headAdvising .week5-tabs button):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+body[data-workflow-role="department_head"] .head-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; padding: 28px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(110deg, var(--primary-soft), var(--white) 78%); box-shadow: inset 4px 0 var(--primary); margin-bottom: 32px; }
 body[data-workflow-role="department_head"] .head-hero > div { min-width: 0; flex: 1 1 300px; }
+body[data-workflow-role="department_head"] #headBulkResult:not(:empty) { margin: 0 0 16px; padding: 12px 16px; background: var(--white); border: 1px solid var(--border); border-radius: 10px; overflow-wrap: anywhere; }
+body[data-workflow-role="department_head"] #headBulkResult summary { cursor: pointer; font-weight: 600; }
+body[data-workflow-role="department_head"] #coopApprovals .teacher-request-card { transition: border-color 180ms ease, box-shadow 180ms ease; }
+body[data-workflow-role="department_head"] #coopApprovals .teacher-request-card:focus-within { border-color: var(--primary); box-shadow: var(--shadow-sm); }
+body[data-workflow-role="department_head"] :is(#headBulkApprove, .app-confirm-modal__actions button, .app-toast__close) { transition: background-color 180ms ease, border-color 180ms ease, transform 160ms ease; }
+body[data-workflow-role="department_head"] :is(#headBulkApprove, .app-confirm-modal__actions button):active:not(:disabled) { transform: translateY(1px); }
+body[data-workflow-role="department_head"] :is(#headBulkResult summary, .app-toast__close):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+body[data-workflow-role="department_head"] .app-toast:not(.is-leaving) { border-inline-start: 3px solid currentColor; animation-duration: 180ms; }
+body[data-workflow-role="department_head"] .app-confirm-modal { border: 1px solid var(--border); animation-duration: 200ms; }
 body[data-workflow-role="department_head"] :is(h1, h2, h3, p, dd) { overflow-wrap: anywhere; }
 body[data-workflow-role="department_head"] :is(.head-hero h1, .teacher-heading h1, .account-overview-heading h1) { font-size: clamp(1.5rem, 2.2vw, 2rem); line-height: 1.4; margin: 8px 0 12px; }
 body[data-workflow-role="department_head"] .head-eyebrow { color: var(--primary); font-size: .75rem; font-weight: 700; letter-spacing: .08em; }
@@ -157,6 +180,7 @@ body[data-workflow-role="department_head"] #headTeacherReload { margin-top: 16px
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-workflow-role="department_head"] *, body[data-workflow-role="department_head"] *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  body[data-workflow-role="department_head"] :is(#headBulkApprove, .app-confirm-modal__actions button):active:not(:disabled) { transform: none; }
 }
 
 /* H04/H01 directory only. Other Head views retain their content layout. */

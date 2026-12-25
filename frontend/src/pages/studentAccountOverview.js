@@ -3,7 +3,6 @@ import { PROFILE_INPUTS } from "./studentProfileDraft.js";
 import "../styles/account_overview.css";
 
 export function accountProfileState(document,state){const root=document.getElementById("studentAccountProfileOverview"),message=document.getElementById("studentAccountProfileStatus");if(!root||!message)return;
-  const retry=document.getElementById("studentAccountProfileReload");if(retry){retry.disabled=state==="loading";retry.hidden=state!=="error";}
   root.setAttribute("aria-busy",String(state==="loading"));message.setAttribute("role",state==="error"?"alert":"status");message.textContent=state==="loading"?"กำลังโหลดประวัติที่บันทึกแล้ว...":state==="error"?"โหลดประวัติไม่สำเร็จ กรุณาลองอีกครั้ง ข้อมูลที่แสดงอาจยังไม่ใช่ฉบับล่าสุด":"ข้อมูลจากประวัติที่บันทึกแล้ว · อ่านอย่างเดียว";
 }
 export function renderAccountProfile(document,snapshot){

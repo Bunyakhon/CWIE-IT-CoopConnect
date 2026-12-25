@@ -8,6 +8,20 @@ function documentInclude(m) {
     attributes: ['id', 'document_type', 'status', 'version', 'document_number', 'generated_at', 'updatedAt'],
     order: [['document_type', 'ASC']] };
 }
+// Student tracking reads existing metadata only; an absent document is not a draft.
+function studentDocumentTracking(request) {
+  return { format: 'html', official: false, items: TYPES.map(document_type => {
+    const document = (request.documents || []).find(row => row.document_type === document_type);
+    const content = document?.status === 'generated' && Boolean(document.generated_at);
+    const path = `/api/coop-requests/${encodeURIComponent(request.id)}/documents/${document_type}`;
+    const missing = ['approved', 'document_issued', 'in_progress'].includes(request.status) ? 'processing'
+      : ['cancelled', 'rejected'].includes(request.status) ? 'not_applicable' : 'awaiting_approval';
+    return { document_type, status: document?.status ?? 'missing', stage: document?.status ?? missing,
+      id: document?.id ?? null, latest_version: document?.version ?? null, updated_at: document?.updatedAt ?? null,
+      generated_at: document?.generated_at ?? null, preview_url: content ? `${path}/preview` : null,
+      download_url: content ? `${path}/download` : null };
+  }) };
+}
 // Filters narrow the caller's existing authorized query; they never grant access.
 function trackingFilters(m, query) {
   if (query.academic_year !== undefined && (typeof query.academic_year !== 'string' || !/^[0-9]{1,4}$/.test(query.academic_year) || Number(query.academic_year) < 1)) fail('ปีการศึกษาไม่ถูกต้อง');
@@ -52,4 +66,4 @@ async function readDocumentContent(m, id, type, query = {}, transaction) {
   const historical = document.status !== 'generated' || current.version !== document.version;
   return { html: current.rendered_html, filename: `${historical ? 'historical-' : ''}${type}-${document.id}-v${current.version}.html` };
 }
-module.exports = { documentInclude, documentRevisions, trackingFilters, readDocumentContent };
+module.exports = { documentInclude, documentRevisions, trackingFilters, readDocumentContent, studentDocumentTracking };

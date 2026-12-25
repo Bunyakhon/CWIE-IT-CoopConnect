@@ -15,9 +15,9 @@ const decisions = { PASS: 'ผ่าน', FAIL: 'ไม่ผ่าน' };
 export function createTopicResultView(document, { load, onRetake, onConfirmResult, onOpenRevision, onLoaded, canMutate = () => true, parentModal, confirm = showConfirmModal }) {
   const el = (tag, text) => node(document, tag, text);
   const panel = el('details'), summary = el('summary', 'ผลสอบหัวข้อโครงการ CO-09');
-  const body = el('div'), status = el('p'), refresh = el('button', 'โหลดผลสอบล่าสุด');
-  refresh.type = 'button'; status.setAttribute('role', 'status');
-  panel.append(summary, status, body, refresh);
+  const body = el('div'), status = el('p');
+  status.setAttribute('role', 'status');
+  panel.append(summary, status, body);
   let pending = false, dialogOpen = false, revisionDraft = '';
 
   function mutation(button, result, decision) {
@@ -31,7 +31,7 @@ export function createTopicResultView(document, { load, onRetake, onConfirmResul
       confirmLabel: isRevision ? 'เปิด Revision ใหม่' : 'ยืนยันผลสอบ',
       reasonLabel: isRevision ? 'เหตุผลที่เปิด Revision ใหม่' : '', initialReason: isRevision ? revisionDraft : '',
       onConfirm: async reason => {
-        if (stale || !panel.isConnected || !canMutate()) throw Error('กรุณาปิดกล่องและโหลดผลสอบล่าสุดก่อนดำเนินการ');
+        if (stale || !panel.isConnected || !canMutate()) throw Error('กรุณาปิดกล่องและเปิดผลสอบอีกครั้งก่อนดำเนินการ');
         if (isRevision) revisionDraft = reason;
         try {
           if (isRevision) { await onOpenRevision(result, reason); revisionDraft = ''; }
@@ -91,7 +91,7 @@ export function createTopicResultView(document, { load, onRetake, onConfirmResul
 
   async function reload() {
     if (pending || dialogOpen) return;
-    pending = refresh.disabled = true;
+    pending = true;
     status.setAttribute('role', 'status'); status.textContent = 'กำลังโหลดผลสอบ CO-09…';
     body.replaceChildren(); body.setAttribute('aria-busy', 'true');
     try {
@@ -105,11 +105,10 @@ export function createTopicResultView(document, { load, onRetake, onConfirmResul
       status.setAttribute('role', 'alert');
       status.textContent = [401, 403, 404].includes(error.status) ? 'ไม่มีสิทธิ์อ่านผลสอบหรือรายการสอบเปลี่ยนแล้ว' : 'โหลดผลสอบไม่สำเร็จ กรุณาลองใหม่';
     } finally {
-      pending = refresh.disabled = false; body.setAttribute('aria-busy', 'false');
+      pending = false; body.setAttribute('aria-busy', 'false');
     }
   }
 
   panel.addEventListener('toggle', () => { if (panel.open) reload(); });
-  refresh.addEventListener('click', reload);
   return panel;
 }

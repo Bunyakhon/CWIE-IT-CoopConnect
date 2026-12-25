@@ -3,6 +3,7 @@ const path = require("node:path");
 const { Op } = require("sequelize");
 const defaultStorage = require("../config/storage");
 const { recordTopicChange } = require("./coopTopicResult.service");
+const { createStudentProjectPartnerService, assertSoloProjectOperation } = require("./studentProjectPartner.service");
 
 const FILE_POLICY = {
   coop_project_book: { directory: "projectBooks", mime: { "application/pdf": [".pdf"] } },
@@ -39,29 +40,30 @@ function createStudentCoopProjectService(models, storage = defaultStorage) {
     const confirmed = teacher ? { id: teacher.id, name: `${teacher.academic_title || ""}${teacher.first_name} ${teacher.last_name}`.trim() } : null;
     return { topic: project?.topic || "", coop_advisor_teacher: confirmed, confirmed_advisor: confirmed };
   }
-  async function readProject(studentId) {
-    const owner = await student(studentId);
-    const project = await CoopProject.findOne({ where: { student_id: owner.id } });
-    return projectData(owner, project);
-  }
+  const partners = createStudentProjectPartnerService(models);
+  const readProject = claims => partners.readProject(claims, projectData);
   async function saveTopic(studentId, body) {
     const topic = onlyTopic(body);
     let readyToCommit = false;
     try {
       return await sequelize.transaction(async transaction => {
         const owner = await student(studentId, transaction);
+        // Shared editor/consent policy is pending; allow the existing CAS only for solo projects.
+        await assertSoloProjectOperation(models, owner.id, transaction);
         let project = await CoopProject.findOne({ where: { student_id: owner.id }, transaction, lock: transaction.LOCK.UPDATE });
         // Value-based CAS also covers first creation under the Student lock.
-        // There is no revision column: a change away and back (ABA) is not detected.
+        // The legacy request body is value-based: it cannot detect a change away and back (ABA).
         if ((project?.topic || "") !== body.expected_topic) fail(409, "หัวข้อโครงการเปลี่ยนแล้ว ร่างของคุณยังอยู่ กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก", "TOPIC_CONFLICT");
         if (!project || project.topic !== topic) {
           if (project) await project.update({ topic }, { transaction });
-          else project = await CoopProject.create({ student_id: owner.id, topic }, { transaction });
+          else project = await CoopProject.create({ student_id: owner.id, topic }, {
+            transaction, fields: ["id", "student_id", "topic", "createdAt", "updatedAt"], returning: false,
+          });
           await recordTopicChange(models, project, transaction);
         }
         // Build the response before COMMIT; no follow-up read can turn an
         // acknowledged write into an error response.
-        const result = await projectData(owner, project, transaction);
+        const result = { ...await projectData(owner, project, transaction), can_edit_topic: true };
         readyToCommit = true;
         return result;
       });

@@ -144,7 +144,6 @@
 #panel-profile .profile-tab-help { font-size: .88rem; }
 #panel-profile .profile-field-error, #profileEditModal .profile-field-error { display: block; margin-top: 6px; color: #a52f2f; font-size: .88rem; line-height: 1.6; overflow-wrap: anywhere; }
 #panel-profile [aria-invalid="true"], #profileEditModal [aria-invalid="true"] { border-color: #a52f2f !important; }
-#panel-profile #retryProfileTeachers { margin-top: 10px; }
 #profileEditModal .modal-profile-image-actions:focus-within > label { outline: 2px solid var(--primary); outline-offset: 3px; }
 #profileEditModal .modal-footer { position: sticky; bottom: 0; background: var(--white); z-index: 2; flex-wrap: wrap; }
 

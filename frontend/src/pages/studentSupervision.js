@@ -4,17 +4,18 @@ import { element, renderAppointment, renderAppointmentHistory, appointmentStatus
 import { mountSupervisionResult } from "./supervisionResult.js";
 import { renderWorkLocation } from './workLocationView.js';
 import { teacherStatusBadge } from './teacherStatus.js';
+import { readWithRecovery } from '../api/readWithRecovery.js';
 export function initStudentSupervision({ onOverview = () => {} } = {}) {
   const container = document.getElementById("studentSupervisionAppointments"), status = document.getElementById("studentSupervisionStatus");
-  const reload = document.getElementById("studentSupervisionReload");
   let busy = false, sequence = 0, loaded = false;
   const widgets = [], clear = () => widgets.splice(0).forEach(widget => widget.dispose());
   async function load({ force = false } = {}) {
     if (busy || (loaded && !force) || !getStudentToken()) return;
     clear(); busy = true; const ticket = ++sequence, token = getStudentToken(); container.replaceChildren(); status.textContent = "กำลังโหลดนัดนิเทศ...";
-    container.setAttribute("aria-busy", "true"); reload.hidden = true;
+    container.setAttribute("aria-busy", "true");
     try {
-      const result = await getStudentSupervision(); if (ticket !== sequence || token !== getStudentToken()) return;
+      const current = () => ticket === sequence && token === getStudentToken();
+      const result = await readWithRecovery(getStudentSupervision, current); if (!current()) return;
       onOverview(result, token);
       for (const request of result.requests || []) { const section = document.createElement('section'), heading = document.createElement('h3'), body = document.createElement('div'); heading.textContent = `สถานที่ปฏิบัติงาน · ${request.company_name}`; section.append(heading, body); renderWorkLocation(body, request.work_location); container.append(section); }
       const visits = element(document, "div", "", "overview-supervision-grid"); container.append(visits);
@@ -34,12 +35,11 @@ export function initStudentSupervision({ onOverview = () => {} } = {}) {
       }
       loaded = true;
       status.textContent = result.appointments.length ? "วันเวลาแสดงในเขตเวลา Asia/Bangkok" : "ยังไม่มีนัดนิเทศจากอาจารย์";
-    } catch { if (ticket === sequence && token === getStudentToken()) { clear(); loaded = false; container.replaceChildren(); status.textContent = "โหลดนัดนิเทศไม่สำเร็จ กรุณาลองอีกครั้ง"; reload.hidden = false; } }
+    } catch { if (ticket === sequence && token === getStudentToken()) { clear(); loaded = false; container.replaceChildren(); status.textContent = "โหลดนัดนิเทศไม่สำเร็จ ระบบจะตรวจสอบอีกครั้งเมื่อเปิดภาพรวม"; } }
     finally { if (ticket === sequence) { busy = false; container.setAttribute("aria-busy", "false"); } }
   }
-  reload.addEventListener("click", () => load({ force: true }));
   document.getElementById("logoutBtn").addEventListener("click", () => { clear(); ++sequence; container.replaceChildren(); status.textContent = ""; });
-  const clearSession = () => { clear(); ++sequence; busy = loaded = false; container.replaceChildren(); container.setAttribute("aria-busy", "false"); status.textContent = ''; reload.hidden = true; };
+  const clearSession = () => { clear(); ++sequence; busy = loaded = false; container.replaceChildren(); container.setAttribute("aria-busy", "false"); status.textContent = ''; };
   subscribeStudentSession(clearSession);
   window.addEventListener('pagehide', clearSession);
   load();

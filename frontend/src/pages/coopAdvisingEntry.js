@@ -40,4 +40,7 @@ if (entries.some(entry => entry.role === 'student')) subscribeStudentSession(() 
 window.addEventListener('storage', () => { clear(); refreshChairman(); sync(); });
 window.addEventListener('pagehide', clear);
 window.addEventListener('pageshow', event => { if (event.persisted) { refreshChairman(); sync(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') for (const entry of entries) if (entry.visible) entry.workspace?.synchronize();
+});
 refreshChairman(); sync();

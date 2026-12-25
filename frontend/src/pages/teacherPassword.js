@@ -52,14 +52,12 @@ export function mountTeacherPassword({ document, target = window, root, forced =
   const message = el('p'); message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite');
   const actions = el('div', '', 'teacher-password-actions'), save = el('button', forced ? 'เปลี่ยนรหัสผ่านและดำเนินการต่อ' : 'บันทึกรหัสผ่านใหม่', 'teacher-button teacher-button--primary'); save.type = 'submit';
   const logout = el('button', 'ออกจากระบบ', 'teacher-button'); logout.type = 'button';
-  const retry = forced ? null : el('button', 'ลองโหลดสถานะอีกครั้ง', 'teacher-button');
-  if (retry) { retry.type = 'button'; retry.hidden = true; }
   actions.append(save); if (forced) actions.append(logout);
-  fieldset.append(grid, hint); form.append(fieldset, actions); root.append(title, intro, form, message); if (retry) root.append(retry);
+  fieldset.append(grid, hint); form.append(fieldset, actions); root.append(title, intro, form, message);
   let serial = 0, busy = false, ready = false, blocked = false, boundToken = getToken(), uncertain = false, statusError = false;
   const current = (ticket, token) => ticket === serial && !!token && getToken() === token;
   function controls() { fieldset.disabled = busy || blocked || (!ready && !statusError) || uncertain; save.disabled = fieldset.disabled;
-    logout.disabled = busy; if (retry) retry.disabled = busy; form.setAttribute('aria-busy', String(busy)); }
+    logout.disabled = busy; form.setAttribute('aria-busy', String(busy)); }
   function say(text, error = false) { message.textContent = text; if (forced) message.hidden = !text;
     message.dataset.type = error ? 'error' : 'info'; message.setAttribute('role', error ? 'alert' : 'status'); }
   function clear() {
@@ -80,7 +78,7 @@ export function mountTeacherPassword({ document, target = window, root, forced =
   }
   async function load() {
     if (busy) return;
-    const token = getToken(), ticket = ++serial; boundToken = token; busy = true; ready = statusError = false; if (retry) retry.hidden = true; controls(); onBusyChange(); say('กำลังตรวจสถานะบัญชี...');
+    const token = getToken(), ticket = ++serial; boundToken = token; busy = true; ready = statusError = false; controls(); onBusyChange(); say('กำลังตรวจสถานะบัญชี...');
     try {
       if (!token) { signOut(token); return; }
       const response = await request('/api/teachers/account-security', { auth: false, headers: { Authorization: `Bearer ${token}` } });
@@ -92,7 +90,7 @@ export function mountTeacherPassword({ document, target = window, root, forced =
     } catch (error) { if (current(ticket, token) && !sessionError(error, token)) {
       statusError = forced;
       say(forced ? 'ยังตรวจสถานะบัญชีไม่ได้ ตรวจการเชื่อมต่อแล้วกดเปลี่ยนรหัสผ่านอีกครั้ง หรือออกจากระบบ'
-        : error.message || 'โหลดสถานะไม่สำเร็จ', true); if (retry) retry.hidden = false;
+        : error.message || 'โหลดสถานะไม่สำเร็จ', true);
     } }
     finally { if (ticket === serial) { busy = false; controls(); onBusyChange(); } }
   }
@@ -143,7 +141,6 @@ export function mountTeacherPassword({ document, target = window, root, forced =
     catch (error) { if (getToken() === token && ![401, 403].includes(error.status)) toast('ออกจากอุปกรณ์นี้แล้ว แต่ยังยืนยันการเพิกถอน Session ที่เซิร์ฟเวอร์ไม่ได้', 'warning'); }
     finally { if (getToken() === token) signOut(token); }
   });
-  retry?.addEventListener('click', load);
   target.addEventListener('storage', () => { if (boundToken !== getToken()) clear(); });
   target.addEventListener('pagehide', clear);
   target.addEventListener('pageshow', event => { if (event.persisted) load(); });

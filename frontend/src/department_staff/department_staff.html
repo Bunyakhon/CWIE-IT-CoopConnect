@@ -28,7 +28,6 @@
     <div class="staff-shortcuts">
       <div class="staff-quick-action-item">
         <a class="staff-quick-action" href="#staffPrerequisiteCatalog" data-staff-view><i class="fa-solid fa-list-check" aria-hidden="true"></i><span><strong>จัดการเกณฑ์สหกิจศึกษา</strong><span id="staffCatalogAccess" role="status">กำลังตรวจสอบหลักสูตร...</span></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-        <button id="staffCatalogAccessRetry" type="button" class="teacher-button" hidden><i class="fa-solid fa-arrow-rotate-right" aria-hidden="true"></i>ตรวจสอบหลักสูตรอีกครั้ง</button>
       </div>
       <div class="staff-quick-action-item"><a class="staff-quick-action" href="#co09Manager" data-staff-view><i class="fa-solid fa-file-signature" aria-hidden="true"></i><span><strong>การสอบหัวข้อ CO-09</strong><span>เอกสารและตารางสอบหัวข้อ</span></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></div>
       <div class="staff-quick-action-item"><a class="staff-quick-action" href="#own-account" data-staff-view><i class="fa-solid fa-user-gear" aria-hidden="true"></i><span><strong>ข้อมูลส่วนตัว</strong><span>บัญชีและ Google Workspace</span></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></div>
@@ -82,7 +81,7 @@
 <section class="staff-teacher-metric"><span data-staff-icon="usersRound"></span><div><p>อาจารย์ทั้งหมด</p><strong id="staffTeachersTotal">—</strong></div></section>
 <section class="staff-teacher-metric"><span data-staff-icon="person"></span><div><p>ใช้งานอยู่</p><strong id="staffTeachersActive">—</strong></div></section>
 <section class="staff-teacher-metric"><span data-staff-icon="person"></span><div><p>ปิดใช้งาน</p><strong id="staffTeachersInactive">—</strong></div></section>
-</div><p id="staffTeachersSummaryMessage" role="status"></p><button id="staffTeachersSummaryRetry" class="teacher-button" type="button" hidden>ลองโหลดจำนวนอีกครั้ง</button>
+</div><p id="staffTeachersSummaryMessage" role="status"></p>
   <div class="staff-teachers-card">
     <p id="staffTeachersScope">กำลังตรวจสอบสิทธิ์ภาควิชา...</p><p class="staff-teachers-note">แก้ไขชื่อและนามสกุลภาษาไทย/อังกฤษ คำนำหน้าวิชาการ และสาขา · บัญชีหัวหน้าภาควิชาและผู้ดูแลระบบอ่านได้เท่านั้น</p>
     <form id="staffTeachersFilters" class="staff-filters" role="search" aria-label="ค้นหาอาจารย์">
@@ -90,7 +89,7 @@
       <label for="staffTeachersStatus">สถานะบัญชี<select id="staffTeachersStatus" name="status"><option value="">ทุกสถานะ</option><option value="active">ใช้งานอยู่</option><option value="inactive">ไม่เปิดใช้งาน</option></select></label>
       <div class="staff-teachers-actions"><button id="staffTeachersSearch" class="teacher-button teacher-button--primary" type="submit">ค้นหา</button><button id="staffTeachersClear" class="teacher-button" type="button">ล้างตัวกรอง</button></div>
     </form>
-    <p id="staffTeachersMessage" role="status" aria-live="polite"></p><button id="staffTeachersRetry" class="teacher-button" type="button" hidden>ลองโหลดรายชื่ออีกครั้ง</button>
+    <p id="staffTeachersMessage" role="status" aria-live="polite"></p>
     <div id="staffTeachersList" class="staff-teachers-list" aria-busy="false"></div>
     <nav class="staff-teachers-pagination" aria-label="หน้ารายชื่ออาจารย์"><div class="staff-teachers-page-info"><label for="staffTeachersPageSize">รายการต่อหน้า<select id="staffTeachersPageSize"><option>10</option><option>15</option><option>20</option><option>25</option><option>50</option></select></label><span id="staffTeachersPage" role="status" aria-live="polite"></span></div><div class="staff-teachers-page-controls"><button id="staffTeachersPrevious" class="teacher-button" type="button" aria-label="หน้าก่อนหน้า" title="หน้าก่อนหน้า" disabled><span data-staff-icon="chevronLeft"></span></button><div id="staffTeachersPages" class="staff-teachers-pages"></div><button id="staffTeachersNext" class="teacher-button" type="button" aria-label="หน้าถัดไป" title="หน้าถัดไป" disabled><span data-staff-icon="chevronRight"></span></button></div></nav>
   </div>
@@ -116,7 +115,7 @@
             </div></section>
             <label id="staffTeacherEmailField" for="staffTeacherEmail">อีเมลมหาวิทยาลัย *<input id="staffTeacherEmail" name="email" type="email" required maxlength="254" autocomplete="off"><small id="staffTeacherEmailHint">ใช้ @itm.kmutnb.ac.th เจ้าหน้าที่เปลี่ยนอีเมลหลังสร้างไม่ได้</small></label>
           </fieldset>
-          <p id="staffTeacherCatalogNote" role="status" aria-live="polite"></p><button id="staffTeacherCatalogRetry" class="teacher-button" type="button" hidden>โหลดสาขาอีกครั้ง</button>
+          <p id="staffTeacherCatalogNote" role="status" aria-live="polite"></p>
           <section class="staff-teacher-compact" aria-labelledby="staffTeacherEditorInfoHeading"><h3 id="staffTeacherEditorInfoHeading">ข้อมูลบัญชี · อ่านอย่างเดียว</h3><dl class="staff-teacher-info staff-teacher-compact-info"><div><dt>ภาควิชา</dt><dd id="staffTeacherDepartment"></dd></div><div><dt>บทบาท</dt><dd id="staffTeacherRole">อาจารย์</dd></div><div><dt>สิทธิ์หัวหน้าภาควิชา</dt><dd id="staffTeacherHeadAccess"></dd></div><div><dt>สิทธิ์ผู้ดูแลระบบ</dt><dd id="staffTeacherAdminAccess"></dd></div><div><dt>สถานะบัญชี</dt><dd id="staffTeacherAccountStatus"></dd></div></dl></section>
           <p id="staffTeacherSaveMessage" role="status" aria-live="polite"></p><button id="staffTeacherReconcile" class="teacher-button" type="button" hidden>โหลดข้อมูลล่าสุดโดยเก็บร่าง</button>
         </div>
@@ -126,7 +125,7 @@
     <section id="staffTeacherDetail" aria-labelledby="staffTeacherDetailHeading" hidden>
       <header class="staff-teacher-modal-header"><div><h2 id="staffTeacherDetailHeading" tabindex="-1">รายละเอียดอาจารย์</h2><p>ข้อมูลประจำตัวและสถานะบัญชี</p></div><button id="staffTeacherClose" class="teacher-button staff-teacher-modal-x" type="button" aria-label="ปิดรายละเอียดอาจารย์"><span data-staff-icon="close"></span></button></header>
       <div class="staff-teacher-modal-body">
-        <p id="staffTeacherMessage" role="status" aria-live="polite"></p><button id="staffTeacherRetry" class="teacher-button" type="button" hidden>ลองโหลดรายละเอียดอีกครั้ง</button>
+        <p id="staffTeacherMessage" role="status" aria-live="polite"></p>
         <div id="staffTeacherDetailContent" hidden><div id="staffTeacherProfile" class="staff-teacher-profile-card"></div>
           <section class="staff-teacher-section" aria-labelledby="staffTeacherInfoHeading"><h3 id="staffTeacherInfoHeading">ข้อมูลอาจารย์</h3><dl id="staffTeacherInfo" class="staff-teacher-info"></dl></section>
           <section class="staff-teacher-section" aria-labelledby="staffTeacherAccessHeading"><h3 id="staffTeacherAccessHeading">ข้อมูลบัญชีและสิทธิ์</h3><dl id="staffTeacherAccessInfo" class="staff-teacher-info"></dl></section>
@@ -135,7 +134,7 @@
       </div>
       <footer class="staff-teacher-modal-footer"><button id="staffTeacherDetailDismiss" class="teacher-button" type="button">ปิดหน้าต่าง</button><button id="staffTeacherEdit" class="teacher-button teacher-button--primary" type="button" hidden><span data-staff-icon="squarePen"></span>แก้ไขข้อมูล</button></footer>
     </section>
-    <section id="staffTeacherLoading" hidden><header class="staff-teacher-modal-header"><h2 id="staffTeacherLoadingHeading" tabindex="-1">กำลังโหลดข้อมูลอาจารย์</h2><button id="staffTeacherLoadingClose" class="teacher-button staff-teacher-modal-x" type="button" aria-label="ปิดหน้าต่าง"><span data-staff-icon="close"></span></button></header><div class="staff-teacher-modal-body"><p id="staffTeacherLoadingMessage" role="status" aria-live="polite">กำลังโหลดข้อมูลล่าสุด...</p><button id="staffTeacherLoadingRetry" class="teacher-button" type="button" hidden>ลองโหลดอีกครั้ง</button></div></section>
+    <section id="staffTeacherLoading" hidden><header class="staff-teacher-modal-header"><h2 id="staffTeacherLoadingHeading" tabindex="-1">กำลังโหลดข้อมูลอาจารย์</h2><button id="staffTeacherLoadingClose" class="teacher-button staff-teacher-modal-x" type="button" aria-label="ปิดหน้าต่าง"><span data-staff-icon="close"></span></button></header><div class="staff-teacher-modal-body"><p id="staffTeacherLoadingMessage" role="status" aria-live="polite">กำลังโหลดข้อมูลล่าสุด...</p></div></section>
     <section id="staffTeacherConfirmation" hidden><header class="staff-teacher-modal-header"><div class="staff-confirm-heading"><span id="staffTeacherConfirmationIcon" class="staff-confirm-icon" aria-hidden="true"></span><h2 id="staffTeacherConfirmationHeading" tabindex="-1"></h2></div></header><div class="staff-teacher-modal-body"><div id="staffTeacherConfirmationProfile" class="staff-teacher-profile-card" hidden></div><p id="staffTeacherConfirmationMessage"></p><div id="staffTeacherDeleteCheck" hidden><p id="staffTeacherDeleteCheckMessage" role="status" aria-live="polite"></p><section id="staffTeacherDeletePassedGroup" hidden><h3>ผ่านเงื่อนไข</h3><ul id="staffTeacherDeletePassed"></ul></section><section id="staffTeacherDeleteFailedGroup" hidden><h3>ยังไม่ผ่าน</h3><ul id="staffTeacherDeleteBlockers"></ul></section><button id="staffTeacherDeleteCheckRetry" class="teacher-button" type="button" hidden>ตรวจเงื่อนไขอีกครั้ง</button><div id="staffTeacherDeleteEntry" hidden><label for="staffTeacherDeleteText">พิมพ์ DELETE เพื่อยืนยัน<input id="staffTeacherDeleteText" type="text" autocomplete="off" spellcheck="false" aria-describedby="staffTeacherDeleteHint"></label><p id="staffTeacherDeleteHint">ปุ่มลบจะเปิดใช้เมื่อเงื่อนไขจากระบบครบและพิมพ์ข้อความตรงเท่านั้น การปิดใช้งานยังคงรักษาประวัติทั้งหมด</p></div></div><p id="staffTeacherConfirmationError" role="alert"></p></div><footer class="staff-teacher-modal-footer"><button id="staffTeacherConfirmationCancel" class="teacher-button" type="button">ยกเลิก</button><button id="staffTeacherConfirmationSubmit" class="teacher-button teacher-button--primary" type="button">ยืนยัน</button></footer></section>
   </div>
 </section>

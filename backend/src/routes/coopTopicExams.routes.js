@@ -27,6 +27,8 @@ function createCoopTopicExamsRouter({ models = require('../models'), authenticat
     next();
   });
   router.get('/me', requireCoopStudent, wrap(async (req, res) => result(res, await service.detail(req.user.id))));
+  router.get('/me/submission', requireCoopStudent, wrap(async (req, res) => result(res, await service.submissionStatus(req.user.id))));
+  router.post('/me/submission', requireCoopStudent, wrap(async (req, res) => result(res, await service.submit(req.user, req.body, req.get('If-Match')))));
   router.get('/me/result', requireCoopStudent, wrap(async (req, res) => result(res, await results.studentResult(models, req.user.id))));
   const requireTeacher = createRequireTeacher({ TeacherModel: models.Teacher });
   router.get('/teacher/me', requireTeacher, wrap(async (req, res) => {

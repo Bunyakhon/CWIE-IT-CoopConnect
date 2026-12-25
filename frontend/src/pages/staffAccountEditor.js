@@ -6,7 +6,7 @@ import { teacherStatusBadge } from './teacherStatus.js';
 import { showConfirmModal } from '../ui/feedback.js';
 import '../styles/teacher_account.css';
 
-export function mountStaffAccountEditor({ document, target, root, content, message, retry, request, getToken, toast }) {
+export function mountStaffAccountEditor({ document, target, root, content, message, request, getToken, toast }) {
   const el = (tag, text = '', cls = '') => { const node = document.createElement(tag); node.textContent = text; node.className = cls; return node; };
   root.classList.add('teacher-account-settings', 'staff-account-settings'); content.className = 'teacher-account-content';
   const summary = el('section', '', 'teacher-account-summary teacher-account-card'), avatar = el('span', '', 'teacher-account-avatar'); avatar.setAttribute('aria-hidden', 'true'); avatar.append(staffIcon(document, 'person'));
@@ -28,10 +28,10 @@ export function mountStaffAccountEditor({ document, target, root, content, messa
   const hint = el('p', 'ชื่ออังกฤษใช้ A–Z ตัวพิมพ์ใหญ่ คั่นด้วยช่องว่าง apostrophe หรือขีดกลางได้ และเว้นว่างได้', 'teacher-account-hint');
   const actions = el('div', '', 'teacher-account-actions'), save = el('button', 'บันทึกการเปลี่ยนแปลง', 'teacher-button teacher-button--primary'), cancel = el('button', 'ยกเลิก', 'teacher-button'); save.type = 'submit'; cancel.type = 'button'; actions.append(cancel, save);
   const draft = el('p', '', 'teacher-account-unsaved'); draft.setAttribute('role', 'status'); fieldset.append(grid, hint, draft, actions); form.append(fieldset);
-  personal.append(header, message, view, form, retry); protectedRoot.append(el('h2', 'ข้อมูลบัญชีและสิทธิ์'), el('p', 'ข้อมูลส่วนนี้จัดการโดยผู้ดูแลระบบ', 'teacher-account-hint'), protectedList); layout.append(personal, protectedRoot);
+  personal.append(header, message, view, form); protectedRoot.append(el('h2', 'ข้อมูลบัญชีและสิทธิ์'), el('p', 'ข้อมูลส่วนนี้จัดการโดยผู้ดูแลระบบ', 'teacher-account-hint'), protectedList); layout.append(personal, protectedRoot);
   content.replaceChildren(summary, photoNote, layout);
   const securityRoot = el('section'), googleRoot = el('section', '', 'teacher-account-card'); content.append(securityRoot, googleRoot);
-  let row = null, busy = false, editing = false, failed = false, uncertain = false, serial = 0, boundToken = getToken(), google, security, photo, closeConfirm;
+  let row = null, busy = false, editing = false, uncertain = false, serial = 0, boundToken = getToken(), google, security, photo, closeConfirm;
   const normalized = (key, value) => String(value ?? '').trim() || (key.endsWith('_en') ? null : '');
   const changes = () => Object.fromEntries(Object.keys(fields).filter(key => normalized(key, inputs[key].value) !== normalized(key, row?.[key])).map(key => [key, normalized(key, inputs[key].value)]));
   const dirty = () => editing && Object.keys(changes()).length > 0;
@@ -42,7 +42,6 @@ export function mountStaffAccountEditor({ document, target, root, content, messa
   function controls() {
     edit.hidden = editing || !row; edit.disabled = accountBusy(); view.hidden = editing; form.hidden = !editing;
     fieldset.disabled = accountBusy(); save.disabled = accountBusy() || !dirty() || uncertain;
-    retry.hidden = !failed; retry.disabled = accountBusy() || editing;
     draft.hidden = !dirty(); draft.textContent = 'มีการเปลี่ยนแปลงที่ยังไม่บันทึก';
     google?.setBlocked(busy || editing || !!security?.isBusy() || !!photo?.isBusy()); security?.setBlocked(busy || editing || !!google?.isBusy() || !!photo?.isBusy());
     photo?.setBlocked(busy || editing || !!google?.isBusy() || !!security?.isBusy());
@@ -62,18 +61,18 @@ export function mountStaffAccountEditor({ document, target, root, content, messa
   }
   async function load() {
     if (accountBusy() || editing) return;
-    const token = getToken(), ticket = ++serial; boundToken = token; busy = true; failed = false; controls(); say('กำลังโหลดข้อมูลบัญชี...');
+    const token = getToken(), ticket = ++serial; boundToken = token; busy = true; controls(); say('กำลังโหลดข้อมูลบัญชี...');
     try {
       if (!token) throw Error('กรุณาเข้าสู่ระบบใหม่');
       const response = await request('/api/staff/me', { auth: false, headers: { Authorization: `Bearer ${token}` } });
       if (!current(ticket, token)) return;
       if (!response.success || !response.data?.id || response.data.is_active !== true || row && response.data.id !== row.id) throw Error('รูปแบบข้อมูลบัญชีไม่ถูกต้อง');
       render(response.data, token); say('');
-    } catch (error) { if (current(ticket, token)) { if ([401, 403].includes(error.status)) { clear(); say('บัญชีหรือ Session ใช้งานไม่ได้ กรุณาเข้าสู่ระบบใหม่', true); } else { failed = true; say(error.message || 'โหลดข้อมูลบัญชีไม่สำเร็จ', true); } } }
+    } catch (error) { if (current(ticket, token)) { if ([401, 403].includes(error.status)) { clear(); say('บัญชีหรือ Session ใช้งานไม่ได้ กรุณาเข้าสู่ระบบใหม่', true); } else { say(error.message || 'โหลดข้อมูลบัญชีไม่สำเร็จ', true); } } }
     finally { if (ticket === serial) { busy = false; controls(); } }
   }
   function clear() {
-    ++serial; row = null; busy = editing = failed = uncertain = false; boundToken = getToken(); closeConfirm?.(); closeConfirm = null; form.reset(); view.replaceChildren(); protectedList.replaceChildren(); name.textContent = 'กรุณาเข้าสู่ระบบใหม่'; position.textContent = department.textContent = '';
+    ++serial; row = null; busy = editing = uncertain = false; boundToken = getToken(); closeConfirm?.(); closeConfirm = null; form.reset(); view.replaceChildren(); protectedList.replaceChildren(); name.textContent = 'กรุณาเข้าสู่ระบบใหม่'; position.textContent = department.textContent = '';
     google?.clear(); security?.clear(); photo?.clear(); say('สถานะเข้าสู่ระบบเปลี่ยนแล้ว'); controls();
     summaryStatus.textContent = 'ยังไม่ได้ยืนยันบัญชี'; summaryStatus.dataset.tone = 'neutral';
     for (const id of ['staffName', 'staffWelcomeName']) { const node = document.getElementById(id); if (node) node.textContent = 'กรุณาเข้าสู่ระบบใหม่'; }
@@ -108,7 +107,7 @@ export function mountStaffAccountEditor({ document, target, root, content, messa
       if (!current(ticket, token)) return;
       if (!fresh.success || fresh.data?.id !== row.id) throw Error('โหลดข้อมูลล่าสุดไม่สำเร็จ');
       render(fresh.data, token); toast('บันทึกข้อมูลส่วนตัวสำเร็จ', 'success');
-    } catch (error) { if (current(ticket, token)) { failed = accepted; uncertain = !accepted && (!error.status || error.status >= 500 || error.status === 409); say(accepted ? 'บันทึกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณาลองโหลดอีกครั้ง' : uncertain ? 'ยังยืนยันผลไม่ได้ ร่างยังอยู่ กรุณายกเลิกแล้วเปิดข้อมูลส่วนตัวใหม่เพื่อตรวจผลก่อนส่งซ้ำ' : error.message || 'บันทึกไม่สำเร็จ ร่างยังอยู่', true); } }
+    } catch (error) { if (current(ticket, token)) { uncertain = !accepted && (!error.status || error.status >= 500 || error.status === 409); say(accepted ? 'บันทึกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณาเปิดข้อมูลบัญชีอีกครั้ง' : uncertain ? 'ยังยืนยันผลไม่ได้ ร่างยังอยู่ กรุณายกเลิกแล้วเปิดข้อมูลส่วนตัวใหม่เพื่อตรวจผลก่อนส่งซ้ำ' : error.message || 'บันทึกไม่สำเร็จ ร่างยังอยู่', true); } }
     finally { if (ticket === serial) { busy = false; controls(); } }
   });
   google = mountStaffGoogleAccount({ document, target, root: googleRoot, getToken, toast, onBusyChange: controls });
@@ -116,7 +115,6 @@ export function mountStaffAccountEditor({ document, target, root, content, messa
   photo = mountStaffProfileImage({ document, target, avatar, path: '/api/staff/me', request, getToken, toast,
     onBusyChange: controls, onAvailabilityChange: ready => { photoNote.hidden = ready === true; } });
   document.addEventListener('staff:profileloaded', event => { const token = getToken(); if (token && event.detail?.id) photo.setProfile(event.detail, token); });
-  retry.textContent = 'ลองโหลดอีกครั้ง'; retry.addEventListener('click', load);
   const activate = () => { if (!root.hidden) { if (!editing && !accountBusy()) { load(); google.load(); security.load(); } } else { if (!google.isBusy()) google.cancel(); if (!security.isBusy()) security.clear(); if (!photo.isBusy()) photo.deactivate(); } };
   document.addEventListener('staff:viewchange', activate);
   document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (root.hidden || (!dirty() && !accountBusy()) || !link || link.hash === '#own-account' && link.pathname === target.location.pathname || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); event.stopImmediatePropagation(); toast('กรุณาบันทึกหรือยกเลิกร่าง และรอให้การดำเนินการเสร็จก่อนออกจากหน้านี้', 'warning'); }, true);

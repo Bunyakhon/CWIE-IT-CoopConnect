@@ -32,10 +32,9 @@ export function mountTeacherGoogleAccount({ document, target, root, getToken, on
   const provider = el('div', '', 'teacher-google-provider');
   provider.tabIndex = -1; provider.setAttribute('role', 'group'); provider.setAttribute('aria-label', 'เลือกบัญชี Google');
   const cancel = el('button', 'ยกเลิกการเชื่อมต่อ', 'teacher-button'); cancel.type = 'button'; cancel.hidden = true;
-  const reload = el('button', 'ลองโหลดสถานะอีกครั้ง', 'teacher-button'); reload.type = 'button'; reload.hidden = true;
-  const footer = el('div', '', 'teacher-google-actions'); footer.append(connect, cancel, reload);
+  const footer = el('div', '', 'teacher-google-actions'); footer.append(connect, cancel);
   card.append(header, message, help, provider, footer); root.append(card);
-  let generation = 0, busy = false, exchanging = false, allowed = false, blocked = false, failed = false, expiry, popupTimer;
+  let generation = 0, busy = false, exchanging = false, allowed = false, blocked = false, expiry, popupTimer;
   let previous = { text: 'ยังไม่ได้เชื่อมต่อ', tone: 'neutral' };
   const current = (ticket, token) => ticket === generation && !!token && token === getToken();
   function state(text, tone = 'neutral', error = false) {
@@ -44,8 +43,8 @@ export function mountTeacherGoogleAccount({ document, target, root, getToken, on
   }
   function controls() {
     connect.disabled = blocked || busy || !allowed; connect.hidden = !allowed || busy;
-    reload.hidden = !failed || busy; reload.disabled = busy; cancel.disabled = exchanging;
-    footer.hidden = connect.hidden && cancel.hidden && reload.hidden;
+    cancel.disabled = exchanging;
+    footer.hidden = connect.hidden && cancel.hidden;
     help.hidden = !blocked; card.setAttribute('aria-busy', String(busy)); onBusyChange(busy);
   }
   function reset() {
@@ -54,17 +53,16 @@ export function mountTeacherGoogleAccount({ document, target, root, getToken, on
     busy = false; exchanging = false; setButtonLoading(connect, false, 'กำลังเตรียม...', 'เชื่อมต่อ Google'); controls();
   }
   function error(error) {
-    failed = true;
     state('เกิดข้อผิดพลาด', 'danger', true); message.textContent = error.message || 'เชื่อมต่อ Google ไม่สำเร็จ กรุณาลองใหม่';
     controls();
   }
   function cancelled(text = 'ยกเลิกการเชื่อมต่อ Google แล้ว') {
-    failed = false; reset(); state(previous.text, previous.tone); message.textContent = text;
+    reset(); state(previous.text, previous.tone); message.textContent = text;
     if (!connect.hidden && !connect.disabled) connect.focus();
   }
   async function load() {
     if (busy) return;
-    failed = false; reset(); allowed = false; busy = true; controls(); state('กำลังตรวจสอบ', 'warning');
+    reset(); allowed = false; busy = true; controls(); state('กำลังตรวจสอบ', 'warning');
     message.textContent = 'กำลังตรวจสอบสถานะการเชื่อมต่อ Google...';
     const ticket = generation, token = getToken();
     try {
@@ -89,7 +87,7 @@ export function mountTeacherGoogleAccount({ document, target, root, getToken, on
     if (busy || blocked || !allowed) return;
     if (!getToken()) { allowed = false; reset(); error(Error('กรุณาเข้าสู่ระบบใหม่')); return; }
     previous = { text: 'ยังไม่ได้เชื่อมต่อ', tone: 'neutral' };
-    failed = false; busy = true; const ticket = ++generation, token = getToken(); cancel.hidden = false; controls();
+    busy = true; const ticket = ++generation, token = getToken(); cancel.hidden = false; controls();
     state('กำลังเชื่อมต่อ', 'warning'); message.textContent = 'กำลังเตรียมการเชื่อมต่อ Google...';
     try {
       if (!token) throw Error('กรุณาเข้าสู่ระบบใหม่');
@@ -134,9 +132,8 @@ export function mountTeacherGoogleAccount({ document, target, root, getToken, on
     } catch (failure) { if (current(ticket, token)) { reset(); error(failure); toast(message.textContent, 'error'); } }
   });
   cancel.addEventListener('click', () => { if (!exchanging) cancelled(); });
-  reload.addEventListener('click', load);
   return { load, isBusy: () => busy,
     setEditing(value) { blocked = value; controls(); },
-    clear() { allowed = false; failed = false; reset(); state('ยังไม่ได้ตรวจสอบ'); message.textContent = 'ตรวจสอบสถานะอีกครั้งหลังเข้าสู่ระบบ'; },
+    clear() { allowed = false; reset(); state('ยังไม่ได้ตรวจสอบ'); message.textContent = 'ตรวจสอบสถานะอีกครั้งหลังเข้าสู่ระบบ'; },
   };
 }

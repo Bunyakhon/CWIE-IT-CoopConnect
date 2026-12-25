@@ -24,25 +24,24 @@ export function mountRoleAccount({document,target=window,request=apiRequest,getT
   const root=el("section",null,"account-overview");root.id="own-account";root.setAttribute("aria-labelledby","own-account-heading");
   const teacherWorkspace=role==="teacher";
   const heading=el("div",null,teacherWorkspace?"teacher-heading":"account-overview-heading"),title=el("h1","ข้อมูลส่วนตัว");title.id="own-account-heading";
-  const retry=el("button",teacherWorkspace?"ลองโหลดอีกครั้ง":"โหลดข้อมูลอีกครั้ง","teacher-button");retry.type="button";retry.hidden=true;
   const message=el("p"),content=el("div");message.setAttribute("aria-live","polite");
   if(teacherWorkspace){
     root.hidden=true;
     root.classList.add("teacher-account-workspace");
     const text=el("div");text.append(el("p","บัญชีผู้ใช้ / ข้อมูลส่วนตัว","teacher-eyebrow"),title,el("p","จัดการข้อมูลส่วนตัวและการเชื่อมต่อบัญชีของคุณ"));heading.append(text);
-    root.append(heading,message,content,retry);
+    root.append(heading,message,content);
   }else if(headWorkspace){
     root.hidden=true;root.classList.add("head-account-workspace");title.tabIndex=-1;
     const back=el("a","← กลับไปภาพรวมหัวหน้าภาค","teacher-button");back.href="#headOverview";back.dataset.headView="";
     heading.append(title,back);
-    root.append(heading,message,content,retry);
-  }else{heading.append(title,retry);root.append(heading,message,content);}
+    root.append(heading,message,content);
+  }else{heading.append(title);root.append(heading,message,content);}
   main.append(root);
   if(role==='department_staff'&&document.body.hasAttribute('data-staff-workspace')){
     root.dataset.staffPanel='';title.tabIndex=-1;
     document.dispatchEvent(new CustomEvent('staff:accountmounted'));
   }
-  if(type==='teacher'){root.classList.add('teacher-account-settings');return mountTeacherAccountEditor({document,target,root,content,message,retry,request,getToken:()=>getToken(type),toast});}
-  return mountStaffAccountEditor({document,target,root,content,message,retry,request,getToken:()=>getToken(type),toast});
+  if(type==='teacher'){root.classList.add('teacher-account-settings');return mountTeacherAccountEditor({document,target,root,content,message,request,getToken:()=>getToken(type),toast});}
+  return mountStaffAccountEditor({document,target,root,content,message,request,getToken:()=>getToken(type),toast});
 }
 if(typeof document!=="undefined")mountRoleAccount({document});

@@ -4,6 +4,15 @@ import { adminRequest } from './superAdmin.api.js';
 import { getStudentToken } from '../auth/studentAuthStorage.js';
 import { getApplicationAdminToken, getRoleToken } from '../auth/roleAuthStorage.js';
 
+export function submitTeacherAdvisorCompatibilityDecision(id, action, reason, expectedVersion) {
+  if (!['accept', 'reject'].includes(action) || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
+    throw Object.assign(Error('ไม่พบรุ่นของคำขอที่เปิดอยู่ กรุณาโหลดข้อมูลล่าสุด'), { status: 400 });
+  }
+  return teacherRequest(`/api/teachers/project-advisor-requests/${encodeURIComponent(id)}/${action}`, {
+    method: 'POST', body: { expected_version: expectedVersion, ...(action === 'reject' ? { reason } : {}) },
+  });
+}
+
 export function createCoopAdvisingApi(role) {
   const admin = role === 'super_admin', student = role === 'student';
   const getToken = () => admin ? getApplicationAdminToken() : student ? getStudentToken() : getRoleToken('teacher');

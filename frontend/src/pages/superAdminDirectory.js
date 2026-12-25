@@ -26,7 +26,7 @@ export function createAccountDirectory({ document, openAccount, onClose, tab }) 
   const modal = mountContentModal({ document, overlay: get('adminAccountOverlay'), panel: get('adminAccountDetail'),
     initialFocus: get('adminDetailClose'), returnFocus: () => origin, fallbackFocus: () => get('adminAccountTabs').querySelector('[aria-selected="true"]'), onClose });
   get('adminDetailClose').addEventListener('click', () => modal.close());
-  function message(title, text, { error = false, retry = false } = {}) {
+  function message(title, text, { error = false } = {}) {
     get('adminAccountsTable').hidden = true;
     get('adminUsers').replaceChildren();
     get('adminAccountCount').textContent = '';
@@ -38,7 +38,6 @@ export function createAccountDirectory({ document, openAccount, onClose, tab }) 
     get('adminAccountsFeedbackTitle').textContent = title;
     get('adminAccountsFeedbackMessage').textContent = text;
     get('adminAccountsDiagnostic').textContent = '';
-    get('adminAccountsRetry').hidden = !retry;
   }
   function filterSummary() {
     const search = get('adminQuery').value.trim(), role = get('adminRole').value, active = get('adminActive').value;
@@ -56,7 +55,7 @@ export function createAccountDirectory({ document, openAccount, onClose, tab }) 
     const skeleton = el('div', undefined, 'admin-directory-skeleton'); skeleton.setAttribute('aria-hidden', 'true'); for (let index = 0; index < 3; index++) skeleton.append(el('span')); get('adminAccountsFeedback').append(skeleton);
   }
   function error(failure) {
-    const info = accountFailure(failure); message(info.title, info.message, { error: true, retry: ![401, 403].includes(failure?.status) });
+    const info = accountFailure(failure); message(info.title, info.message, { error: true });
     // Display only server-generated opaque references, never error payloads/SQL.
     const reference = failure?.data?.reference;
     if (typeof reference === 'string' && /^[0-9a-f-]{36}$/i.test(reference)) get('adminAccountsDiagnostic').textContent = `รหัสอ้างอิง: ${reference}`;
@@ -110,12 +109,11 @@ export function createAccountDirectory({ document, openAccount, onClose, tab }) 
     if (!catalogue) get('adminDetailBody').append(el('p', 'ยังโหลดคำอธิบายสิทธิ์ไม่ได้ การแก้ไข Permissions ยังไม่พร้อม ปิดรายละเอียดแล้วค้นหาอีกครั้งเพื่อโหลดสิทธิ์', 'admin-pending'));
     get('adminDetailActions').hidden = false;
   }
-  function detailError(failure, retry) {
+  function detailError(failure) {
     get('adminDetailBody').setAttribute('aria-busy', 'false');
     const info = accountFailure(failure), note = el('div', undefined, 'admin-directory-feedback'); note.setAttribute('role', 'alert'); note.append(el('h4', info.title), el('p', info.message));
     const reference = failure?.data?.reference;
     if (typeof reference === 'string' && /^[0-9a-f-]{36}$/i.test(reference)) note.append(el('small', `รหัสอ้างอิง: ${reference}`));
-    if (![401, 403, 404].includes(failure?.status)) { const button = el('button', 'ลองโหลดรายละเอียดอีกครั้ง', 'admin-button secondary'); button.type = 'button'; button.addEventListener('click', retry); note.append(button); }
     get('adminDetailBody').replaceChildren(note);
   }
   return { message, filterSummary, busy, loading, error, rows, detailLoading, detailReady, detailError, modal, close: () => modal.close() };

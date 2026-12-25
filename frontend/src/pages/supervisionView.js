@@ -12,9 +12,38 @@ export function element(document, tag, text, className) {
   if (className) node.className = className;
   return node;
 }
-export function renderAppointment(container, row) {
+export function renderAppointment(container, row, { layout } = {}) {
   const document = container.ownerDocument, s = row.snapshot, mentor = s.attending_mentor;
   container.replaceChildren();
+  if (layout === 'public' || layout === 'scheduling') {
+    const heading = element(document, layout === 'public' ? 'h2' : 'h3', `นิเทศครั้งที่ ${row.visit_number}`);
+    if (layout === 'public') heading.tabIndex = -1;
+    const statusText = appointmentStatus[row.status] || row.status;
+    const status = element(document, 'p', layout === 'public' ? statusText : `${statusText} · ฉบับ ${row.version}`, 'week6-appointment-status');
+    status.dataset.tone = row.status;
+    const facts = element(document, 'dl', '', 'week6-appointment-facts');
+    const name = person => [person.first_name, person.last_name].filter(Boolean).join(' ');
+    const sections = [
+      ['วันและเวลา (เวลาไทย)', appointmentDate(row.scheduled_at)],
+      ['สถานประกอบการ', layout === 'public' ? s.company.name : [s.company.name, s.company.address].filter(Boolean).join(' · ')],
+      ['นักศึกษา', `${s.student.name} · ${s.student.code}`],
+      ...(layout === 'public' && s.student.major ? [['สาขาวิชา', s.student.major]] : []),
+      ['อาจารย์นิเทศ', s.teacher.name],
+      ...(s.is_substitute ? [['พี่เลี้ยงเดิม', name(s.original_mentor)]] : []),
+      [s.is_substitute ? 'ผู้เข้าร่วม (พี่เลี้ยงแทน)' : 'ผู้เข้าร่วม (พี่เลี้ยงหลัก)', layout === 'public' && !s.is_substitute
+        ? name(mentor) : `${name(mentor)} · ${mentor.position} · ${mentor.email}`],
+      ...(s.is_substitute && layout === 'scheduling' ? [['เหตุผลที่ใช้พี่เลี้ยงแทน', mentor.reason]] : []),
+      ...(layout === 'scheduling' && row.notes ? [['หมายเหตุสำหรับนัดนี้', row.notes]] : []),
+      ...(layout === 'scheduling' && row.confirmed_at ? [['ยืนยันเมื่อ (เวลาไทย)', appointmentDate(row.confirmed_at)]] : []),
+    ];
+    for (const [label, value] of sections) {
+      const item = document.createElement('div');
+      item.append(element(document, 'dt', label), element(document, 'dd', value || 'ไม่ระบุ'));
+      facts.append(item);
+    }
+    container.append(heading, status, facts);
+    return;
+  }
   for (const text of [
     `นิเทศครั้งที่ ${row.visit_number} · ${appointmentStatus[row.status] || row.status} · ฉบับ ${row.version}`,
     `${appointmentDate(row.scheduled_at)} (Asia/Bangkok)`, `${s.student.name} · ${s.student.code}`,

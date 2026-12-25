@@ -129,7 +129,8 @@ a {
 }
 
 /* Track/state visibility must override authored grid and panel display rules. */
-#coopOverview [hidden], .dashboard-content > .content-panel[hidden], #studentSupervisionSection[hidden] { display: none; }
+#coopOverview [hidden], .dashboard-content > .content-panel[hidden], #studentSupervisionSection[hidden],
+#studentSupervisionSection #studentSupervisionReload[hidden] { display: none; }
 
 /* ==============================
    Navbar
@@ -3350,11 +3351,6 @@ textarea::placeholder {
   color: #6b7280;
   font-size: 13px;
   line-height: 1.5;
-}
-
-#panel-mentor .mentor-verification-hint[hidden],
-#panel-mentor .mentor-resend-button[hidden] {
-  display: none !important;
 }
 
 #panel-mentor .mentor-resend-button {

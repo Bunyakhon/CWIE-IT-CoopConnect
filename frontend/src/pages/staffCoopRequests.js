@@ -115,7 +115,7 @@ export function mountStaffCoopRequests({ document, storage, location, me = getCu
       if (!data.rows.length && offset > 0) { offset = Math.max(0, offset - PAGE_SIZE); fetching = false; return refresh(); }
       get('staffCoopPagination').hidden = data.total <= PAGE_SIZE; hasNext = offset + PAGE_SIZE < data.total; renderRows(data.rows); renderSummary(data); get('staffCoopPage').textContent = `หน้า ${offset / PAGE_SIZE + 1} · ทั้งหมด ${data.total} คำร้อง`;
       say(data.rows.length ? `พบ ${data.total} คำร้อง · จำนวนสรุปตรงตามตัวกรอง · หนังสือยังเป็นฉบับตัวอย่าง` : 'ยังไม่มีคำร้องตรงกับตัวกรอง'); return true;
-    } catch (error) { if (!auth(error) && live()) { say('โหลดคำร้องไม่สำเร็จ กรุณาลองใหม่', true); const state = node('div', undefined, 'staff-list-state'), retry = node('button', 'ลองโหลดรายการอีกครั้ง', 'teacher-button'); retry.type = 'button'; retry.addEventListener('click', refresh); state.append(node('p', 'ยังโหลดข้อมูลไม่ได้ ตัวกรองที่เลือกยังคงอยู่'), retry); root.replaceChildren(state); } return false; }
+    } catch (error) { if (!auth(error) && live()) { say('โหลดคำร้องไม่สำเร็จ กรุณาลองใหม่', true); const state = node('div', undefined, 'staff-list-state'); state.append(node('p', 'ยังโหลดข้อมูลไม่ได้ ตัวกรองที่เลือกยังคงอยู่')); root.replaceChildren(state); } return false; }
     finally { fetching = false; controls(); }
   }
   function renderDetail(data) {
@@ -188,7 +188,7 @@ export function mountStaffCoopRequests({ document, storage, location, me = getCu
         if (!live()) return true;
         toast('ยกเลิกคำร้องแล้ว', 'success');
         const results = await Promise.all([refresh(), openDetail(id)]);
-        if (results.some(result => !result) && live()) toast('ยกเลิกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณารีเฟรช', 'warning');
+        if (results.some(result => !result) && live()) toast('ยกเลิกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณาเปิดรายการอีกครั้ง', 'warning');
         return true;
       } catch (error) {
         if (auth(error) || !live()) return true;

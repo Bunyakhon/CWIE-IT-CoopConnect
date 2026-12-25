@@ -22,7 +22,7 @@ export function mountStudentPlacementWorkspace({ root, kind, request, getToken, 
     heading.id = 'studentWorkLocationHeading'; heading.tabIndex = -1; root.setAttribute('aria-labelledby', heading.id);
   }
   root.replaceChildren(heading, node('p', location ? 'ระบุสถานที่จริงสำหรับการเดินทางและการนิเทศสหกิจศึกษา' : 'แบ่งปันประสบการณ์จากการปฏิบัติงานจริงเพื่อประกอบการตัดสินใจของรุ่นน้อง', 'coop-workspace-note'));
-  const context = node('section', undefined, 'section-card student-placement-context'), message = node('p'), retry = location ? null : button('โหลดข้อมูลล่าสุด', () => reload()), view = node('section', undefined, 'student-placement-saved'), form = node('form', undefined, 'section-card student-placement-form');
+  const context = node('section', undefined, 'section-card student-placement-context'), message = node('p'), retry = location ? null : button('โหลดข้อมูลล่าสุดเพื่อตรวจร่าง', () => reload()), view = node('section', undefined, 'student-placement-saved'), form = node('form', undefined, 'section-card student-placement-form');
   const toolbar = node('div', undefined, 'student-placement-actions'), state = node('section', undefined, 'section-card student-placement-state');
   const stateIcon = node('span', undefined, 'student-placement-state-icon'), stateTitle = node('h3'), stateDescription = node('p'), stateActions = node('div', undefined, 'student-placement-actions');
   const requestAction = button('ไปที่คำร้องสหกิจศึกษา', () => onOpenRequest?.());
@@ -112,15 +112,15 @@ export function mountStudentPlacementWorkspace({ root, kind, request, getToken, 
     const pending = phase === 'idle' || loading, failed = ['error', 'unauthorized'].includes(phase), available = !pending && !failed;
     const eligible = available && !!data?.can_save, hasPlacement = available && !!data?.placement;
     context.hidden = !hasPlacement; view.hidden = !available || !stored(); toolbar.hidden = location ? phase !== 'conflict' : !available || (!eligible && !stored());
-    if (!location) { toolbar.hidden = !failed; toolbar.replaceChildren(retry); }
+    if (!location) { toolbar.hidden = !failed || !dirty; toolbar.replaceChildren(retry); }
     state.hidden = !location || (available && eligible);
     if (!state.hidden) {
       state.dataset.state = pending ? 'loading' : failed ? phase : 'empty';
       stateTitle.textContent = pending ? 'กำลังโหลดข้อมูล...' : failed ? phase === 'unauthorized' ? 'ไม่สามารถเข้าถึงข้อมูลได้' : 'โหลดข้อมูลไม่สำเร็จ' : 'ยังไม่มีรอบสหกิจศึกษาที่เข้าเงื่อนไข';
-      stateDescription.textContent = pending ? 'กรุณารอสักครู่' : failed ? 'กรุณาลองโหลดข้อมูลใหม่ หากสิทธิ์หมดอายุให้เข้าสู่ระบบอีกครั้ง' : (location ? 'คุณจะสามารถบันทึกสถานที่ปฏิบัติงานได้เมื่อมีรอบสหกิจศึกษาที่ผ่านการอนุมัติและตรงตามเงื่อนไขของระบบ' : 'คุณจะสามารถแบ่งปันความคิดเห็นเกี่ยวกับสถานประกอบการได้เมื่อมีรอบสหกิจศึกษาที่ตรงตามเงื่อนไขและเริ่มปฏิบัติงานจริงตามที่ระบบกำหนด') + (data?.message ? `\n${data.message}` : '');
+      stateDescription.textContent = pending ? 'กรุณารอสักครู่' : failed ? 'เปิดหน้านี้อีกครั้ง หากสิทธิ์หมดอายุให้เข้าสู่ระบบใหม่' : (location ? 'คุณจะสามารถบันทึกสถานที่ปฏิบัติงานได้เมื่อมีรอบสหกิจศึกษาที่ผ่านการอนุมัติและตรงตามเงื่อนไขของระบบ' : 'คุณจะสามารถแบ่งปันความคิดเห็นเกี่ยวกับสถานประกอบการได้เมื่อมีรอบสหกิจศึกษาที่ตรงตามเงื่อนไขและเริ่มปฏิบัติงานจริงตามที่ระบบกำหนด') + (data?.message ? `\n${data.message}` : '');
       stateActions.hidden = pending; stateActions.replaceChildren();
-      if (failed) stateActions.append(retry);
-      else stateActions.append(requestAction);
+      if (failed && dirty) stateActions.append(retry);
+      else if (!failed) stateActions.append(requestAction);
     } else toolbar.replaceChildren(retry);
     if (hasPlacement) { const p = data.placement; context.append(node('h4', 'ข้อมูลสถานประกอบการและรอบสหกิจศึกษา')); grid(context, [['สถานประกอบการตามคำร้อง', p.company_name], ['ตำแหน่งงาน', p.job_title], ['รอบสหกิจศึกษา (ปี / ภาคเรียน)', p.academic_year ? `${p.academic_year} / ${p.semester}` : null], ['สถานะ', coopStatuses[p.status]], ['ช่วงฝึกงาน', `${p.work_start_date || 'ไม่ระบุ'} – ${p.work_end_date || 'ไม่ระบุ'}`], ...(location ? [['จังหวัด', p.company_province], ['ที่อยู่ตามคำร้อง', p.company_address]] : [])]); }
     if (stored() && !editing) {

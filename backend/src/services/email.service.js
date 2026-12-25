@@ -64,14 +64,21 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-function buildVerificationUrl(token) {
-  const frontendUrl = process.env.FRONTEND_URL;
-
-  if (!frontendUrl) {
-    throw new Error("FRONTEND_URL is required to send a verification email.");
+function buildMentorVerificationUrl(token) {
+  const configured = process.env.FRONTEND_URL || "";
+  if (!/^https?:\/\//i.test(configured) || /[\s\\]/.test(configured) || /[?#]/.test(configured)) {
+    throw new Error("Invalid frontend URL for mentor verification");
   }
+  let url;
+  try { url = new URL(configured); }
+  catch { throw new Error("Invalid frontend URL for mentor verification"); }
+  if (url.username || url.password) throw new Error("Invalid frontend URL for mentor verification");
 
-  return `${frontendUrl.replace(/\/$/, "")}${MENTOR_PAGE_PATH}?token=${encodeURIComponent(token)}`;
+  // Preserve deployments under a frontend path prefix, but never send the
+  // capability to the hosting server with the initial page request.
+  url.pathname = url.pathname.replace(/\/$/, "") + MENTOR_PAGE_PATH;
+  url.hash = new URLSearchParams({ token }).toString();
+  return url.toString();
 }
 
 async function sendMentorVerificationEmail({ to, firstName, lastName, token, student }) {
@@ -82,7 +89,7 @@ async function sendMentorVerificationEmail({ to, firstName, lastName, token, stu
     throw new Error("Student details are required for a mentor verification email.");
   }
 
-  const verificationUrl = buildVerificationUrl(token);
+  const verificationUrl = buildMentorVerificationUrl(token);
   const mentorName =
     [firstName, lastName].filter(Boolean).join(" ") || "พี่เลี้ยง";
   const safeMentorName = escapeHtml(mentorName);
@@ -90,9 +97,7 @@ async function sendMentorVerificationEmail({ to, firstName, lastName, token, stu
   const value = raw => String(raw ?? "").trim();
   const unspecified = "ยังไม่ระบุ";
   const names = [value(student.firstName), value(student.lastName)];
-  const studentName = value(student.prefix) + (names.some(Boolean) ? names.map(name => name || unspecified).join(" ") : unspecified);
-  const studentMajor = value(student.major) || unspecified;
-  const studentFaculty = value(student.faculty) || unspecified;
+  const studentName = names.filter(Boolean).join(" ") || unspecified;
 
   const text = `เรียน คุณ${mentorName}
 
@@ -101,8 +106,6 @@ async function sendMentorVerificationEmail({ to, firstName, lastName, token, stu
 ข้อมูลนักศึกษาที่ท่านจะดูแล
 
 ชื่อ–นามสกุล: ${studentName}
-สาขาวิชา: ${studentMajor}
-คณะ: ${studentFaculty}
 
 ตรวจสอบและยืนยันข้อมูล:
 ${verificationUrl}
@@ -118,8 +121,6 @@ CWIE-IT CoopConnect`;
       <div style="border:1px solid #d1d5db;border-radius:8px;padding:16px;margin:0 0 20px;">
         <h2 style="font-size:18px;line-height:1.5;margin:0 0 12px;">ข้อมูลนักศึกษาที่ท่านจะดูแล</h2>
         <p style="margin:0 0 8px;"><strong>ชื่อ–นามสกุล:</strong> ${escapeHtml(studentName)}</p>
-        <p style="margin:0 0 8px;"><strong>สาขาวิชา:</strong> ${escapeHtml(studentMajor)}</p>
-        <p style="margin:0;"><strong>คณะ:</strong> ${escapeHtml(studentFaculty)}</p>
       </div>
       <p style="margin:0 0 20px;"><a href="${safeVerificationUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 16px;border-radius:6px;">ตรวจสอบและยืนยันข้อมูล</a></p>
       <p style="margin:0 0 16px;">ลิงก์นี้มีอายุจำกัดและใช้สำหรับการยืนยันข้อมูลเท่านั้น</p>

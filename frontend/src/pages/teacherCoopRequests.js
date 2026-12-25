@@ -17,13 +17,14 @@ const ROLES = { student: "นักศึกษา", teacher: "อาจาร�
 const DECISIONS = { submit: "ยื่นคำร้อง", approve: "อนุมัติ", reject: "ไม่อนุมัติ", cancel: "ยกเลิก" };
 const PAGE_SIZE = 25;
 
-export function mountTeacherCoopRequests({ document, storage, location, role = "teacher", me = getCurrentTeacher, list = getTeacherCoopRequests, detail = getTeacherCoopRequest, decide = decideTeacherCoopRequest, confirm = showConfirmModal, toast = showToast, loading = setButtonLoading }) {
+export function mountTeacherCoopRequests({ document, storage, location, role = "teacher", me = getCurrentTeacher, list = getTeacherCoopRequests, detail = getTeacherCoopRequest, decide = decideTeacherCoopRequest, previewBulk, approveBulk, onChanged, confirm = showConfirmModal, toast = showToast, loading = setButtonLoading }) {
   const isHead = role === "department_head", reviewStatus = isHead ? "department_head_review" : "advisor_review";
   const loginPath = "/login.html";
   const get = id => document.getElementById(id);
-  const refreshButton = isHead ? get("teacherCoopRefresh") : null;
+  const bulkButton = isHead ? get('headBulkApprove') : null, bulkScope = isHead ? get('headBulkScope') : null;
+  let bulkPreview = null, bulkError = false;
   const container = get("teacherCoopList"), message = get("teacherCoopMessage"), detailPanel = get("teacherCoopDetail"), detailBody = get("teacherCoopDetailBody");
-  const presentation = createTeacherListPresentation({ document, list: container, message, onRetry: () => { if (!submitting && !modalOpen && !detailLoading) return refresh(); }, emptyTitle: isHead ? "ยังไม่มีคำร้องรอพิจารณา" : 'ยังไม่มีคำร้องสหกิจศึกษา', emptyDescription: isHead ? "เมื่อมีคำร้องในภาควิชาที่ผ่านขั้นอาจารย์ที่ปรึกษาแล้ว รายการจะแสดงที่นี่" : "เมื่อมีคำร้องจากนักศึกษาที่คุณเป็นอาจารย์ที่ปรึกษาประจำชั้น รายการจะแสดงที่นี่" });
+  const presentation = createTeacherListPresentation({ document, list: container, message, emptyTitle: isHead ? "ยังไม่มีคำร้องรอพิจารณา" : 'ยังไม่มีคำร้องสหกิจศึกษา', emptyDescription: isHead ? "เมื่อมีคำร้องในภาควิชาที่ผ่านขั้นอาจารย์ที่ปรึกษาแล้ว รายการจะแสดงที่นี่" : "เมื่อมีคำร้องจากนักศึกษาที่คุณเป็นอาจารย์ที่ปรึกษาประจำชั้น รายการจะแสดงที่นี่" });
   let authorized = false, fetching = false, submitting = false, modalOpen = false, detailLoading = false;
   let status = isHead ? reviewStatus : 'all', offset = 0, hasNext = false, rows = [], detailId = null, returnFocus = null;
   let detailVersion = 0, openerId = null;
@@ -45,7 +46,6 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
   const listView = mountTeacherListView({ document, summary: searchToolbar.summary, menu: 'coopApprovals', label: 'คำร้องสหกิจศึกษา', onChange: render,
     onSort: () => { offset = 0; refresh(); }, onPageSize: isHead ? undefined : () => { offset = 0; refresh(); } });
   const detailActions = !isHead ? get("teacherCoopDetailActions") : null;
-  const detailRetry = !isHead ? get("teacherCoopDetailRetry") : null;
   const detailModal = !isHead ? mountContentModal({
     document, overlay: get("teacherCoopDetailOverlay"), panel: detailPanel,
     canClose: () => !submitting && !modalOpen,
@@ -53,7 +53,7 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
     fallbackFocus: () => get("coopApprovalHeading"),
     onClose: () => {
       detailVersion++; detailLoading = false; detailId = null; returnFocus = null; openerId = null;
-      detailBody.replaceChildren(); detailActions.replaceChildren(); detailRetry.hidden = true;
+      detailBody.replaceChildren(); detailActions.replaceChildren();
       get("teacherCoopDetailMessage").textContent = ""; controls();
     },
   }) : null;
@@ -63,7 +63,12 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
   }
   function controls() {
     const busy = !authorized || !storage.getItem(TEACHER_TOKEN_KEY) || fetching || submitting || modalOpen || detailLoading;
-    if (refreshButton) refreshButton.disabled = busy;
+    if (bulkButton) {
+      bulkButton.hidden = bulkScope.hidden = status !== reviewStatus;
+      bulkButton.disabled = busy || !bulkPreview?.count;
+      bulkScope.textContent = bulkPreview ? `ภาควิชา ${bulkPreview.department} · ผ่านขั้นอาจารย์ที่ปรึกษา ${bulkPreview.count} คำร้อง (รวมทุกหน้า)`
+        : bulkError ? 'ตรวจสอบจำนวนที่เข้าเงื่อนไขไม่สำเร็จ ยังพิจารณาเป็นรายคำร้องได้ตามสิทธิ์' : 'กำลังตรวจสอบจำนวนคำร้องในภาควิชา';
+    }
     get("teacherCoopStatus").disabled = busy;
     searchToolbar.setBusy(busy);
     searchToolbar.setLoading(fetching);
@@ -73,7 +78,6 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
     get("teacherCoopCloseDetail").disabled = submitting || modalOpen || (isHead && detailLoading);
     if (!isHead) {
       get("teacherCoopCloseDetailBottom").disabled = submitting || modalOpen;
-      detailRetry.disabled = busy;
     }
     container.setAttribute("aria-busy", String(fetching || submitting));
     detailPanel.setAttribute("aria-busy", String(detailLoading));
@@ -81,12 +85,13 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
   function authError(error, sessionConfirmed = false) {
     if (![401, 403].includes(error.status)) return false;
     if (isHead && error.status === 403 && !sessionConfirmed) return false;
-    authorized = false; storage.removeItem(TEACHER_TOKEN_KEY); rows = []; hasNext = false;
+    authorized = false; storage.removeItem(TEACHER_TOKEN_KEY); rows = []; hasNext = false; bulkPreview = null; bulkError = true;
+    get('headBulkResult')?.replaceChildren();
     container.replaceChildren(); detailBody.replaceChildren(); detailId = null;
     if (isHead) detailPanel.hidden = true;
     else {
       detailVersion++; detailLoading = false;
-      detailActions.replaceChildren(); detailRetry.hidden = true;
+      detailActions.replaceChildren();
       if (detailModal.isOpen) {
         const detailMessage = get("teacherCoopDetailMessage");
         detailMessage.textContent = error.status === 401 ? "เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง" : "ไม่มีสิทธิ์เข้าถึงคำร้องนี้ กรุณาตรวจสอบบัญชีที่เข้าสู่ระบบ";
@@ -131,7 +136,7 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
     if (operation === 'save') return error.status
       ? `บันทึกผลพิจารณาไม่สำเร็จ (HTTP ${error.status}) กรุณาลองอีกครั้ง ร่างเหตุผลยังอยู่`
       : "บันทึกผลพิจารณาไม่สำเร็จ การเชื่อมต่อขัดข้องหรือรูปแบบคำตอบไม่ถูกต้อง ร่างเหตุผลยังอยู่";
-    return isHead ? "โหลดหรือบันทึกคำร้องไม่สำเร็จ กรุณาลองรีเฟรชอีกครั้ง" : "โหลดหรือบันทึกคำร้องไม่สำเร็จ กรุณาลองอีกครั้ง";
+    return "โหลดคำร้องไม่สำเร็จ ระบบจะตรวจสอบอีกครั้งเมื่อเปิดรายการ";
   }
   const invalidList = () => Object.assign(new Error('Invalid request list contract'), { code: 'TEACHER_LIST_CONTRACT_INVALID' });
   function node(tag, text = "", className = "") { const el = document.createElement(tag); el.textContent = text; if (className) el.className = className; return el; }
@@ -201,8 +206,8 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
     const version = ++detailVersion, token = storage.getItem(TEACHER_TOKEN_KEY);
     const current = () => isHead || (version === detailVersion && detailId === id && detailModal.isOpen);
     function sessionChanged() {
-      if (isHead || storage.getItem(TEACHER_TOKEN_KEY) === token) return false;
-      detailBody.replaceChildren(); detailActions.replaceChildren(); detailRetry.hidden = true;
+      if (storage.getItem(TEACHER_TOKEN_KEY) === token) return false;
+      detailBody.replaceChildren(); detailActions?.replaceChildren();
       const detailMessage = get("teacherCoopDetailMessage");
       detailMessage.textContent = "สถานะเข้าสู่ระบบเปลี่ยนแล้ว กรุณาเข้าสู่ระบบใหม่";
       detailMessage.setAttribute("role", "alert"); return true;
@@ -210,7 +215,7 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
     detailLoading = true; detailId = id; returnFocus = button || returnFocus;
     if (!isHead) {
       if (button) openerId = id;
-      detailActions.replaceChildren(); detailRetry.hidden = true;
+      detailActions.replaceChildren();
       get("teacherCoopDetailScroll").scrollTop = 0;
       get("teacherCoopDetailMessage").setAttribute("role", "status");
       detailModal.open();
@@ -262,7 +267,7 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
         detailBody.replaceChildren();
         const detailMessage = get("teacherCoopDetailMessage");
         detailMessage.textContent = !isHead && error.status === 404 ? "ไม่พบคำร้องนี้ หรือคำร้องไม่อยู่ในรายการที่เข้าถึงได้แล้ว" : errorText(error, 'detail');
-        if (!isHead) { detailMessage.setAttribute("role", "alert"); detailActions.replaceChildren(); detailRetry.hidden = false; }
+        if (!isHead) { detailMessage.setAttribute("role", "alert"); detailActions.replaceChildren(); }
         if (isHead && error.status === 403) {
           detailMessage.setAttribute("role", "alert");
           const text = errorText(error, 'detail');
@@ -279,9 +284,8 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
     const ticket = ++listSequence, token = storage.getItem(TEACHER_TOKEN_KEY);
     searchToolbar.loading();
     const currentList = () => ticket === listSequence && token === storage.getItem(TEACHER_TOKEN_KEY);
-    fetching = true; rows = []; hasNext = false; render();
+    fetching = true; rows = []; hasNext = false; bulkPreview = null; bulkError = false; render();
     if (!preserveMessage) say("กำลังโหลดคำร้อง...");
-    if (refreshButton) loading(refreshButton, true, "กำลังโหลด...", "รีเฟรช");
     presentation.setState("loading");
     try {
       const load = async () => {
@@ -299,10 +303,59 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
       rows = isHead ? data.data.slice(0, PAGE_SIZE) : data.data; render();
       searchToolbar.update(data.metadata);
       if (!preserveMessage) say(rows.length ? `แสดง ${rows.length} คำร้องในหน้านี้` : status === reviewStatus ? isHead ? "ยังไม่มีคำร้องสหกิจที่รอการพิจารณาจากหัวหน้าภาควิชา" : "ยังไม่มีคำร้องสหกิจที่รอการพิจารณา" : "ยังไม่มีคำร้องในสถานะที่เลือก");
-      presentation.setState("ready", { count: rows.length, filtered: status !== (isHead ? reviewStatus : 'all') || searchToolbar.active(), pageable: offset > 0 || hasNext }); return true;
-    } catch (error) { if (!currentList()) return false; if (!await handleAuthError(error)) say(errorText(error), "error"); presentation.setState("error", { retry: authorized }); return false; }
-    finally { fetching = false; if (refreshButton) loading(refreshButton, false, "กำลังโหลด...", "รีเฟรช"); controls(); if (!isHead) openTask(); }
+      presentation.setState("ready", { count: rows.length, filtered: status !== (isHead ? reviewStatus : 'all') || searchToolbar.active(), pageable: offset > 0 || hasNext });
+      if (bulkButton && status === reviewStatus) {
+        try {
+          const response = await previewBulk?.(), next = response?.data;
+          if (!currentList()) return false;
+          if (response?.success !== true || !Number.isSafeInteger(next?.count) || next.count < 0 || typeof next.department !== 'string' || !/^[a-f0-9]{64}$/.test(next.revision)) throw Error('Invalid bulk preview');
+          bulkPreview = next;
+        } catch (error) {
+          if (!currentList()) return false;
+          if (await handleAuthError(error)) return false;
+          bulkError = true;
+        }
+      }
+      return true;
+    } catch (error) { if (!currentList()) return false; bulkError = true; if (!await handleAuthError(error)) say(errorText(error), "error"); presentation.setState("error", { retry: false }); return false; }
+    finally { fetching = false; controls(); if (!isHead) openTask(); }
   }
+  bulkButton?.addEventListener('click', () => {
+    if (bulkButton.disabled || status !== reviewStatus) return;
+    const preview = bulkPreview, token = storage.getItem(TEACHER_TOKEN_KEY);
+    if (!preview?.count || !token) return;
+    modalOpen = true; controls();
+    confirm({ title: 'อนุมัติคำร้องทั้งหมด?', message: `ภาควิชา ${preview.department} · ${preview.count} คำร้องที่ผ่านขั้นอาจารย์ที่ปรึกษาและรอหัวหน้าภาค รวมทุกหน้า ระบบจะตรวจสิทธิ์และสถานะอีกครั้ง`,
+      confirmLabel: 'ยืนยันอนุมัติทั้งหมด', variant: 'success', loadingLabel: 'กำลังอนุมัติ…', returnFocus: bulkButton,
+      fallbackFocus: () => get('coopApprovalHeading'), onClose: () => { modalOpen = false; controls(); },
+      onConfirm: async () => {
+        if (submitting || !authorized || token !== storage.getItem(TEACHER_TOKEN_KEY) || preview !== bulkPreview) return;
+        submitting = true; get('headBulkResult').replaceChildren(); controls();
+        try {
+          const result = await approveBulk(preview.revision), data = result?.data;
+          if (token !== storage.getItem(TEACHER_TOKEN_KEY)) return;
+          if (result?.success !== true || data?.attempted !== preview.count || !Array.isArray(data.approved) || !Array.isArray(data.unsuccessful)
+            || data.approved.length + data.unsuccessful.length !== data.attempted) throw Error('Invalid bulk result');
+          detailId = null; detailBody.replaceChildren(); detailPanel.hidden = true;
+          const text = `ยืนยันว่าอนุมัติแล้ว ${data.approved.length} จาก ${data.attempted} คำร้อง${data.unsuccessful.length ? ` · ไม่สำเร็จหรือยังยืนยันผลไม่ได้ ${data.unsuccessful.length} รายการ` : ''}`;
+          say(text, data.unsuccessful.length ? 'error' : 'success');
+          toast(text, data.unsuccessful.length ? 'warning' : 'success');
+          onChanged?.(); offset = 0;
+          await refresh({ preserveMessage: true });
+          if (authorized && token === storage.getItem(TEACHER_TOKEN_KEY) && data.unsuccessful.length) {
+            const summary = document.createElement('details'), label = node('summary', 'รหัสคำร้องที่ต้องตรวจสอบ'), items = node('ul');
+            for (const item of data.unsuccessful) items.append(node('li', `${item.id} · HTTP ${item.status}`));
+            summary.append(label, items); get('headBulkResult').replaceChildren(summary);
+          }
+        } catch (error) {
+          if (!await handleAuthError(error) && token === storage.getItem(TEACHER_TOKEN_KEY)) {
+            const text = error.status === 409 ? 'รายการเปลี่ยนแล้ว ยังไม่ได้เริ่มอนุมัติทั้งหมด โปรดตรวจสอบจำนวนใหม่ก่อนยืนยัน' : 'ยังยืนยันผลอนุมัติทั้งหมดไม่ได้ ระบบกำลังตรวจสอบรายการ';
+            onChanged?.(); say(text, 'error'); toast(text, 'error'); await refresh({ preserveMessage: true });
+          }
+        } finally { submitting = false; controls(); }
+      },
+    });
+  });
   function openDecision(row, action, button) {
     if (!authorized || !storage.getItem(TEACHER_TOKEN_KEY) || fetching || submitting || modalOpen || detailLoading || row.status !== reviewStatus) return;
     modalOpen = true; controls();
@@ -327,6 +380,7 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
           if (!isHead || action === 'reject') rejectionDrafts.delete(row.id);
           const text = action === "approve" ? isHead ? "คำร้องได้รับการอนุมัติแล้ว" : "อนุมัติแล้ว ส่งต่อให้หัวหน้าภาควิชาพิจารณา" : "บันทึกการไม่อนุมัติแล้ว";
           toast(text, "success"); say(text, "success");
+          if (isHead) onChanged?.();
           const selected = detailId;
           // Discard old detail actions immediately; decisions always reload server state.
           detailBody.replaceChildren();
@@ -334,7 +388,7 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
           else detailActions.replaceChildren();
           const refreshed = await refresh({ preserveMessage: true });
           const detailRefreshed = selected && authorized ? await openDetail(selected, null, { reload: true }) : true;
-          if ((!refreshed || !detailRefreshed) && authorized) say(`${text} แต่โหลดข้อมูลล่าสุดไม่สำเร็จ ${isHead ? "กรุณารีเฟรช" : "กรุณาลองเปิดรายการอีกครั้ง"}`, "error");
+          if ((!refreshed || !detailRefreshed) && authorized) say(`${text} แต่ตรวจสอบข้อมูลล่าสุดได้ไม่ครบ`, "error");
         } catch (error) {
           const selected = detailId;
           detailBody.replaceChildren();
@@ -350,7 +404,6 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
       },
     });
   }
-  refreshButton?.addEventListener("click", () => { if (!submitting && !modalOpen && !detailLoading) { closeDetail(); return refresh(); } });
   if (!isHead) document.addEventListener("teacher:viewchange", event => {
     if (event.detail.view === "coopApprovals" && !submitting && !modalOpen && !detailLoading) refresh();
   });
@@ -361,20 +414,21 @@ export function mountTeacherCoopRequests({ document, storage, location, role = "
   if (!isHead) {
     document.addEventListener("teacher:coop-session-invalid", event => authError(event.detail));
     get("teacherCoopCloseDetailBottom").addEventListener("click", closeDetail);
-    detailRetry.addEventListener("click", () => { if (detailId && !detailRetry.hidden) openDetail(detailId, null); });
   }
   controls();
   const ready = (async () => {
-    if (!storage.getItem(TEACHER_TOKEN_KEY)) { location.replace(loginPath); return; }
+    const token = storage.getItem(TEACHER_TOKEN_KEY);
+    if (!token) { location.replace(loginPath); return; }
     say("กำลังตรวจสอบผู้ใช้งาน...");
     try {
-      const result = await me(); if (!result?.success || !result.data?.id) throw Error("Invalid profile");
+      const result = await me();
+      if (token !== storage.getItem(TEACHER_TOKEN_KEY)) return;
+      if (!result?.success || !result.data?.id) throw Error("Invalid profile");
       if (isHead && result.data.is_department_head !== true) throw Object.assign(Error("Head authorization required"), { status: 403 });
-      if (!storage.getItem(TEACHER_TOKEN_KEY)) return;
       if (isHead && get("headName")) get("headName").textContent = teacherName(result.data);
-      authorized = true; await refresh();
+      authorized = true; if (!isHead) await refresh();
     }
-    catch (error) { if (!authError(error, true)) { say("ตรวจสอบบัญชีอาจารย์ไม่สำเร็จ กรุณาโหลดหน้านี้ใหม่", "error"); get("teacherCoopSignIn").hidden = false; presentation.setState("error", { retry: false }); } }
+    catch (error) { if (token === storage.getItem(TEACHER_TOKEN_KEY) && !authError(error, true)) { say("ตรวจสอบบัญชีอาจารย์ไม่สำเร็จ", "error"); get("teacherCoopSignIn").hidden = false; presentation.setState("error"); } }
     finally { controls(); }
   })();
   return { ready, refresh, openDetail,

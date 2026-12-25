@@ -1,7 +1,9 @@
 const express = require("express");
+const { rateLimit } = require("express-rate-limit");
 const { authenticateStudentToken } = require("../middlewares/auth.middleware");
 const { createSingleFileUpload } = require("../middlewares/upload.middleware");
 const { createStudentCoopProjectService } = require("../services/studentCoopProject.service");
+const { createStudentProjectPartnerService, SCHEMA_CODE, SCHEMA_MESSAGE } = require("../services/studentProjectPartner.service");
 const { createStudentProjectLinksService } = require("../services/studentProjectLinks.service");
 const { createCoopProjectAdvisorService } = require("../services/coopProjectAdvisor.service");
 const { createCoopProjectAdvisorController } = require("../controllers/coopProjectAdvisor.controller");
@@ -11,6 +13,44 @@ const { createCompanyEvaluationController } = require("../controllers/companyEva
 function createStudentCoopRouter({ models = require("../models"), storage, authenticate = authenticateStudentToken, uploads } = {}) {
   const service = createStudentCoopProjectService(models, storage);
   const router = express.Router();
+  const partners = createStudentProjectPartnerService(models);
+  const noStore = (req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    next();
+  };
+  const partnerAction = (fn, { query = false, body = false, status = 200 } = {}) => async (req, res) => {
+    try {
+      const contentLength = req.get("Content-Length");
+      if ((!query && req.originalUrl.includes("?")) || (!body && (req.get("Transfer-Encoding") || (contentLength && contentLength !== "0")))) {
+        return res.status(400).json({ success: false, code: "PARTNER_INVALID_INPUT", message: "ไม่รับข้อมูลเพิ่มเติมสำหรับคำขอนี้" });
+      }
+      return res.status(status).json({ success: true, data: await fn(req) });
+    } catch (error) {
+      const pg = error.original?.code || error.parent?.code;
+      if (error.code === SCHEMA_CODE || ["42P01", "42703", "42883"].includes(pg)) {
+        return res.status(503).json({ success: false, code: SCHEMA_CODE, message: SCHEMA_MESSAGE });
+      }
+      if (error.status && (error.code?.startsWith("PARTNER_") || ["STUDENT_SESSION_REQUIRED", "ACCOUNT_UNAUTHORIZED"].includes(error.code))) {
+        return res.status(error.status).json({ success: false, code: error.code, message: error.message });
+      }
+      if (["40001", "40P01", "55P03", "23503", "23505", "23514"].includes(pg)) {
+        return res.status(409).json({ success: false, code: "PARTNER_CONFLICT", message: "ข้อมูลขัดแย้ง กรุณาโหลดสถานะล่าสุด" });
+      }
+      return res.status(500).json({ success: false, code: "PARTNER_ERROR", message: "ไม่สามารถดำเนินการเกี่ยวกับเพื่อนร่วมโครงการได้" });
+    }
+  };
+  const candidateLimit = rateLimit({ windowMs: 60 * 1000, limit: 20, keyGenerator: req => String(req.user.id).toLowerCase(),
+    standardHeaders: "draft-7", legacyHeaders: false,
+    message: { success: false, code: "PARTNER_RATE_LIMITED", message: "ค้นหาถี่เกินไป กรุณารอสักครู่" } });
+  router.get("/project/partners", noStore, authenticate, partnerAction(req => partners.read(req.user)));
+  router.get("/project/partner-candidates", noStore, authenticate, candidateLimit, partnerAction(req => partners.candidates(req.user, req.query), { query: true }));
+  router.get("/project/partner-invitations", noStore, authenticate, partnerAction(req => partners.list(req.user, req.query), { query: true }));
+  router.get("/project/partner-invitations/:id", noStore, authenticate, partnerAction(req => partners.detail(req.user, req.params.id)));
+  router.post("/project/partner-invitations", noStore, authenticate, partnerAction(req => partners.invite(req.user, req.body), { body: true, status: 201 }));
+  for (const operation of ["accept", "reject", "cancel"]) {
+    router.post(`/project/partner-invitations/:id/${operation}`, noStore, authenticate,
+      partnerAction(req => partners.transition(req.user, req.params.id, operation, req.body), { body: true }));
+  }
   router.use(authenticate);
   require('./studentCompany.routes').mountStudentPlacementRoutes(router, models);
   const evaluation = createCompanyEvaluationController(createCompanyEvaluationService(models));
@@ -41,8 +81,8 @@ function createStudentCoopRouter({ models = require("../models"), storage, authe
     try { await fn(req, res); }
     catch (error) { res.status(error.status || 500).json({ message: error.status ? error.message : "ไม่สามารถดำเนินการโครงการสหกิจศึกษาได้", ...(error.code && error.status ? { code: error.code } : {}) }); }
   };
-  router.get("/project", action(async (req, res) => { res.set("Cache-Control", "private, no-store"); res.json(await service.readProject(req.user.id)); }));
-  router.put("/project", action(async (req, res) => res.json(await service.saveTopic(req.user.id, req.body))));
+  router.get("/project", noStore, action(async (req, res) => res.json(await service.readProject(req.user))));
+  router.put("/project", noStore, action(async (req, res) => res.json(await service.saveTopic(req.user.id, req.body))));
   router.get("/project-files", action(async (req, res) => res.json({ files: await service.listFiles(req.user.id) })));
   for (const [endpoint, type, directory, mime] of [
     ["project-book", "coop_project_book", "projectBooks", { "application/pdf": ".pdf" }],

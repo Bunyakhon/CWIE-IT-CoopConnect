@@ -1,25 +1,23 @@
 import { apiRequest } from "./client.js";
 
+const capability = token => ({ auth: false, headers: { Authorization: `Bearer ${token}` } });
+
 export function verifyMentorToken(token) {
-  const query = new URLSearchParams({ token });
-  return apiRequest(`/api/mentor-verification/verify?${query.toString()}`, {
-    method: "GET",
-    auth: false,
-  });
+  return apiRequest("/api/mentor-verification/verify", capability(token));
 }
 
 export function updateMentorProfile(token, data) {
   return apiRequest("/api/mentor-verification/profile", {
     method: "PUT",
-    body: { token, ...data },
-    auth: false,
+    body: data,
+    ...capability(token),
   });
 }
 
-export function confirmMentorVerification(token) {
+export function confirmMentorVerification(token, version) {
   return apiRequest("/api/mentor-verification/confirm", {
     method: "POST",
-    body: { token },
-    auth: false,
+    body: { expected_version: version },
+    ...capability(token),
   });
 }

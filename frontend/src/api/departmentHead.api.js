@@ -13,6 +13,8 @@ export function getHeadCoopRequests({ status = "department_head_review", offset 
 export function getHeadCoopRequest(id) {
   return teacherRequest(`/api/department-head/coop-requests/${encodeURIComponent(id)}`);
 }
+export const getHeadBulkApproval = () => teacherRequest('/api/department-head/coop-requests/bulk-approval');
+export const approveHeadBulk = expected_revision => teacherRequest('/api/department-head/coop-requests/bulk-approval', { method: 'POST', body: { expected_revision } });
 export function decideHeadCoopRequest(id, decision, reason) {
   if (!["approve", "reject"].includes(decision)) throw new Error("Unsupported decision");
   return teacherRequest(`/api/department-head/coop-requests/${encodeURIComponent(id)}/${decision}`, { method: "POST", body: decision === "reject" ? { reason } : {} });

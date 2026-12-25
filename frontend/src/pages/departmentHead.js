@@ -1,8 +1,8 @@
 import { roleSessionStorage } from "../auth/roleAuthStorage.js";
 import { mountTeacherCoopRequests } from "./teacherCoopRequests.js";
-import { getCurrentDepartmentHead, getHeadCoopRequests, getHeadCoopRequest, decideHeadCoopRequest } from "../api/departmentHead.api.js";
+import { getCurrentDepartmentHead, getHeadCoopRequests, getHeadCoopRequest, decideHeadCoopRequest, getHeadBulkApproval, approveHeadBulk } from "../api/departmentHead.api.js";
 import { TEACHER_TOKEN_KEY } from "../api/teacherProjectAdvisor.api.js";
-import { showToast, setButtonLoading } from "../ui/feedback.js";
+import { showToast } from "../ui/feedback.js";
 import { teacherStatusBadge } from "./teacherStatus.js";
 import { mountDepartmentHeadTeachers } from './departmentHeadTeachers.js';
 import { mountHeadSidebar } from './departmentHeadSidebar.js';
@@ -17,14 +17,15 @@ export function mountDepartmentHead(dependencies) {
   const toast = dependencies.toast || showToast;
   const me = dependencies.me || getCurrentDepartmentHead;
   const list = dependencies.list || getHeadCoopRequests;
-  const views = { headOverview: "ภาพรวม", coopApprovals: "อนุมัติคำร้องสหกิจ", headAdvising: "ค้นหาและจัดสรรอาจารย์", headTeachers: "จัดการข้อมูลอาจารย์", 'own-account': "ข้อมูลส่วนตัว" };
+  const views = { headOverview: "ภาพรวม", coopApprovals: "อนุมัติคำร้องสหกิจ", headStudents: "ค้นหานักศึกษาสหกิจ", headAdvising: "จัดสรรอาจารย์", headTeachers: "จัดการข้อมูลอาจารย์", 'own-account': "ข้อมูลส่วนตัว" };
   let activeView = null, pendingStatus = null, pendingRequest = null, authorized = false;
   let sequence = 0, navigationSequence = 0, dashboardLoading = false;
   function node(tag, text, className) {
     const element = document.createElement(tag); element.textContent = text;
     if (className) element.className = className; return element;
   }
-  const workflow = mountTeacherCoopRequests({ list: getHeadCoopRequests, detail: getHeadCoopRequest, decide: decideHeadCoopRequest, ...dependencies,
+  const workflow = mountTeacherCoopRequests({ list: getHeadCoopRequests, detail: getHeadCoopRequest, decide: decideHeadCoopRequest,
+    previewBulk: getHeadBulkApproval, approveBulk: approveHeadBulk, onChanged: () => { loadDashboard(); }, ...dependencies,
     me: async () => {
       const result = await me();
       authorized = result?.success === true && !!result.data?.id && result.data.is_department_head === true;
@@ -49,7 +50,7 @@ export function mountDepartmentHead(dependencies) {
       // existing synchronous 401 cleanup without rechecking a target-scope 403.
       workflow.handleAuthError({ status: 401 });
     } });
-  const canLeave = () => canLeaveCoopAdvising(get('headAdvising')) && workflow.canLeave() && (!teachers || teachers.canLeave());
+  const canLeave = () => canLeaveCoopAdvising(get('headAdvising')) && canLeaveCoopAdvising(get('headStudents')) && workflow.canLeave() && (!teachers || teachers.canLeave());
   const metrics = [
     { status: 'department_head_review', id: 'headPendingCount' },
     { status: 'approved', id: 'headApprovedCount' },
@@ -65,7 +66,6 @@ export function mountDepartmentHead(dependencies) {
   }
   async function loadDashboard() {
     if (dashboardLoading) return;
-    get('headDashboardRefresh').hidden = true;
     if (!authorized || !storage.getItem(TEACHER_TOKEN_KEY)) {
       clearDashboard('ยังแสดงข้อมูลไม่ได้ กรุณาตรวจสอบสถานะเข้าสู่ระบบ');
       get('headDashboardTasks').setAttribute('aria-busy', 'false');
@@ -74,7 +74,6 @@ export function mountDepartmentHead(dependencies) {
     }
     dashboardLoading = true;
     const ticket = ++sequence, token = storage.getItem(TEACHER_TOKEN_KEY);
-    setButtonLoading(get('headDashboardRefresh'), true, 'กำลังโหลด...', 'ลองโหลดภาพรวมอีกครั้ง');
     get('headDashboardTasks').setAttribute('aria-busy', 'true');
     clearDashboard('กำลังโหลดรายการที่ต้องดำเนินการ...'); dashboardMessage('กำลังโหลดข้อมูลล่าสุด...');
     try {
@@ -100,7 +99,7 @@ export function mountDepartmentHead(dependencies) {
           ? `${result.value.length >= 26 ? 'อย่างน้อย ' : ''}${result.value.length} รายการ` : 'โหลดไม่ได้';
       });
       const pending = results[0], tasks = get('headDashboardTasks'); tasks.replaceChildren();
-      if (pending.status === 'rejected') tasks.append(node('p', 'โหลดรายการรอพิจารณาไม่ได้ กรุณากดลองโหลดภาพรวมอีกครั้ง', 'head-empty'));
+      if (pending.status === 'rejected') tasks.append(node('p', 'โหลดรายการรอพิจารณาไม่ได้', 'head-empty'));
       else if (!pending.value.length) {
         const empty = node('div', '', 'head-empty');
         empty.append(node('span', '✓', 'head-empty-symbol'), node('h3', 'ไม่มีคำร้องรอพิจารณา'), node('p', 'เมื่อมีคำร้องในภาควิชาที่ผ่านขั้นอาจารย์ที่ปรึกษาแล้ว รายการจะแสดงที่นี่')); tasks.append(empty);
@@ -117,15 +116,12 @@ export function mountDepartmentHead(dependencies) {
         tasks.append(node('p', `แสดง ${Math.min(5, pending.value.length)} รายการแรก เปิดรายการรอพิจารณาเพื่อดูเพิ่มเติม`, 'head-count-note'));
       }
       const failed = results.some(result => result.status === 'rejected');
-      get('headDashboardRefresh').hidden = !failed;
-      dashboardMessage(failed ? 'โหลดข้อมูลบางส่วนไม่สำเร็จ กรุณาลองโหลดภาพรวมอีกครั้ง' : `อัปเดตล่าสุด ${new Intl.DateTimeFormat('th-TH', { timeStyle: 'short', timeZone: 'Asia/Bangkok' }).format(new Date())} น. · จำนวนแยกตามสถานะที่โหลด`, failed);
+      dashboardMessage(failed ? 'โหลดข้อมูลบางส่วนไม่สำเร็จ ระบบจะตรวจอีกครั้งเมื่อกลับมาเปิดภาพรวม' : `อัปเดตล่าสุด ${new Intl.DateTimeFormat('th-TH', { timeStyle: 'short', timeZone: 'Asia/Bangkok' }).format(new Date())} น. · จำนวนแยกตามสถานะที่โหลด`, failed);
       get('headDashboardSignIn').hidden = true;
     } finally {
       if (ticket === sequence) {
         dashboardLoading = false;
         get('headDashboardTasks').setAttribute('aria-busy', 'false');
-        setButtonLoading(get('headDashboardRefresh'), false, 'กำลังโหลด...', 'ลองโหลดภาพรวมอีกครั้ง');
-        get('headDashboardRefresh').disabled = !storage.getItem(TEACHER_TOKEN_KEY);
       }
     }
   }
@@ -172,8 +168,12 @@ export function mountDepartmentHead(dependencies) {
   });
   target.addEventListener('hashchange', () => showView());
   target.addEventListener('pagehide', () => { ++sequence; dashboardLoading = false; clearDashboard('โหลดข้อมูลล่าสุดเมื่อกลับมาที่หน้า'); });
-  target.addEventListener('pageshow', event => { if (event.persisted && activeView === 'headOverview') loadDashboard(); });
-  get('headDashboardRefresh').addEventListener('click', loadDashboard);
+  function synchronizeVisibleView() {
+    if (activeView === 'headOverview') loadDashboard();
+    if (activeView === 'coopApprovals' && workflow.canLeave() && get('teacherCoopDetail').hidden) workflow.refresh();
+  }
+  target.addEventListener('pageshow', event => { if (event.persisted) synchronizeVisibleView(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') synchronizeVisibleView(); });
   document.getElementById("headLogout").addEventListener("click", () => { storage.removeItem(TEACHER_TOKEN_KEY); location.replace("/login.html"); });
   const ready = showView({ focus: false });
   return { ...workflow, ready, loadDashboard };

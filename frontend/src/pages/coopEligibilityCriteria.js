@@ -1,4 +1,5 @@
 ﻿import { workspaceUi } from './coopWorkspaceUi.js';
+import { readWithRecovery } from '../api/readWithRecovery.js';
 import { mountStaffTeacherActions } from './staffTeacherActions.js';
 import { showConfirmModal, showToast } from '../ui/feedback.js';
 import '../styles/coop_prerequisite_catalog.css';
@@ -47,19 +48,16 @@ export function mountEligibilityCriteria({ root, request, getToken, canOpenSetti
   const summary = node('div', undefined, 'criteria-summary'), toolbar = node('div', undefined, 'catalog-toolbar');
   const opening = node('section', undefined, 'criteria-opening'), message = node('p', '', 'criteria-message'), content = node('div'); message.setAttribute('aria-live', 'polite');
   opening.hidden = true;
-  const reload = button('รีเฟรชข้อมูล', () => load(true)), addSet = button('เพิ่มชุดเกณฑ์', () => editSet(null), true);
-  reload.prepend(icon('arrow-rotate-right')); addSet.prepend(icon('plus')); if (!staff) heading.append(reload);
+  const addSet = button('เพิ่มชุดเกณฑ์', () => editSet(null), true);
+  addSet.prepend(icon('plus'));
   const programHistory = button('ประวัติหลักสูตร', () => history()); programHistory.prepend(icon('clock-rotate-left'));
   if(staff)styleAction(programHistory,'history');
   toolbar.append(addSet, programHistory);
-  root.replaceChildren(heading, tabs, opening, summary, toolbar, message, ...(staff ? [reload] : []), content);
+  root.replaceChildren(heading, tabs, opening, summary, toolbar, message, content);
   function controls() {
     if (busy || confirming || dialog.isOpen) rowMenu.close();
     root.setAttribute('aria-busy', String(busy));
     for (const c of root.querySelectorAll('button,input,select')) c.disabled = busy || confirming || dialog.isOpen || !programs.length || c.dataset.locked === 'true';
-    reload.disabled = busy || confirming || dialog.isOpen;
-    reload.hidden = staff && (!loadFailed || !live() || message.getAttribute('role') !== 'alert' || !message.textContent);
-    reload.replaceChildren(icon('arrow-rotate-right'), doc.createTextNode(busy ? 'กำลังโหลด...' : staff || loadFailed ? 'ลองอีกครั้ง' : programs.length ? 'รีเฟรชข้อมูล' : 'ตรวจสอบสิทธิ์อีกครั้ง'));
     message.hidden = !message.textContent;
   }
   function error(e) {
@@ -110,23 +108,25 @@ export function mountEligibilityCriteria({ root, request, getToken, canOpenSetti
   async function load(permissions = false) {
     if (!live() || busy || dialog.isOpen || confirming) return;
     busy = true; loadFailed = false; const ticket = ++serial; message.setAttribute('role', 'status'); message.textContent = 'กำลังโหลดเกณฑ์...'; controls();
+    const currentRead = () => live() && ticket === serial && !root.closest('[hidden]');
     try {
       if (permissions) {
-        const { data } = await request('/permissions'); if (!live() || ticket !== serial) return;
+        const { data } = await readWithRecovery(() => request('/permissions'), currentRead); if (!live() || ticket !== serial) return;
         if (!Array.isArray(data.grade_options) || data.default_minimum_grade !== 'C' || data.grade_options.length !== 5 || data.grade_options.some(g => !['A', 'B+', 'B', 'C+', 'C'].includes(g))) throw Error('ตัวเลือกเกรดขั้นต่ำยังไม่พร้อม');
         programs = data.programs; grades = data.grade_options; if (!programs.includes(program)) program = programs[0] || '';
       }
       if (!programs.length) { selected = null; sets = []; courses = []; render(); message.textContent = ''; return; }
-      const { data } = await request('?' + new URLSearchParams({ program })); if (!live() || ticket !== serial) return;
+      const path = '?' + new URLSearchParams({ program });
+      const { data } = await readWithRecovery(() => request(path), currentRead); if (!live() || ticket !== serial) return;
       sets = data.sets; requestPeriod = data.request_period; const next = sets.find(s => s.id === selected?.id);
-      if (next) { const detail = await request('/' + encodeURIComponent(next.id)); if (!live() || ticket !== serial) return; selected = detail.data.set; courses = detail.data.courses; }
+      if (next) { const detail = await readWithRecovery(() => request('/' + encodeURIComponent(next.id)), currentRead); if (!live() || ticket !== serial) return; selected = detail.data.set; courses = detail.data.courses; }
       else { selected = null; courses = []; }
       render(); message.textContent = '';
       message.setAttribute('role', 'status');
     } catch (e) {
       if (!live() || ticket !== serial) return;
       loadFailed = true; sets = []; courses = []; selected = null; requestPeriod = null; render(); summary.hidden = true;
-      content.replaceChildren(emptyState('triangle-exclamation', 'ยังโหลดชุดเกณฑ์ไม่ได้', 'ลองอีกครั้งเพื่อโหลดข้อมูลล่าสุด'));
+      content.replaceChildren(emptyState('triangle-exclamation', 'ยังโหลดชุดเกณฑ์ไม่ได้', 'เปิดชุดเกณฑ์อีกครั้งเพื่อดูข้อมูลล่าสุด'));
       error(e);
     }
     finally { if (live() && ticket === serial) { busy = false; controls(); } }
@@ -221,7 +221,7 @@ export function mountEligibilityCriteria({ root, request, getToken, canOpenSetti
       if (sets.length) { content.append(node('p', 'เลือกจัดการรายวิชาจากชุดเกณฑ์ที่ต้องการ')); return; }
       const create = button('สร้างชุดเกณฑ์แรก', () => editSet(null), true); create.prepend(icon('plus'));
       content.append(programs.length ? emptyState('folder-open', 'ยังไม่มีชุดเกณฑ์', `เริ่มกำหนดเกณฑ์สำหรับหลักสูตร ${program} หรือคัดลอกจากปีที่ผ่านมา`, create)
-        : emptyState('lock', 'ยังไม่ได้รับสิทธิ์จัดการ', 'ติดต่อผู้ดูแลเพื่อมอบสิทธิ์หลักสูตร แล้วกดตรวจสอบสิทธิ์อีกครั้ง'));
+        : emptyState('lock', 'ยังไม่ได้รับสิทธิ์จัดการ', 'ติดต่อผู้ดูแลเพื่อมอบสิทธิ์หลักสูตร แล้วเปิดเมนูนี้อีกครั้ง'));
       return;
     }
     const set = selected, card = node('section', undefined, 'criteria-gpax');
@@ -327,11 +327,9 @@ export function mountEligibilityCriteria({ root, request, getToken, canOpenSetti
       const copy = node('select'), preview = node('div', undefined, 'criteria-copy-preview'); let copyRevision = null, ticket = 0;
       option(copy, '', 'ไม่คัดลอก'); option(copy, 'legacy', 'คัดลอกจากข้อมูลรายวิชาเดิม — ขั้นต่ำ C');
       for (const s of sets) option(copy, s.id, `${s.academic_year} · ${status(s)}`);
-      const reloadCopy = button('โหลดตัวอย่างล่าสุด', () => loadCopy()); reloadCopy.hidden = true;
-      fields.append(field('คัดลอกรายวิชาจาก', copy)); fields.after(preview, reloadCopy);
+      fields.append(field('คัดลอกรายวิชาจาก', copy)); fields.after(preview);
       async function loadCopy() {
         const current = ++ticket; copyRevision = null; preview.replaceChildren(); save.disabled = !!copy.value;
-        reloadCopy.hidden = !copy.value;
         if (!copy.value) { dialog.busy = false; return; }
         preview.append(node('p', 'กำลังโหลดตัวอย่าง...')); dialog.busy = true;
         try {

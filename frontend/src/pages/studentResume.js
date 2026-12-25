@@ -7,7 +7,7 @@ export function mountStudentResume({ root, getToken, onUnauthorized, onChange, o
   const ui = workspaceUi(document), input = root.querySelector('#resumeFile'), drop = root.querySelector('#resumeUploadArea');
   const card = root.querySelector('#resumeSavedFile'), message = root.querySelector('#resumeMessage');
   const actions = root.querySelector('#resumeActions'), cleanup = root.querySelector('#resumeCleanup');
-  const retryLoad = root.querySelector('#resumeReload'), clearFile = root.querySelector('#resumeClearFile');
+  const clearFile = root.querySelector('#resumeClearFile');
   let resume = null, pending = [], busy = false, loaded = false, replacing = false, sequence = 0, preview = null, confirmation = null;
   let observedVersion, activeSource = { kind: 'profile' }, mode = 'upload', loadError = false;
   const text = (id, value) => { root.querySelector(`#${id}`).textContent = value; };
@@ -30,12 +30,11 @@ export function mountStudentResume({ root, getToken, onUnauthorized, onChange, o
     root.setAttribute('aria-busy', String(busy));
     card.hidden = !resume; drop.hidden = !loaded || (!!resume && !replacing);
     actions.hidden = !resume;
-    retryLoad.hidden = !loadError;
     root.querySelector('#resumeCancelReplace').hidden = !resume || !replacing;
     root.querySelectorAll('button, input').forEach(button => { button.disabled = busy; });
     input.disabled = busy || !loaded;
     root.querySelector('#uploadResumeBtn').disabled = busy || !loaded || !!valid(input.files?.[0]);
-    text('resumeMatchingNotice', !loaded ? loadError ? 'ยังไม่ยืนยันแหล่ง Resume · ลองโหลดข้อมูลอีกครั้ง' : 'กำลังตรวจสอบแหล่ง Resume ที่ใช้งาน…'
+    text('resumeMatchingNotice', !loaded ? loadError ? 'ยังไม่ยืนยันแหล่ง Resume · เปิดหน้า Resume อีกครั้ง' : 'กำลังตรวจสอบแหล่ง Resume ที่ใช้งาน…'
       : !resume ? 'ยังไม่มี Resume ที่เลือกใช้ · ใช้ทักษะ Profile ตามโหมดวิเคราะห์เดิม'
       : activeSource.kind === 'builder' ? `สร้างด้วย Builder: ${activeSource.name} · revision ${activeSource.revision} ที่เลือกไว้ (บันทึก Draft ไม่เปลี่ยนฉบับนี้)${!resume.file_available ? ' · ไม่พบไฟล์ กรุณาตรวจสอบ' : ''}`
       : `อัปโหลด PDF: ${resume.original_name} · ${!resume.file_available ? 'ไม่พบไฟล์ กรุณาเปลี่ยนไฟล์' : resume.extraction_status === 'ready' ? 'พร้อมใช้วิเคราะห์' : resume.extraction_status === 'pending' ? 'กำลังอ่านข้อความ PDF' : 'ยังไม่พร้อมวิเคราะห์ กรุณาตรวจสอบไฟล์'}`);
@@ -105,7 +104,6 @@ export function mountStudentResume({ root, getToken, onUnauthorized, onChange, o
       accept(result); notice();
     });
   }
-  retryLoad.addEventListener('click', load);
   clearFile.addEventListener('click', () => { if (busy) return; input.value = ''; notice(); render(); input.focus(); });
   root.querySelectorAll('[data-resume-mode]').forEach(button => button.addEventListener('click', () => { if (!busy) setMode(button.dataset.resumeMode); }));
   root.querySelectorAll('[data-open-resume-builder]').forEach(button => button.addEventListener('click', () => { if (!busy) onOpenBuilder?.(button.dataset.openResumeBuilder); }));

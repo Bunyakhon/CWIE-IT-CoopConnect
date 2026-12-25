@@ -18,6 +18,18 @@ const checks = {
   },
   coop_topic_exam_committee_members: { co09_committee_values: "role IN ('chair','member','advisor') AND display_order >= 0" },
   coop_topic_exam_history: { co09_history_version: 'version >= 1' },
+  coop_topic_submission_evidence: {
+    co09_evidence_source: `jsonb_typeof(snapshot)='object' AND (
+      (source='official_submit' AND classification='SUBMITTED' AND (snapshot #>> '{actor,id}') IS NOT DISTINCT FROM student_id::text AND (snapshot #>> '{actor,role}') IS NOT DISTINCT FROM 'student')
+      OR (source='verified_register' AND classification IN ('NOT_SUBMITTED','SUBMITTED')
+        AND length(btrim(COALESCE(snapshot->>'source_reference','')))>0 AND length(btrim(COALESCE(snapshot->>'verified_by','')))>0))`,
+  },
 };
 const constraints = Object.entries(checks).flatMap(([table_name, values]) => Object.entries(values).map(([name, sql]) => ({ table_name, name, type: 'c', definition: `CHECK (${sql})`, key_count: 1 })));
-module.exports = { constraints, functions: [], triggers: [] };
+const functions = [{ name: 'co09_submission_evidence_guard', definition: `CREATE OR REPLACE FUNCTION public.co09_submission_evidence_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+  BEGIN RAISE EXCEPTION 'CO-09 submission evidence is append-only'; END; $$` }];
+const triggers = [
+  { table_name: 'coop_topic_submission_evidence', name: 'co09_submission_evidence_immutable', definition: 'CREATE TRIGGER co09_submission_evidence_immutable BEFORE UPDATE OR DELETE ON public.coop_topic_submission_evidence FOR EACH ROW EXECUTE FUNCTION public.co09_submission_evidence_guard()' },
+  { table_name: 'coop_topic_submission_evidence', name: 'co09_submission_evidence_no_truncate', definition: 'CREATE TRIGGER co09_submission_evidence_no_truncate BEFORE TRUNCATE ON public.coop_topic_submission_evidence FOR EACH STATEMENT EXECUTE FUNCTION public.co09_submission_evidence_guard()' },
+];
+module.exports = { constraints, functions, triggers };

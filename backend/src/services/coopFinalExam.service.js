@@ -5,6 +5,7 @@ const policy = require('./coopFinalExam.policy');
 const { ADMIN_LOCK } = require('./superAdmin.service');
 const { lockExamScheduling, assertNoExamConflict, locationKey } = require('./coopExamConflict.service');
 const { finalEligibility } = require('./coopTopicResult.service');
+const { assertSoloProjectOperation } = require('./studentProjectPartner.service');
 
 const studentFields = ['id', 'student_id', 'first_name', 'last_name', 'major'];
 const teacherFields = ['id', 'academic_title', 'first_name', 'last_name'];
@@ -235,6 +236,7 @@ function createCoopFinalExamService(models) {
     return managedWrite(context, async (transaction, actor) => {
       const student = await ownerContext(studentId, transaction, transaction.LOCK.UPDATE);
       if (!student) r.fail('ไม่พบนักศึกษา', 404, 'FINAL_EXAM_NOT_FOUND');
+      await assertSoloProjectOperation(models, studentId, transaction);
       let exam = await Exam.findOne({ where: { student_id: studentId }, transaction, lock: transaction.LOCK.UPDATE });
       const previousVersion = exam?.version ?? 0;
       const previousStatus = exam?.status;

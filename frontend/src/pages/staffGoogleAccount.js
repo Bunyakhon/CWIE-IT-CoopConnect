@@ -23,15 +23,15 @@ export function mountStaffGoogleAccount({ document, target = window, root, getTo
   form.append(label, passwordWrap, help, connect); form.hidden = true;
   const provider = el('div'); provider.className = 'staff-google-provider'; provider.tabIndex = -1;
   provider.setAttribute('role', 'group'); provider.setAttribute('aria-label', 'เลือกบัญชี Google');
-  const cancel = el('button', 'ยกเลิกการเชื่อม'), retry = el('button', 'ลองตรวจสอบสถานะอีกครั้ง');
-  for (const button of [cancel, retry]) { button.type = 'button'; button.className = 'teacher-button'; button.hidden = true; }
-  card.append(heading, badge, message, form, provider, cancel, retry); root.append(card);
-  let generation = 0, busy = false, exchanging = false, allowed = false, linked = false, failed = false, blocked = false, expiry, popupTimer;
+  const cancel = el('button', 'ยกเลิกการเชื่อม');
+  cancel.type = 'button'; cancel.className = 'teacher-button'; cancel.hidden = true;
+  card.append(heading, badge, message, form, provider, cancel); root.append(card);
+  let generation = 0, busy = false, exchanging = false, allowed = false, linked = false, blocked = false, expiry, popupTimer;
   let sessionToken = getToken(), confirmationAbort;
   const current = (ticket, token) => ticket === generation && !!token && token === getToken();
   function controls(notify = true) {
     form.hidden = !allowed || busy; password.disabled = busy || blocked; connect.disabled = busy || blocked; toggle.disabled = busy || blocked;
-    cancel.hidden = !busy; cancel.disabled = exchanging; retry.hidden = !failed || busy;
+    cancel.hidden = !busy; cancel.disabled = exchanging;
     card.setAttribute('aria-busy', String(busy)); if (notify) onBusyChange();
   }
   function state(text, detail, error = false) {
@@ -45,7 +45,7 @@ export function mountStaffGoogleAccount({ document, target = window, root, getTo
     busy = false; exchanging = false; controls();
   }
   function clear() {
-    allowed = false; failed = true; linked = false; reset();
+    allowed = false; linked = false; reset();
     state('กรุณาเข้าสู่ระบบใหม่', 'Session หมดอายุหรือสถานะเข้าสู่ระบบเปลี่ยนแล้ว', true);
   }
   function failure(error) {
@@ -53,7 +53,6 @@ export function mountStaffGoogleAccount({ document, target = window, root, getTo
     const code = error.data?.code;
     if (!getToken() || (error.status === 401 && !['GOOGLE_OWNERSHIP', 'GOOGLE_CREDENTIAL', 'GOOGLE_REQUEST_INVALID', 'GOOGLE_LINK_CONFIRMATION_INVALID'].includes(code))
       || code === 'ACCOUNT_UNAUTHORIZED' || code === 'GOOGLE_SESSION_CHANGED') { clear(); return; }
-    failed = true;
     if (code === 'GOOGLE_DISABLED' || code === 'GOOGLE_LINK_APPROVAL_REQUIRED') allowed = false;
     state(code === 'GOOGLE_IDENTITY_CONFLICT' ? 'บัญชี Google ถูกใช้งานกับบัญชีอื่น'
       : code === 'GOOGLE_ALREADY_LINKED' ? 'กรุณาตรวจสอบสถานะอีกครั้ง' : 'เชื่อมต่อไม่สำเร็จ',
@@ -61,12 +60,12 @@ export function mountStaffGoogleAccount({ document, target = window, root, getTo
     toast(message.textContent, 'error');
   }
   function cancelled() {
-    reset(); failed = false;
+    reset();
     state(linked ? 'เชื่อม Google แล้ว' : 'ยังไม่ได้เชื่อม Google', 'ยกเลิกการเชื่อมแล้ว สามารถเริ่มใหม่เมื่อพร้อม');
   }
   async function load() {
     if (busy) return;
-    reset(); allowed = false; failed = false; busy = true;
+    reset(); allowed = false; busy = true;
     const ticket = generation, token = getToken(); sessionToken = token;
     state('กำลังตรวจสอบ', 'กำลังตรวจสอบสถานะการเชื่อมต่อ Google...');
     if (!token) { clear(); return; }
@@ -86,7 +85,7 @@ export function mountStaffGoogleAccount({ document, target = window, root, getTo
   form.addEventListener('submit', async event => {
     event.preventDefault(); if (busy || blocked || !allowed || !password.value) return;
     const token = getToken(); if (!token) { clear(); return; }
-    const ticket = ++generation; busy = true; failed = false;
+    const ticket = ++generation; busy = true;
     state('รอยืนยันเจ้าของบัญชี', 'กำลังยืนยันรหัสผ่านบัญชีเจ้าหน้าที่...');
     try {
       const cfg = await config(); if (!current(ticket, token)) return;
@@ -141,7 +140,6 @@ export function mountStaffGoogleAccount({ document, target = window, root, getTo
     } catch (error) { if (current(ticket, token)) { reset(); failure(error); } }
   });
   cancel.addEventListener('click', () => { if (!exchanging) cancelled(); });
-  retry.addEventListener('click', load);
   target.addEventListener('storage', () => { if (getToken() !== sessionToken) clear(); });
   return { load, clear, cancel: reset, isBusy: () => busy, setBlocked: value => { blocked = !!value; controls(false); } };
 }

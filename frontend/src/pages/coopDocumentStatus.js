@@ -12,6 +12,25 @@ const STATUS = { submitted: 'ยื่นคำร้องแล้ว', staff_
   department_head_review: 'รอหัวหน้าภาควิชา', approved: 'อนุมัติแล้ว', document_issued: 'ออกเอกสารแล้ว',
   in_progress: 'กำลังปฏิบัติงาน', rejected: 'ไม่อนุมัติ', cancelled: 'ยกเลิกแล้ว' };
 const ACTIONS = { create: 'สร้างร่าง', edit: 'แก้ไขร่าง', generate: 'สร้างฉบับตัวอย่าง', regenerate: 'สร้างฉบับใหม่', cancel: 'ยกเลิกฉบับเดิม' };
+const validRevision = version => Number.isSafeInteger(version) && version > 0;
+function studentLetter(request, type) {
+  const tracking = request.document_tracking;
+  if (!Object.hasOwn(request, 'document_tracking')) {
+    // Compatibility with the existing list/detail contract during rollout.
+    if (!Array.isArray(request.documents)) return null;
+    const doc = request.documents.find(row => row.document_type === type);
+    const available = doc?.status === 'generated' && Boolean(doc.generated_at);
+    return { status: doc?.status ?? 'missing', version: doc?.version, updatedAt: doc?.updatedAt, generated_at: doc?.generated_at,
+      stage: ['cancelled', 'rejected'].includes(request.status) ? 'not_applicable' : 'processing', preview: available, download: available };
+  }
+  if (tracking?.format !== 'html' || tracking.official !== false || !Array.isArray(tracking.items)) return null;
+  const matches = tracking.items.filter(item => item?.document_type === type);
+  if (matches.length !== 1) return null;
+  const item = matches[0];
+  if (!Object.hasOwn(LETTER_STATUS, item.status) && !(item.status === 'missing' && ['processing', 'not_applicable', 'awaiting_approval'].includes(item.stage))) return null;
+  return { status: item.status, stage: item.stage, version: item.latest_version, updatedAt: item.updated_at, generated_at: item.generated_at,
+    preview: typeof item.preview_url === 'string' && Boolean(item.preview_url), download: typeof item.download_url === 'string' && Boolean(item.download_url) };
+}
 export const trackingDate = value => value && Number.isFinite(Date.parse(value))
   ? new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' }).format(new Date(value)) : 'ยังไม่มีข้อมูล';
 
@@ -28,10 +47,12 @@ export function renderTrackingSummary(root, summary) {
 }
 
 // Uses authenticated blob requests. No public file URLs, token query strings or HTML insertion.
-export function mountCoopDocumentStatus({ root, request, revisions = [], content, isLive, onUnauthorized, stepper = true, studentView = false }) {
+export function mountCoopDocumentStatus({ root, request, revisions = [], content, isLive, onUnauthorized, stepper = true, studentView = false, studentMetadataState = 'ready' }) {
   const document = root.ownerDocument;
   let active = true, busy = false, previewUrl = null, previewOpener = null;
   const downloads = new Set();
+  const studentLetters = studentView ? Object.fromEntries(Object.keys(LETTER_TITLES).map(type => [type, studentLetter(request, type)])) : null;
+  const currentLetter = type => studentView ? studentLetters[type] : request.documents?.find(row => row.document_type === type);
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -87,14 +108,14 @@ export function mountCoopDocumentStatus({ root, request, revisions = [], content
       try {
         const blob = await content(request.id, type, mode, version);
         if (!active || !isLive()) { clearPreview(); return; }
-        if (!(blob instanceof Blob) || !blob.size) throw Error('ไม่พบเนื้อหาเอกสาร');
+        if (!(blob instanceof Blob) || !blob.size || (studentView && blob.type.split(';', 1)[0] !== 'text/html')) throw Error('ไม่พบเนื้อหาเอกสาร HTML ที่ใช้งานได้');
         if (mode === 'download') {
           const url = URL.createObjectURL(blob), link = node('a'); downloads.add(url);
-          const current = request.documents?.find(row => row.document_type === type);
+          const current = currentLetter(type);
           link.href = url; link.download = `${current?.status !== 'generated' || current?.version !== version ? 'historical-' : ''}${type}-${request.id}-v${version}.html`; document.body.append(link); link.click(); link.remove();
           setTimeout(() => { URL.revokeObjectURL(url); downloads.delete(url); }, 30000);
         } else { clearPreview(); previewOpener = control; previewUrl = URL.createObjectURL(blob); frame.src = previewUrl; preview.hidden = false; openedPreview = true; if (!studentView) close.focus(); }
-        const current = request.documents?.find(row => row.document_type === type);
+        const current = currentLetter(type);
         status.textContent = `${mode === 'download' ? 'ส่งไฟล์ให้ดาวน์โหลดแล้ว' : 'เปิดตัวอย่างแล้ว'} · v${version} · ${current?.status === 'generated' && current?.version === version ? 'ฉบับปัจจุบัน' : 'ประวัติ ไม่ใช่ฉบับปัจจุบัน'}`;
       } catch (error) {
         if (!active || !isLive()) return;
@@ -113,22 +134,34 @@ export function mountCoopDocumentStatus({ root, request, revisions = [], content
   }
   const history = revisions.length ? node('details') : null;
   for (const [type, title] of Object.entries(LETTER_TITLES)) {
-    const doc = request.documents?.find(row => row.document_type === type), card = node('article', undefined, studentView ? 'coop-document-card coop-letter-card' : 'coop-document-card');
+    const rawDoc = request.documents?.find(row => row.document_type === type), doc = currentLetter(type);
+    const card = node('article', undefined, studentView ? 'coop-document-card coop-letter-card' : 'coop-document-card');
     if (studentView) {
       card.dataset.state = doc?.status || 'missing';
       const heading = node('div', undefined, 'coop-document-card-heading'), icon = node('i', undefined, `coop-document-icon fa-solid fa-${type === 'cooperation' ? 'envelope-open-text' : 'file-lines'}`);
       icon.setAttribute('aria-hidden', 'true'); heading.append(icon, node('h4', title)); card.append(heading);
     } else card.append(node('h4', title));
-    card.append(statusBadge(document, LETTER_STATUS[doc?.status] || (doc ? 'ไม่ทราบสถานะ' : 'ยังไม่มีเอกสาร'), doc?.status));
-    card.append(node('small', doc ? `ฉบับ ${doc.version} · อัปเดต ${trackingDate(doc.updatedAt || doc.generated_at)}` : 'ยังไม่มีวันที่อัปเดต'));
-    if (studentView) card.append(node('p', !doc ? 'ยังไม่มีฉบับที่อัปเดต' : doc.status === 'generated' ? 'ฉบับตัวอย่าง HTML พร้อมให้ดูและดาวน์โหลด ยังไม่ใช่หนังสือทางการ'
-      : doc.status === 'cancelled' ? 'ฉบับนี้ยกเลิกแล้ว เปิดฉบับเดิมได้จากประวัติตามสิทธิ์เดิม ไม่ใช่ฉบับปัจจุบัน'
-      : 'เอกสารยังไม่พร้อมให้ดูหรือดาวน์โหลด กรุณารอเจ้าหน้าที่จัดทำฉบับตัวอย่าง', 'coop-document-card-help'));
+    const processing = studentView && doc?.status === 'missing';
+    const notApplicable = processing && doc.stage === 'not_applicable';
+    const state = !studentView ? null : studentMetadataState !== 'ready' ? studentMetadataState : !doc ? 'error' : 'ready';
+    const label = state === 'loading' ? 'กำลังโหลดสถานะเอกสาร' : state === 'error' ? 'โหลดสถานะเอกสารไม่สำเร็จ'
+      : processing ? (notApplicable ? 'ไม่อยู่ในขั้นตอนออกเอกสาร' : 'กำลังดำเนินการ')
+        : LETTER_STATUS[doc?.status] || (doc ? 'ไม่ทราบสถานะ' : 'ยังไม่มีเอกสาร');
+    card.append(statusBadge(document, label, state && state !== 'ready' ? (state === 'error' ? 'rejected' : null) : doc?.status));
+    if (!studentView) card.append(node('small', doc ? `ฉบับ ${doc.version} · อัปเดต ${trackingDate(doc.updatedAt || doc.generated_at)}` : 'ยังไม่มีวันที่อัปเดต'));
+    else card.append(node('small', state === 'ready' && validRevision(doc.version)
+      ? `ฉบับล่าสุด ${doc.version} · อัปเดต ${trackingDate(doc.updatedAt || doc.generated_at)}` : 'ยังไม่มีวันที่อัปเดตที่แสดงได้'));
+    if (studentView) card.append(node('p', state === 'loading' ? 'กำลังตรวจสอบข้อมูลล่าสุดจากระบบ' : state === 'error' ? 'ยังตรวจสอบข้อมูลล่าสุดไม่ได้ จึงยังเปิดเอกสารไม่ได้'
+      : notApplicable ? 'คำร้องนี้ไม่ได้อยู่ในขั้นตอนออกหนังสือ' : processing ? (doc.stage === 'awaiting_approval' ? 'รอคำร้องผ่านการพิจารณา' : 'รอจัดทำฉบับตัวอย่าง')
+        : doc.status === 'generated' && (doc.preview || doc.download) ? 'ฉบับตัวอย่าง HTML ไม่ใช่หนังสือราชการอย่างเป็นทางการ'
+          : doc.status === 'cancelled' ? 'ฉบับนี้ยกเลิกแล้ว เปิดฉบับเดิมได้จากประวัติตามสิทธิ์เดิม ไม่ใช่ฉบับปัจจุบัน'
+            : 'ยังไม่มีฉบับตัวอย่างที่เปิดได้', 'coop-document-card-help'));
     if (studentView || doc?.status === 'generated') {
-      const available = doc?.status === 'generated' && Number.isSafeInteger(doc.version) && doc.version > 0;
+      const available = doc?.status === 'generated' && validRevision(doc.version) && (!studentView || state === 'ready');
       const actions = node('div', undefined, 'coop-document-actions');
-      actions.append(button('ดูตัวอย่าง', type, 'preview', doc?.version, available), button('ดาวน์โหลด HTML', type, 'download', doc?.version, available));
-      if (studentView && history && revisions.some(revision => revision.document_type === type || (doc && revision.coop_document_id === doc.id))) {
+      actions.append(button('ดูตัวอย่าง', type, 'preview', doc?.version, available && (!studentView || doc.preview)),
+        button('ดาวน์โหลด HTML', type, 'download', doc?.version, available && (!studentView || doc.download)));
+      if (studentView && history && revisions.some(revision => revision.document_type === type || (rawDoc && revision.coop_document_id === rawDoc.id))) {
         const viewHistory = node('button', 'ดูประวัติ', 'btn-secondary'); viewHistory.type = 'button'; viewHistory.disabled = !isLive(); viewHistory.setAttribute('aria-label', `ดูประวัติ ${title}`);
         viewHistory.addEventListener('click', () => { if (viewHistory.disabled || !active || !isLive() || busy) return; history.open = true; history.querySelector('summary').focus(); history.scrollIntoView({ block: 'nearest' }); });
         actions.append(viewHistory);
@@ -144,7 +177,10 @@ export function mountCoopDocumentStatus({ root, request, revisions = [], content
     for (const revision of revisions) {
       const type = revision.document_type || request.documents?.find(doc => doc.id === revision.coop_document_id)?.document_type;
       const item = node('li'); item.append(node('p', `${LETTER_TITLES[type] || 'เอกสาร'} · ฉบับ ${revision.version} · ${ACTIONS[revision.action] || revision.action}${request.documents?.some(doc => doc.document_type === type && doc.status === 'generated' && doc.version === revision.version) ? ' · ฉบับปัจจุบัน' : ' · ประวัติ ไม่ใช่ฉบับปัจจุบัน'}`), node('small', trackingDate(revision.createdAt)));
-      if (revision.status === 'generated' && LETTER_TITLES[type]) item.append(button('ดูฉบับนี้', type, 'preview', revision.version), button('ดาวน์โหลดฉบับนี้', type, 'download', revision.version));
+      if (revision.status === 'generated' && LETTER_TITLES[type]) {
+        const available = !studentView || (studentMetadataState === 'ready' && validRevision(revision.version));
+        item.append(button('ดูฉบับนี้', type, 'preview', revision.version, available), button('ดาวน์โหลดฉบับนี้', type, 'download', revision.version, available));
+      }
       list.append(item);
     }
     history.append(heading, list); root.append(history);

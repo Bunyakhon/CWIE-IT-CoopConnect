@@ -35,7 +35,37 @@
 #panel-coop :is(.form-group label, .co09-widget label) { font-size: 15px; font-weight: 600; color: var(--text); }
 #panel-coop .project-advisor-status { font-size: 15px; line-height: 1.7; gap: 8px; }
 #panel-coop .project-advisor-badge { font-size: 14px; padding: 5px 12px; }
+#panel-coop .project-advisor-field .project-advisor-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 12px; min-width: 0; }
+#panel-coop .project-advisor-field :is(.project-advisor-actions, .project-advisor-actions button, .project-advisor-unsent)[hidden] { display: none; }
+#panel-coop .project-advisor-field .project-advisor-actions > button { min-width: 0; min-height: 44px; margin: 0; white-space: normal; overflow-wrap: anywhere; }
+#panel-coop .project-advisor-field :is(.project-advisor-unsent, #projectAdvisorMessage) { overflow-wrap: anywhere; }
+#panel-coop .project-advisor-field .project-advisor-unsent:not([hidden]) { margin-top: 8px; padding: 8px 12px; border-inline-start: 3px solid var(--border); background: var(--bg); }
 #panel-coop .project-help { margin-top: 8px; }
+#panel-coop .project-partner {
+  min-width: 0; padding: clamp(12px, 4cqi, 20px); border: 1px solid var(--border);
+  border-radius: 12px; background: var(--bg);
+}
+#panel-coop .project-partner h4 { margin: 0; color: var(--primary-dark); }
+#panel-coop .project-partner h4 i { margin-inline-end: 6px; }
+#panel-coop .project-partner fieldset { display: grid; gap: 12px; min-width: 0; padding: 0; border: 0; }
+#panel-coop .project-partner legend { padding: 0; font-weight: 600; }
+#panel-coop .project-partner :is(.project-partner-options, .project-partner-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#panel-coop .project-partner-options label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 12px; border: 1px solid var(--border); border-radius: 10px; }
+#panel-coop .project-partner-search { margin: 0; }
+#panel-coop .project-partner-search input { flex: 1 1 14rem; }
+#panel-coop .project-partner-invitation { border-top: 1px solid var(--border); padding-top: 12px; }
+#panel-coop .project-partner-invitation dl { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0 0 12px; }
+#panel-coop .project-partner-invitation dt { font-weight: 600; }
+#panel-coop .project-partner-invitation dd { margin: 0; color: var(--muted); }
+#panel-coop .project-partner [hidden] { display: none; }
+#panel-coop .project-partner-status { min-block-size: 1.5em; line-height: 1.5; }
+#panel-coop .project-partner-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#panel-coop .project-partner-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; overflow-wrap: anywhere; }
+#panel-coop .project-partner button { min-block-size: 44px; transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
+#panel-coop .project-partner :is(button, input):focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  #panel-coop .project-partner button { transition: none; }
+}
 
 #panel-coop :is(input, select, button) { font: inherit; }
 #panel-coop :is(.form-group input, .form-group select, .co09-widget input) { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; background: var(--white); color: var(--text); font-size: 16px; padding: 10px 12px; }

@@ -1,5 +1,6 @@
 import { jobCapacityNode } from './jobCapacityView.js';
 import { companyRequest, setCompanyContext } from '../api/companyManagement.api.js';
+import { readWithRecovery } from '../api/readWithRecovery.js';
 import { createRecruitJobCard, readRecruitJobCard, fillRecruitJobCard } from './recruitJobFields.js';
 import { mountCompanyCaptcha } from './companyManagementCaptcha.js';
 import { showToast, showConfirmModal, setButtonLoading, mountContentModal } from '../ui/feedback.js';
@@ -115,7 +116,7 @@ function showAccess(message = '') {
   $('accessIcon').replaceChildren(organizationIcon(document, 'mail'));
   $('linkForm').hidden = false; $('requestAnotherLink').hidden = true; $('linkRequestInfo').hidden = false;
   $('linkMessage').textContent = '';
-  $('companyExchange').hidden = true; $('companyAccess').hidden = false; $('sessionRetry').hidden = true;
+  $('companyExchange').hidden = true; $('companyAccess').hidden = false;
   linkCaptcha?.dispose(); linkCaptchaReady = false;
   linkCaptcha = mountCompanyCaptcha($('linkCaptcha'), $('linkCaptchaMessage'), {
     onStateChange: ({ ready }) => { linkCaptchaReady = ready; controls(); },
@@ -155,7 +156,7 @@ function drawProfile() {
 async function loadSummary() {
   if (!current) return;
   const ticket = generation, serial = ++summarySerial;
-  $('summaryMessage').textContent = 'กำลังโหลดสรุป...'; $('summaryRetry').hidden = true; $('jobSummary').setAttribute('aria-busy', 'true');
+  $('summaryMessage').textContent = 'กำลังโหลดสรุป...'; $('jobSummary').setAttribute('aria-busy', 'true');
   const cells = [['total', 'ทั้งหมด'], ...Object.entries(labels)].map(([key, label]) => {
     const icons = { total: 'briefcase', pending_email_verification: 'mail', pending_review: 'clock', published: 'circleCheck', rejected: 'warning', withdrawn: 'close', expired: 'clock' };
     const item = node('article', undefined, 'company-summary-card'), count = node('strong', '—'), caption = node('span', label);
@@ -163,13 +164,13 @@ async function loadSummary() {
   });
   $('jobSummary').replaceChildren(...cells.map(cell => cell.item));
   try {
-    const result = await companyRequest('/jobs/summary');
+    const result = await readWithRecovery(() => companyRequest('/jobs/summary'), () => validTicket(ticket) && serial === summarySerial);
     if (!validTicket(ticket) || serial !== summarySerial) return;
     const counts = cells.map(cell => cell.key === 'total' ? result.total : result.counts?.[cell.key]);
     if (counts.some(value => !Number.isInteger(value) || value < 0)) throw Error('ข้อมูลสรุปประกาศไม่ครบถ้วน กรุณาลองโหลดอีกครั้ง');
     cells.forEach((cell, index) => { cell.count.textContent = counts[index].toLocaleString('th-TH'); });
     $('summaryMessage').textContent = '';
-  } catch (error) { if (validTicket(ticket) && serial === summarySerial && !failure(error, $('summaryMessage'))) $('summaryRetry').hidden = false; }
+  } catch (error) { if (validTicket(ticket) && serial === summarySerial) failure(error, $('summaryMessage')); }
   finally { if (serial === summarySerial) $('jobSummary').setAttribute('aria-busy', 'false'); }
 }
 function renderPageNumbers() {
@@ -197,10 +198,11 @@ function renderPageNumbers() {
 async function loadJobs(nextPage = page) {
   if (!current) return;
   const ticket = generation, serial = ++listSerial;
-  listBusy = true; pagination = null; controls(); $('companyJobs').replaceChildren(); $('jobsRetry').hidden = true;
+  listBusy = true; pagination = null; controls(); $('companyJobs').replaceChildren();
   $('jobsMessage').textContent = 'กำลังโหลดประกาศ...'; $('paginationText').textContent = ''; $('companyJobs').setAttribute('aria-busy', 'true');
   try {
-    const result = await companyRequest(`/jobs?${new URLSearchParams({ ...filters, page: nextPage, limit: JOBS_PAGE_SIZE })}`);
+    const path = `/jobs?${new URLSearchParams({ ...filters, page: nextPage, limit: JOBS_PAGE_SIZE })}`;
+    const result = await readWithRecovery(() => companyRequest(path), () => validTicket(ticket) && serial === listSerial);
     if (!validTicket(ticket) || serial !== listSerial) return;
     pagination = result.pagination; page = pagination.page;
     const table = node('table', undefined, 'company-job-table');
@@ -231,13 +233,13 @@ async function loadJobs(nextPage = page) {
     $('paginationText').textContent = `แสดง ${from}–${from ? from + result.items.length - 1 : 0} จาก ${pagination.totalItems} รายการ`;
     renderPageNumbers();
     $('jobsMessage').textContent = result.items.length ? '' : 'ไม่พบประกาศตามตัวกรองที่เลือก';
-  } catch (error) { if (validTicket(ticket) && serial === listSerial && !failure(error, $('jobsMessage'))) $('jobsRetry').hidden = false; }
+  } catch (error) { if (validTicket(ticket) && serial === listSerial) failure(error, $('jobsMessage')); }
   finally { if (serial === listSerial) { listBusy = false; controls(); $('companyJobs').setAttribute('aria-busy', 'false'); } }
 }
 async function boot() {
   if (linkToken) { document.body.dataset.screen = 'exchange'; $('companyExchange').hidden = false; $('pageMessage').textContent = ''; controls(); return; }
   const serial = ++authSerial;
-  $('pageMessage').textContent = 'กำลังตรวจสอบสิทธิ์...'; $('sessionRetry').hidden = true;
+  $('pageMessage').textContent = 'กำลังตรวจสอบสิทธิ์...';
   try {
     const data = await companyRequest('/me');
     if (serial !== authSerial) return;
@@ -247,7 +249,7 @@ async function boot() {
     linkCaptcha?.dispose(); linkCaptcha = null; drawProfile(); controls();
     clearTimeout(expiryTimer); expiryTimer = setTimeout(() => showAccess('สิทธิ์หมดอายุ กรุณาขอลิงก์ใหม่'), Math.max(0, new Date(data.expires_at).getTime() - Date.now()));
     await Promise.allSettled([loadSummary(), loadJobs(1)]);
-  } catch (error) { if (serial === authSerial && !failure(error)) $('sessionRetry').hidden = false; }
+  } catch (error) { if (serial === authSerial) failure(error); }
 }
 function openDialog(title, opener) {
   if (!current || mutationBusy || confirmOpen || modal.isOpen) return false;
@@ -358,7 +360,7 @@ async function openJob(id, opener, intent = 'detail') {
   if (!openDialog('รายละเอียดประกาศ', opener)) return;
   const serial = dialogSerial, ticket = generation; dialogBusy = true; controls(); $('companyModalMessage').textContent = 'กำลังโหลดรายละเอียด...';
   try {
-    const result = await companyRequest(`/jobs/${encodeURIComponent(id)}`);
+    const result = await readWithRecovery(() => companyRequest(`/jobs/${encodeURIComponent(id)}`), () => validTicket(ticket) && serial === dialogSerial);
     if (!validTicket(ticket) || serial !== dialogSerial) return;
     $('companyModalMessage').textContent = ''; renderJob(result);
     dialogBusy = false; controls();
@@ -366,8 +368,7 @@ async function openJob(id, opener, intent = 'detail') {
     if (intent === 'withdraw' && result.job.can_withdraw) confirmWithdraw(result.job, $('companyModalClose'));
     if (intent === 'resend' && result.job.status === 'pending_email_verification') requestResend(result.job, $('companyModalClose'));
   } catch (error) {
-    if (validTicket(ticket) && serial === dialogSerial && !failure(error, $('companyModalMessage')))
-      $('companyModalBody').append(button('ลองโหลดรายละเอียดอีกครั้ง', () => { closeSaved(); openJob(id, opener); }));
+    if (validTicket(ticket) && serial === dialogSerial) failure(error, $('companyModalMessage'));
   } finally { if (serial === dialogSerial) { dialogBusy = false; controls(); } }
 }
 function renderJob({ job, reviews }) {
@@ -518,8 +519,6 @@ $('requestAnotherLink').addEventListener('click', () => { if (!mutationBusy) { s
 $('jobFilters').addEventListener('submit', event => { event.preventDefault(); if (!current || listBusy || mutationBusy) return; filters = Object.fromEntries(new FormData(event.target)); loadJobs(1); });
 $('previousPage').addEventListener('click', () => { if (!listBusy && !mutationBusy && page > 1) loadJobs(page - 1); });
 $('nextPage').addEventListener('click', () => { if (!listBusy && !mutationBusy && pagination && page < pagination.totalPages) loadJobs(page + 1); });
-$('jobsRetry').addEventListener('click', () => loadJobs()); $('summaryRetry').addEventListener('click', loadSummary);
-$('sessionRetry').addEventListener('click', () => { linkToken = null; boot(); });
 async function logout() {
   await companyRequest('/logout', { method: 'POST', body: {} });
   channel?.postMessage({ type: 'session-changed' }); showAccess('ออกจากพื้นที่จัดการแล้ว');
@@ -548,7 +547,6 @@ $('exchangeButton').addEventListener('click', async () => {
       : error.message || 'ยังเปิดพื้นที่จัดการไม่ได้ กรุณาลองใหม่ภายหลัง';
     exchangeInvalid = error.status === 401;
     $('exchangeLogout').hidden = error.data?.code !== 'COMPANY_SESSION_ACTIVE';
-    $('sessionRetry').hidden = error.data?.code === 'COMPANY_SESSION_ACTIVE';
   } finally { mutationBusy = false; setButtonLoading($('exchangeButton'), false); $('newLinkButton').disabled = false; controls(); }
 });
 $('newLinkButton').addEventListener('click', () => { if (!mutationBusy) showAccess(); });

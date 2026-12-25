@@ -21,7 +21,6 @@ function feedback(message, error = false) {
   byId('searchFeedback').hidden = false;
   byId('searchMessage').textContent = message;
   byId('searchMessage').setAttribute('role', error ? 'alert' : 'status');
-  byId('retrySearch').hidden = !error;
 }
 function busy(value) {
   results.setAttribute('aria-busy', String(value));
@@ -100,7 +99,6 @@ function navigate(params, { replace = false, scroll = true } = {}) {
   return readLocation({ scroll });
 }
 async function loadOptions() {
-  byId('retryOptions').hidden = true;
   try {
     const options = await getPublicJobOptions();
     for (const [key, values] of [['province', options.provinces], ['category', options.categories], ['mode', options.modes]]) {
@@ -112,7 +110,6 @@ async function loadOptions() {
     byId('filterOptionsStatus').textContent = '';
   } catch {
     byId('filterOptionsStatus').textContent = 'ยังโหลดตัวเลือกไม่ได้ ค้นหาด้วยข้อความหรือลองใหม่ได้';
-    byId('retryOptions').hidden = false;
   }
 }
 byId('publicSearchForm').addEventListener('submit', event => {
@@ -127,8 +124,6 @@ byId('publicSearchForm').addEventListener('submit', event => {
 byId('resetSearch').onclick = () => navigate({ page: '1' });
 byId('previousPage').onclick = () => { if (pagination?.page > 1) navigate({ ...activeQuery, page: String(pagination.page - 1) }); };
 byId('nextPage').onclick = () => { if (pagination && pagination.page < pagination.totalPages) navigate({ ...activeQuery, page: String(pagination.page + 1) }); };
-byId('retrySearch').onclick = () => readLocation();
-byId('retryOptions').onclick = loadOptions;
 window.addEventListener('popstate', () => readLocation());
 window.addEventListener('pageshow', event => { if (event.persisted) { session.checkAuth(); readLocation(); } });
 window.addEventListener('pagehide', () => { sequence++; controller?.abort(); });

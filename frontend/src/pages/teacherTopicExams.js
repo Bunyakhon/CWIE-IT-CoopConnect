@@ -8,10 +8,10 @@ export function mountTeacherTopicExams({ document, client = topicExamClient('tea
   const target = document.defaultView;
   const get = key => panel.querySelector(`[data-topic-exam-${key}]`);
   const list = get('list'), message = get('status'), paging = get('paging');
-  const previous = get('prev'), next = get('next'), retry = get('retry');
+  const previous = get('prev'), next = get('next');
   const initialToken = client.getToken();
   const visible = () => document.body.dataset.teacherView === panel.id;
-  let activeRequest, page = 1, retryPage = 1, revoked = false;
+  let activeRequest, page = 1, revoked = false;
 
   function say(text, error = false) {
     message.setAttribute('role', error ? 'alert' : 'status');
@@ -24,7 +24,7 @@ export function mountTeacherTopicExams({ document, client = topicExamClient('tea
     activeRequest = null;
     list.replaceChildren();
     list.setAttribute('aria-busy', 'false');
-    paging.hidden = retry.hidden = true;
+    paging.hidden = true;
   }
 
   function invalidate(text = 'เซสชันหมดอายุหรือบัญชีเปลี่ยนแล้ว กรุณาเข้าสู่ระบบใหม่') {
@@ -64,10 +64,9 @@ export function mountTeacherTopicExams({ document, client = topicExamClient('tea
     if (!initialToken || client.getToken() !== initialToken) return invalidate();
     const request = new AbortController();
     activeRequest = request;
-    retryPage = requestedPage;
     list.replaceChildren();
     list.setAttribute('aria-busy', 'true');
-    paging.hidden = retry.hidden = true;
+    paging.hidden = true;
     say('กำลังโหลดตารางสอบ CO-09…');
     try {
       const result = await client.call(`/teacher/me?page=${requestedPage}`, { signal: request.signal });
@@ -91,7 +90,6 @@ export function mountTeacherTopicExams({ document, client = topicExamClient('tea
       if (client.getToken() !== initialToken || error.status === 401) return invalidate();
       if (error.status === 403) return invalidate('บัญชีนี้ไม่มีสิทธิ์ดูตารางสอบ CO-09');
       say(error.status === 503 ? 'ระบบตารางสอบ CO-09 ยังไม่พร้อม กรุณาลองใหม่ภายหลัง' : 'โหลดตารางสอบ CO-09 ไม่สำเร็จ กรุณาลองใหม่', true);
-      retry.hidden = false;
     } finally {
       if (activeRequest === request) {
         activeRequest = null;
@@ -102,7 +100,6 @@ export function mountTeacherTopicExams({ document, client = topicExamClient('tea
 
   previous.addEventListener('click', () => load(page - 1));
   next.addEventListener('click', () => load(page + 1));
-  retry.addEventListener('click', () => load(retryPage));
   document.addEventListener('teacher:viewchange', () => { if (visible()) load(); else clear(); });
   document.addEventListener('teacher:coop-session-invalid', () => invalidate());
   target.addEventListener('storage', () => { if (client.getToken() !== initialToken) invalidate(); });

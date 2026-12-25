@@ -31,13 +31,13 @@ export function mountStaffProfileImage({ document, target, avatar, path, request
   const change = el('button', 'เปลี่ยนรูป', 'teacher-button teacher-button--primary'); change.type = 'button';
   const save = el('button', 'อัปโหลดรูป', 'teacher-button teacher-button--primary'); save.type = 'button';
   const cancel = el('button', 'ยกเลิก', 'teacher-button'); cancel.type = 'button';
-  const retry = el('button', 'ลองโหลดรูปอีกครั้ง', 'teacher-button'); retry.type = 'button'; retry.hidden = true;
+  const retry = el('button', 'ตรวจรูปปัจจุบันก่อนดำเนินการต่อ', 'teacher-button'); retry.type = 'button'; retry.hidden = true;
   actions.append(change, save, remove, cancel); panel.append(heading, previewArea, hint, loadingNote, message, retry, actions, input); overlay.append(panel);
   let header = document.getElementById('staffAvatar');
   if (!header) { header = el('span'); document.querySelector('.nav-right .nav-user-info')?.before(header); }
   header.classList.add('teacher-profile-header-avatar'); header.setAttribute('aria-hidden', 'true');
   let file = null, previewUrl = null, currentUrl = null, ownedToken = null, profileId = null, initials = '—';
-  let uploading = false, blocked = false, loading = false, unavailable = false, sequence = 0, failed = false, previewReady = false, expectImage = false;
+  let uploading = false, blocked = false, loading = false, unavailable = false, sequence = 0, previewReady = false, expectImage = false;
   let confirming = false, deleting = false, closeDelete = null;
   let available = null, uncertain = false, readController = null;
   const pendingUrls = new Set();
@@ -60,7 +60,7 @@ export function mountStaffProfileImage({ document, target, avatar, path, request
     input.disabled = change.disabled; save.hidden = !file;
     cancel.disabled = blocked || uploading || confirming || deleting; save.disabled = cancel.disabled || !previewReady || uncertain;
     closeButton.disabled = cancel.disabled;
-    retry.hidden = !failed; retry.disabled = uploading || loading || confirming || deleting;
+    retry.hidden = !uncertain; retry.disabled = uploading || loading || confirming || deleting;
     save.textContent = uploading ? 'กำลังอัปโหลด...' : 'อัปโหลดรูป';
     save.classList.toggle('is-loading', uploading); save.setAttribute('aria-busy', String(uploading));
     picker.setAttribute('aria-busy', String(loading || uploading || deleting)); panel.setAttribute('aria-busy', String(loading || uploading || deleting));
@@ -88,7 +88,7 @@ export function mountStaffProfileImage({ document, target, avatar, path, request
   async function load() {
     if (uploading || file || confirming || deleting || !ownedToken || ownedToken !== getToken()) return;
     readController?.abort(); readController = new target.AbortController();
-    const token = ownedToken, ticket = ++sequence, controller = readController; loading = true; failed = false; controls();
+    const token = ownedToken, ticket = ++sequence, controller = readController; loading = true; controls();
     try {
       const blob = await request(`${path}/profile-image`, { auth: false, responseType: 'blob', signal: controller.signal, headers: { Authorization: `Bearer ${token}` } });
       if (!current(ticket, token)) return;
@@ -106,9 +106,9 @@ export function mountStaffProfileImage({ document, target, avatar, path, request
       if (error.status === 404) {
         const expected = expectImage;
         if (currentUrl) target.URL.revokeObjectURL(currentUrl); currentUrl = null; renderImage(null); unavailable = false; uncertain = false; expectImage = false; availability(true);
-        failed = expected; say(expected ? 'ยังอ่านรูปปัจจุบันไม่ได้ กรุณาลองโหลดรูปอีกครั้ง' : '', expected);
+        say(expected ? 'ยังอ่านรูปปัจจุบันไม่ได้ กรุณาเปิดข้อมูลบัญชีอีกครั้ง' : '', expected);
       } else {
-        failed = true; unavailable = error.status === 503;
+        unavailable = error.status === 503;
         if (unavailable) availability(false);
         say(unavailable ? 'ส่วนจัดเก็บรูปโปรไฟล์ยังไม่พร้อม กรุณาติดต่อผู้ดูแลระบบ' : error.message || 'โหลดรูปไม่สำเร็จ', true);
       }
@@ -128,7 +128,7 @@ export function mountStaffProfileImage({ document, target, avatar, path, request
     readController?.abort(); readController = null; loading = false;
     const token = ownedToken, ticket = ++sequence;
     file = selected; previewReady = false; previewUrl = target.URL.createObjectURL(file); preview.src = previewUrl; preview.hidden = false;
-    failed = false; onBusyChange(true); say('ตรวจสอบตัวอย่างรูปก่อนบันทึก'); cancel.focus();
+    onBusyChange(true); say('ตรวจสอบตัวอย่างรูปก่อนบันทึก'); cancel.focus();
     const url = previewUrl;
     preview.decode().then(() => { if (current(ticket, token) && file === selected && previewUrl === url) { previewReady = true; controls(); } })
       .catch(() => { if (current(ticket, token) && file === selected && previewUrl === url) { discardPreview(); say('เปิดรูปที่เลือกไม่ได้ กรุณาเลือกไฟล์รูปภาพที่ถูกต้อง', true); } });
@@ -145,13 +145,13 @@ export function mountStaffProfileImage({ document, target, avatar, path, request
       if (response?.success !== true || response.data?.saved !== true) throw Error('ยังยืนยันผลการบันทึกรูปไม่ได้');
       saved = true; expectImage = true; uploading = false; discardPreview(); const refreshed = await load();
       if (token !== getToken() || ownedToken !== token || profileId === null) return;
-      if (refreshed !== true) { failed = true; say('บันทึกรูปแล้ว แต่โหลดรูปใหม่ไม่สำเร็จ กรุณาลองโหลดรูปอีกครั้ง', true); }
+      if (refreshed !== true) { say('บันทึกรูปแล้ว แต่โหลดรูปใหม่ไม่สำเร็จ กรุณาเปิดข้อมูลบัญชีอีกครั้ง', true); }
       else { say('บันทึกรูปภาพสำเร็จ'); message.dataset.type = 'success'; toast('บันทึกรูปภาพสำเร็จ', 'success'); manager.close(); }
     } catch (error) {
       if (current(ticket, token)) {
         if ([401, 403].includes(error.status)) { clear(); say('Session ใช้งานไม่ได้ กรุณาเข้าสู่ระบบใหม่', true); return; }
         uncertain = !error.status || error.status >= 500 || error.status === 409;
-        if (uncertain) { discardPreview(); failed = true; }
+        if (uncertain) discardPreview();
         say(uncertain ? 'ยังยืนยันผลอัปโหลดไม่ได้ กรุณาโหลดรูปปัจจุบันก่อนลองอีกครั้ง' : error.message || 'บันทึกรูปไม่สำเร็จ รูปเดิมยังคงอยู่', true); toast(message.textContent, 'error');
       }
     } finally {
@@ -179,14 +179,13 @@ export function mountStaffProfileImage({ document, target, avatar, path, request
           const response = await request(`${path}/profile-image`, { method: 'DELETE', auth: false, headers: { Authorization: `Bearer ${token}` } });
           if (!current(ticket, token)) throw Error('สถานะเข้าสู่ระบบเปลี่ยนแล้ว กรุณาเริ่มใหม่');
           if (response?.success !== true || response.data?.deleted !== true || response.data.profile_image !== null) throw Error('ยังยืนยันผลการลบรูปไม่ได้');
-          const oldUrl = currentUrl; currentUrl = null; expectImage = false; failed = false; removed = true;
+          const oldUrl = currentUrl; currentUrl = null; expectImage = false; removed = true;
           renderImage(null); if (oldUrl) target.URL.revokeObjectURL(oldUrl);
           say('ลบรูปโปรไฟล์สำเร็จ'); message.dataset.type = 'success'; toast('ลบรูปโปรไฟล์สำเร็จ', 'success');
         } catch (error) {
           if (current(ticket, token)) {
             if ([401, 403].includes(error.status)) { clear(); target.setTimeout(close, 0); throw error; }
             uncertain = !error.status || error.status >= 500 || error.status === 409;
-            if (uncertain) failed = true;
             say(uncertain ? 'ยังยืนยันผลลบไม่ได้ กรุณาปิดหน้าต่างยืนยันแล้วโหลดรูปปัจจุบันก่อนลองอีกครั้ง' : error.message || 'ลบรูปไม่สำเร็จ รูปเดิมยังคงอยู่', true);
           } else target.setTimeout(close, 0);
           throw error;
@@ -198,7 +197,7 @@ export function mountStaffProfileImage({ document, target, avatar, path, request
   function clear() {
     readController?.abort(); readController = null;
     for (const url of pendingUrls) target.URL.revokeObjectURL(url); pendingUrls.clear();
-    ++sequence; uploading = false; loading = false; ownedToken = null; profileId = null; unavailable = false; failed = false; expectImage = false;
+    ++sequence; uploading = false; loading = false; ownedToken = null; profileId = null; unavailable = false; expectImage = false;
     uncertain = false; availability(null);
     confirming = false; deleting = false; closeDelete?.(); closeDelete = null;
     manager.resume(); manager.close();

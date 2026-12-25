@@ -34,7 +34,7 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
   // One controller owns the backdrop, body lock and focus trap for every mode.
   const dialog = get('staffTeacherDialog'), overlay = get('staffTeacherModalOverlay');
   dialog.append(panel, editor, get('staffTeacherLoading'), get('staffTeacherConfirmation')); overlay.append(dialog);
-  let dialogMode = null, editOrigin = 'table', detailIntent = 'detail', dialogOpener = null, forceClose = false, pendingConfirmation = null;
+  let dialogMode = null, editOrigin = 'table', dialogOpener = null, forceClose = false, pendingConfirmation = null;
   const views = { detail: panel, edit: editor, loading: get('staffTeacherLoading'), confirm: get('staffTeacherConfirmation') };
   const headings = { detail: 'staffTeacherDetailHeading', edit: 'staffTeacherEditorHeading', loading: 'staffTeacherLoadingHeading', confirm: 'staffTeacherConfirmationHeading' };
   const teacherModal = mountContentModal({ document, overlay, panel: dialog,
@@ -139,15 +139,12 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
     const blocked = !active || !authorized || !tokenNow();
     const busy = saving || modalOpen, browsing = busy || !!editing;
     for (const id of ['staffTeachersQuery', 'staffTeachersStatus', 'staffTeachersSearch', 'staffTeachersClear']) get(id).disabled = blocked || browsing;
-    get('staffTeachersRetry').disabled = !active || !tokenNow() || fetching || browsing;
     get('staffTeachersPageSize').disabled = blocked || fetching || browsing;
-    get('staffTeachersSummaryRetry').disabled = blocked || browsing;
     get('staffTeachersAdd').disabled = blocked || fetching || reading || browsing || !loaded;
     get('staffTeachersPrevious').disabled = blocked || fetching || browsing || !loaded || offset === 0;
     get('staffTeachersNext').disabled = blocked || fetching || browsing || !loaded || !hasNext;
     for (const button of container.querySelectorAll('button')) button.disabled = blocked || fetching || browsing || button.dataset.readonly === 'true' || button.dataset.inactive === 'true';
     for (const button of get('staffTeachersPages').querySelectorAll('button')) button.disabled = blocked || fetching || browsing || Number(button.dataset.page) === page;
-    get('staffTeacherRetry').disabled = blocked || fetching || reading || busy;
     for (const id of ['staffTeacherClose', 'staffTeacherDetailDismiss', 'staffTeacherEditorClose', 'staffTeacherLoadingClose']) get(id).disabled = busy;
     get('staffTeacherEditorClose').disabled = busy || reading;
     const protectedAccount = protectedTeacher(record);
@@ -181,14 +178,12 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
     get('staffTeacherConfirmationSubmit').disabled = confirming || saving || !!pendingConfirmation?.checking || pendingConfirmation?.kind === 'delete' && !deleteReady(pendingConfirmation);
     get('staffTeacherDeleteText').disabled = confirming || saving;
     get('staffTeacherDeleteCheckRetry').disabled = confirming || saving || !!pendingConfirmation?.checking;
-    get('staffTeacherLoadingRetry').disabled = reading;
     get('staffTeacherFields').disabled = blocked || saving || modalOpen || reading || editing === 'edit' && protectedAccount;
     get('staffTeacherMajorValue').disabled = catalogBusy || !catalogReady;
     get('staffTeacherSave').disabled = blocked || busy || reading || catalogBusy || needsRead || editing === 'edit' && protectedAccount || !dirty();
     get('staffTeacherCancel').disabled = saving || modalOpen || reading;
     get('staffTeacherReconcile').hidden = !needsRead || editing !== 'edit';
     get('staffTeacherReconcile').disabled = blocked || busy || reading;
-    get('staffTeacherCatalogRetry').disabled = blocked || busy || catalogBusy;
     get('staffTeacherDraft').textContent = dirty() ? 'มีการเปลี่ยนแปลงที่ยังไม่บันทึก' : '';
     get('staffTeacherDraft').hidden = !dirty();
     container.setAttribute('aria-busy', String(fetching)); panel.setAttribute('aria-busy', String(reading || saving));
@@ -209,7 +204,7 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
     for (const view of Object.values(views)) view.hidden = true;
     for (const id of ['staffTeacherInfo', 'staffTeacherAccessInfo', 'staffTeacherProfile']) get(id).replaceChildren();
     get('staffTeacherDetailContent').hidden = true;
-    get('staffTeacherRetry').hidden = true; say('staffTeacherMessage', '');
+ say('staffTeacherMessage', '');
     get('staffTeacherProtection').textContent = ''; get('staffTeacherResetReason').textContent = '';
     images.prune(); controls();
   }
@@ -230,7 +225,7 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
     profile = boundToken = null; offset = 0; applied = {}; form.reset(); container.replaceChildren(); closeEditor(); closeDetail();
     saveLoading(false);
     get('staffTeachersScope').textContent = 'ยังไม่ได้ยืนยันสิทธิ์ภาควิชา'; get('staffTeachersPage').textContent = ''; get('staffTeachersPages').replaceChildren(); clearSummary();
-    get('staffTeachersRetry').hidden = true; say('staffTeachersMessage', 'สถานะเข้าสู่ระบบเปลี่ยนแล้ว กรุณาเข้าสู่ระบบใหม่', true); controls();
+    say('staffTeachersMessage', 'สถานะเข้าสู่ระบบเปลี่ยนแล้ว กรุณาเข้าสู่ระบบใหม่', true); controls();
   }
   function current(ticket, token) {
     if (boundToken && tokenNow() !== boundToken) { reset(); return false; }
@@ -267,7 +262,7 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
     if (verified && profile.department === previousDepartment && profile.department?.trim()) return false;
     authorized = loaded = hasNext = false; container.replaceChildren(); closeEditor(); closeDetail();
     get('staffTeachersScope').textContent = `ภาควิชา: ${profile?.department || 'ยังไม่ได้รับมอบหมาย'}`;
-    get('staffTeachersPage').textContent = ''; get('staffTeachersRetry').hidden = false;
+    get('staffTeachersPage').textContent = '';
     images.reset(); clearSummary();
     say('staffTeachersMessage', verified && !profile.department?.trim()
       ? 'บัญชีนี้ยังไม่ได้รับมอบหมายภาควิชา กรุณาติดต่อผู้ดูแลระบบเพื่อกำหนดภาควิชาที่ถูกต้องก่อนจัดการข้อมูลอาจารย์'
@@ -285,7 +280,7 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
   }
   function clearSummary() {
     for (const id of ['staffTeachersTotal', 'staffTeachersActive', 'staffTeachersInactive']) get(id).textContent = '—';
-    get('staffTeachersSummaryRetry').hidden = true; say('staffTeachersSummaryMessage', '');
+    say('staffTeachersSummaryMessage', '');
   }
   async function loadSummary() {
     const token = tokenNow(), department = profile?.department, ticket = ++summarySequence;
@@ -298,7 +293,7 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
       if (!response.success || data?.department !== department || ![data.total, data.active, data.inactive].every(v => Number.isSafeInteger(v) && v >= 0)
         || data.total !== data.active + data.inactive) throw Error('Invalid summary');
       for (const [key, id] of [['total', 'staffTeachersTotal'], ['active', 'staffTeachersActive'], ['inactive', 'staffTeachersInactive']]) get(id).textContent = data[key].toLocaleString('th-TH');
-    } catch (error) { if (valid()) { say('staffTeachersSummaryMessage', 'ยังโหลดจำนวนอาจารย์ไม่ได้', true); get('staffTeachersSummaryRetry').hidden = false; } }
+    } catch (error) { if (valid()) say('staffTeachersSummaryMessage', 'ยังโหลดจำนวนอาจารย์ไม่ได้', true); }
   }
   function renderPagination() {
     get('staffTeachersPage').textContent = `แสดง ${totalItems ? offset + 1 : 0}–${Math.min(offset + pageSize, totalItems)} จาก ${totalItems} รายการ`;
@@ -377,7 +372,7 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
     const ticket = ++sequence; boundToken = token; offset = nextOffset; applied = { ...filters };
     images.reset(); ++summarySequence; clearSummary();
     const isCurrent = () => current(ticket, token);
-    closeDetail(); fetching = true; loaded = hasNext = false; get('staffTeachersRetry').hidden = true;
+    closeDetail(); fetching = true; loaded = hasNext = false;
     container.replaceChildren(node('p', 'กำลังโหลดรายชื่ออาจารย์...', 'staff-teachers-empty'));
     say('staffTeachersMessage', 'กำลังโหลดข้อมูลล่าสุด...'); get('staffTeachersPages').replaceChildren(); get('staffTeachersPage').textContent = 'กำลังโหลด...'; controls();
     let profileRequest = true;
@@ -408,7 +403,7 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
     } catch (error) {
       if (!isCurrent() || await accessError(error, isCurrent, profileRequest) || !isCurrent()) return;
       container.replaceChildren(node('p', 'ยังแสดงรายชื่ออาจารย์ไม่ได้', 'staff-teachers-empty'));
-      say('staffTeachersMessage', errorText(error), true); get('staffTeachersRetry').hidden = false;
+      say('staffTeachersMessage', errorText(error), true);
       get('staffTeachersPage').textContent = 'โหลดไม่สำเร็จ';
     } finally { if (ticket === sequence) { fetching = false; controls(); } }
   }
@@ -417,13 +412,12 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
     const token = tokenNow(), listTicket = sequence, ticket = ++detailSequence;
     const isCurrent = () => current(listTicket, token) && ticket === detailSequence && selectedId === id;
     if (!current(listTicket, token)) return;
-    detailIntent = intent;
     if (opener) dialogOpener = opener;
     else if (!teacherModal.isOpen) dialogOpener = [...container.querySelectorAll('[data-staff-teacher]')].find(button => button.dataset.staffTeacher === id);
     selectedId = id; record = null; reading = true;
     for (const key of ['staffTeacherInfo', 'staffTeacherAccessInfo', 'staffTeacherProfile', 'staffTeacherEditorSummary']) get(key).replaceChildren();
     images.prune(); get('staffTeacherDetailContent').hidden = true; get('staffTeacherProtection').textContent = '';
-    get('staffTeacherResetReason').textContent = ''; get('staffTeacherRetry').hidden = true; get('staffTeacherLoadingRetry').hidden = true;
+    get('staffTeacherResetReason').textContent = '';
     get('staffTeacherLoadingHeading').textContent = intent === 'edit' ? 'แก้ไขข้อมูลอาจารย์' : 'กำลังโหลดข้อมูลอาจารย์';
     get('staffTeacherLoadingMessage').textContent = 'กำลังโหลดข้อมูลล่าสุด...';
     say('staffTeacherMessage', 'กำลังโหลดรายละเอียดล่าสุด...');
@@ -442,8 +436,7 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
     } catch (error) {
       if (!isCurrent() || await accessError(error, isCurrent) || !isCurrent()) return;
       const message = errorText(error); say('staffTeacherMessage', message, true); toast(message, 'error');
-      get('staffTeacherRetry').hidden = false;
-      get('staffTeacherLoadingMessage').textContent = message; get('staffTeacherLoadingRetry').hidden = false;
+      get('staffTeacherLoadingMessage').textContent = message;
     } finally { if (ticket === detailSequence) { reading = false; controls(); } }
   }
   function clearValidation() {
@@ -457,7 +450,7 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
     if (!editing || catalogBusy || saving || modalOpen) return;
     const token = tokenNow(), ticket = sequence, editorTicket = editorSequence;
     const isCurrent = () => current(ticket, token) && editorTicket === editorSequence && !!editing;
-    catalogBusy = true; get('staffTeacherCatalogRetry').hidden = true; say('staffTeacherCatalogNote', teacherCatalogLoading); controls();
+    catalogBusy = true; say('staffTeacherCatalogNote', teacherCatalogLoading); controls();
     try {
       const response = await options(); if (!isCurrent()) return;
       if (response?.success !== true || response.data?.department !== profile.department || !Array.isArray(response.data.majors)
@@ -468,7 +461,6 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
     } catch (error) {
       if (!isCurrent() || await accessError(error, isCurrent) || !isCurrent()) return;
       catalogReady = false; say('staffTeacherCatalogNote', error.message || 'โหลดสาขาไม่สำเร็จ คงค่าเดิมไว้และลองโหลดอีกครั้ง', true);
-      get('staffTeacherCatalogRetry').hidden = false;
     } finally { if (editorTicket === editorSequence) { catalogBusy = false; controls(); } }
   }
   function startEditor(mode, origin = 'detail') {
@@ -806,20 +798,16 @@ export function mountStaffTeachers({ document, target = document.defaultView, st
   get('staffTeacherCancel').addEventListener('click', cancelEditor);
   get('staffTeacherEditorClose').addEventListener('click', cancelEditor);
   get('staffTeacherReconcile').addEventListener('click', reconcile);
-  get('staffTeacherCatalogRetry').addEventListener('click', loadOptions);
   get('staffTeacherDeactivate').addEventListener('click', confirmDeactivation);
   get('staffTeacherReactivate').addEventListener('click', confirmReactivation);
   get('staffTeacherDelete').addEventListener('click', confirmDeletion);
   get('staffTeacherResetPassword').addEventListener('click', confirmResetPassword);
   get('staffTeachersStatus').addEventListener('change', search);
   get('staffTeachersClear').addEventListener('click', () => { if (editing || saving || modalOpen) return; form.reset(); search(); });
-  get('staffTeachersRetry').addEventListener('click', () => load());
-  get('staffTeachersSummaryRetry').addEventListener('click', loadSummary);
   get('staffTeachersPageSize').addEventListener('change', () => { if (editing || saving || modalOpen) return; pageSize = Number(get('staffTeachersPageSize').value); load(0); });
   get('staffTeachersPrevious').addEventListener('click', () => { if (loaded && !fetching && offset) load(Math.max(0, offset - pageSize)); });
   get('staffTeachersNext').addEventListener('click', () => { if (loaded && !fetching && hasNext) load(offset + pageSize); });
   for (const id of ['staffTeacherClose', 'staffTeacherDetailDismiss', 'staffTeacherLoadingClose']) get(id).addEventListener('click', () => teacherModal.close());
-  for (const id of ['staffTeacherRetry', 'staffTeacherLoadingRetry']) get(id).addEventListener('click', () => { if (selectedId) openDetail(selectedId, detailIntent); });
   target.addEventListener('storage', () => { if (boundToken && tokenNow() !== boundToken) reset(); });
   target.addEventListener('pagehide', reset);
   target.addEventListener('pageshow', event => { if (event.persisted && !root.hidden) setActive(true); });

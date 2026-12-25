@@ -31,13 +31,12 @@ export function mountTeacherProfileImage({ document, target, summary, avatar, pa
   const change = el('button', 'เปลี่ยนรูป', 'teacher-button teacher-button--primary'); change.type = 'button';
   const save = el('button', 'บันทึกรูปภาพ', 'teacher-button teacher-button--primary'); save.type = 'button';
   const cancel = el('button', 'ยกเลิก', 'teacher-button'); cancel.type = 'button';
-  const retry = el('button', 'ลองโหลดรูปอีกครั้ง', 'teacher-button'); retry.type = 'button'; retry.hidden = true;
-  actions.append(change, save, remove, cancel); panel.append(heading, previewArea, hint, loadingNote, message, retry, actions, input); overlay.append(panel);
+  actions.append(change, save, remove, cancel); panel.append(heading, previewArea, hint, loadingNote, message, actions, input); overlay.append(panel);
   let header = document.querySelector('.nav-right .teacher-user-icon');
   if (!header) { header = el('span'); document.querySelector('.nav-right .nav-user-info')?.before(header); }
   header.classList.add('teacher-profile-header-avatar'); header.setAttribute('aria-hidden', 'true');
   let file = null, previewUrl = null, currentUrl = null, ownedToken = null, profileId = null, initials = '—';
-  let uploading = false, blocked = false, loading = false, unavailable = false, sequence = 0, failed = false, previewReady = false, expectImage = false;
+  let uploading = false, blocked = false, loading = false, unavailable = false, sequence = 0, previewReady = false, expectImage = false;
   let confirming = false, deleting = false, closeDelete = null;
   const manager = mountContentModal({ document, overlay, panel, returnFocus: picker,
     canClose: () => !uploading && !confirming && !deleting,
@@ -56,7 +55,6 @@ export function mountTeacherProfileImage({ document, target, summary, avatar, pa
     input.disabled = change.disabled; save.hidden = !file;
     cancel.disabled = blocked || uploading || confirming || deleting; save.disabled = cancel.disabled || !previewReady;
     closeButton.disabled = cancel.disabled;
-    retry.hidden = !failed; retry.disabled = uploading || loading || confirming || deleting;
     save.textContent = uploading ? 'กำลังบันทึก...' : 'บันทึกรูปภาพ';
     save.classList.toggle('is-loading', uploading); save.setAttribute('aria-busy', String(uploading));
     picker.setAttribute('aria-busy', String(loading || uploading || deleting)); panel.setAttribute('aria-busy', String(loading || uploading || deleting));
@@ -82,7 +80,7 @@ export function mountTeacherProfileImage({ document, target, summary, avatar, pa
   }
   async function load() {
     if (uploading || file || confirming || deleting || !ownedToken || ownedToken !== getToken()) return;
-    const token = ownedToken, ticket = ++sequence; loading = true; failed = false; controls();
+    const token = ownedToken, ticket = ++sequence; loading = true; controls();
     try {
       const blob = await request(`${path}/profile-image`, { auth: false, responseType: 'blob', headers: { Authorization: `Bearer ${token}` } });
       if (!current(ticket, token)) return;
@@ -97,7 +95,7 @@ export function mountTeacherProfileImage({ document, target, summary, avatar, pa
       if (error.status === 404 && !expectImage) {
         if (currentUrl) target.URL.revokeObjectURL(currentUrl); currentUrl = null; renderImage(null); unavailable = false; say('');
       } else {
-        failed = true; unavailable = error.status === 503;
+        unavailable = error.status === 503;
         say(unavailable ? 'ส่วนจัดเก็บรูปโปรไฟล์ยังไม่พร้อม กรุณาติดต่อผู้ดูแลระบบ' : error.message || 'โหลดรูปไม่สำเร็จ', true);
       }
       return false;
@@ -114,7 +112,7 @@ export function mountTeacherProfileImage({ document, target, summary, avatar, pa
     }
     if (previewUrl) target.URL.revokeObjectURL(previewUrl);
     file = selected; previewReady = false; previewUrl = target.URL.createObjectURL(file); preview.src = previewUrl; preview.hidden = false;
-    failed = false; onBusyChange(true); say('ตรวจสอบตัวอย่างรูปก่อนบันทึก'); cancel.focus();
+    onBusyChange(true); say('ตรวจสอบตัวอย่างรูปก่อนบันทึก'); cancel.focus();
   });
   preview.addEventListener('load', () => { if (file) { previewReady = true; controls(); } });
   preview.addEventListener('error', () => { if (file && previewUrl) { discardPreview(); say('เปิดรูปที่เลือกไม่ได้ กรุณาเลือกไฟล์รูปภาพที่ถูกต้อง', true); } });
@@ -130,7 +128,7 @@ export function mountTeacherProfileImage({ document, target, summary, avatar, pa
       if (response?.success !== true || response.data?.saved !== true) throw Error('ยังยืนยันผลการบันทึกรูปไม่ได้');
       saved = true; expectImage = true; uploading = false; discardPreview(); const refreshed = await load();
       if (token !== getToken()) return;
-      if (refreshed !== true) { failed = true; say('บันทึกรูปแล้ว แต่โหลดรูปใหม่ไม่สำเร็จ กรุณาลองโหลดรูปอีกครั้ง', true); }
+      if (refreshed !== true) { say('บันทึกรูปแล้ว แต่โหลดรูปใหม่ไม่สำเร็จ กรุณาเปิดข้อมูลบัญชีอีกครั้ง', true); }
       else { say('บันทึกรูปภาพสำเร็จ'); message.dataset.type = 'success'; toast('บันทึกรูปภาพสำเร็จ', 'success'); manager.close(); }
     } catch (error) {
       if (current(ticket, token)) { say(error.message || 'บันทึกรูปไม่สำเร็จ รูปเดิมยังคงอยู่', true); toast(message.textContent, 'error'); }
@@ -138,7 +136,6 @@ export function mountTeacherProfileImage({ document, target, summary, avatar, pa
       if (token === ownedToken && token === getToken() && (saved || ticket === sequence)) { uploading = false; onBusyChange(!!file || manager.isOpen); controls(); }
     }
   });
-  retry.addEventListener('click', load);
   remove.addEventListener('click', () => {
     if (remove.disabled || !currentUrl || ownedToken !== getToken()) return;
     const token = ownedToken, ticket = ++sequence; let removed = false;
@@ -159,7 +156,7 @@ export function mountTeacherProfileImage({ document, target, summary, avatar, pa
           const response = await request(`${path}/profile-image`, { method: 'DELETE', auth: false, headers: { Authorization: `Bearer ${token}` } });
           if (!current(ticket, token)) throw Error('สถานะเข้าสู่ระบบเปลี่ยนแล้ว กรุณาเริ่มใหม่');
           if (response?.success !== true || response.data?.deleted !== true || response.data.profile_image !== null) throw Error('ยังยืนยันผลการลบรูปไม่ได้');
-          const oldUrl = currentUrl; currentUrl = null; expectImage = false; failed = false; removed = true;
+          const oldUrl = currentUrl; currentUrl = null; expectImage = false; removed = true;
           renderImage(null); if (oldUrl) target.URL.revokeObjectURL(oldUrl);
           say('ลบรูปโปรไฟล์สำเร็จ'); message.dataset.type = 'success'; toast('ลบรูปโปรไฟล์สำเร็จ', 'success');
         } catch (error) {
@@ -172,7 +169,7 @@ export function mountTeacherProfileImage({ document, target, summary, avatar, pa
     closeDelete = close;
   });
   function clear() {
-    ++sequence; uploading = false; loading = false; ownedToken = null; profileId = null; unavailable = false; failed = false; expectImage = false;
+    ++sequence; uploading = false; loading = false; ownedToken = null; profileId = null; unavailable = false; expectImage = false;
     confirming = false; deleting = false; closeDelete?.(); closeDelete = null;
     manager.close();
     discardPreview(); if (currentUrl) target.URL.revokeObjectURL(currentUrl); currentUrl = null; initials = '—'; renderImage(null); say('');

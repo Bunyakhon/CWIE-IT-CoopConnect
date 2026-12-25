@@ -129,7 +129,7 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
       throw new WorkflowError("Actor is no longer authorized", 403);
     return record;
   }
-  async function headStudentScope(head, student, transaction) {
+  async function headStudentScope(head, student, transaction, lock = false) {
     // Students have no department column. The explicit class-advisor relationship
     // supplies the department scope; do not infer it from free-text major names.
     const advisor =
@@ -137,6 +137,7 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
       (await m.Teacher.findByPk(student.advisor_teacher_id, {
         attributes: ["id", "department"],
         transaction,
+        ...(lock ? { lock: transaction.LOCK.SHARE } : {}),
       }));
     if (!advisor || advisor.department !== head.department)
       throw new WorkflowError("Student is outside this department", 403);
@@ -289,7 +290,50 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
           document_revisions: await documentRead.documentRevisions(m, request.documents || [], transaction) } : {}) };
     });
   }
-  async function reviewRequest(role, actorId, id, decision, body) {
+  const classApproval = { actor_role: 'teacher', teacher_id: { [Op.ne]: null }, decision: 'approve', from_status: 'advisor_review', to_status: 'department_head_review' };
+  async function headBulkSnapshot(claims) {
+    return m.sequelize.transaction({ isolationLevel: 'REPEATABLE READ' }, async transaction => {
+      const head = await directoryHead(claims?.id, claims, transaction);
+      const advisors = await m.Teacher.findAll({ attributes: ['id'], where: { department: head.department }, transaction });
+      const rows = await m.CoopRequest.findAll({
+        attributes: ['id', 'updatedAt'], where: { status: 'department_head_review' }, transaction,
+        include: [
+          { model: m.Student, as: 'student', attributes: ['id', 'advisor_teacher_id'], required: true,
+            where: { advisor_teacher_id: { [Op.in]: advisors.map(row => row.id) } } },
+          { model: m.CoopRequestReview, as: 'reviews', attributes: ['id'], required: true, where: classApproval },
+        ],
+        order: [['id', 'ASC']],
+      });
+      const items = rows.map(row => ({ id: row.id, stamp: new Date(row.updatedAt).getTime(), advisor: row.student.advisor_teacher_id,
+        evidence: row.reviews.map(review => review.id).sort()[0] }));
+      const revision = require('node:crypto').createHash('sha256').update(JSON.stringify([head.id, head.department, items])).digest('hex');
+      return { department: head.department, revision, items };
+    });
+  }
+  async function previewHeadBulkApproval(claims) {
+    const { department, revision, items } = await headBulkSnapshot(claims);
+    return { department, revision, count: items.length };
+  }
+  async function approveHeadBulk(claims, body) {
+    if (typeof body?.expected_revision !== 'string' || !/^[a-f0-9]{64}$/.test(body.expected_revision) || Object.keys(body).length !== 1)
+      throw new WorkflowError('ต้องยืนยันรายการคำร้องที่ตรวจสอบล่าสุด', 400);
+    const snapshot = await headBulkSnapshot(claims);
+    if (body.expected_revision !== snapshot.revision) throw new WorkflowError('รายการคำร้องเปลี่ยนแล้ว กรุณาตรวจสอบจำนวนใหม่ก่อนยืนยัน', 409);
+    const approved = [], unsuccessful = [];
+    // Each approval has its own transaction and uses the same audit and lock order as single approval.
+    for (const item of snapshot.items) {
+      try {
+        await reviewRequest('department_head', claims.id, item.id, 'approve', {}, { claims, department: snapshot.department, ...item });
+        approved.push(item.id);
+      } catch (error) {
+        const conflict = error.name === 'SequelizeUniqueConstraintError' || ['40001', '40P01', '55P03'].includes(error.original?.code || error.parent?.code);
+        const status = [400, 401, 403, 404, 409, 503].includes(error.status) ? error.status : conflict ? 409 : 500;
+        unsuccessful.push({ id: item.id, status });
+      }
+    }
+    return { attempted: snapshot.items.length, approved, unsuccessful };
+  }
+  async function reviewRequest(role, actorId, id, decision, body, bulk = null) {
     if (role === 'department_staff' && decision !== 'cancel') throw new WorkflowError('Staff cannot approve or forward Coop Requests', 403);
     uuid(id);
     const cancellation = role === 'department_staff' && decision === 'cancel';
@@ -299,7 +343,7 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
     if (!stage || !(role === 'department_staff' ? ['cancel'] : ['approve','reject']).includes(decision))
       throw new WorkflowError("Unsupported review decision");
     return m.sequelize.transaction({ isolationLevel: 'READ COMMITTED' }, async (transaction) => {
-      const currentActor = await actor(
+      const currentActor = bulk ? await directoryHead(actorId, bulk.claims, transaction) : await actor(
         role,
         actorId,
         transaction,
@@ -319,12 +363,18 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
         lock: transaction.LOCK.UPDATE,
       });
       if (!student) throw new WorkflowError("Student was not found", 404);
-      await authorizeRequest(role, currentActor, student, transaction);
+      if (bulk) {
+        if (currentActor.department !== bulk.department || student.advisor_teacher_id !== bulk.advisor)
+          throw new WorkflowError('ขอบเขตคำร้องเปลี่ยนแล้ว', 409);
+        await headStudentScope(currentActor, student, transaction, true);
+      } else await authorizeRequest(role, currentActor, student, transaction);
       const request = await (decision === 'approve' ? m.CoopRequest.unscoped() : m.CoopRequest).findByPk(id, {
         transaction,
         lock: transaction.LOCK.UPDATE,
       });
       if (!request) throw new WorkflowError('Coop request was not found', 404);
+      if (bulk && (request.student_id !== student.id || request.job_posting_id !== reference.job_posting_id))
+        throw new WorkflowError('ขอบเขตคำร้องเปลี่ยนแล้ว', 409);
       if (cancellation) {
         if (request.status !== command.status || new Date(request.updatedAt).getTime() !== command.time)
           throw Object.assign(new WorkflowError('คำร้องเปลี่ยนแปลงแล้ว กรุณาโหลดรายละเอียดล่าสุดก่อนยกเลิก', 409), { code: 'F02_REQUEST_CHANGED' });
@@ -335,6 +385,12 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
         }
       } else if (!stage.from.includes(request.status)) {
         throw new WorkflowError('Request is no longer awaiting this review stage', 409);
+      }
+      if (bulk) {
+        if (new Date(request.updatedAt).getTime() !== bulk.stamp || !await m.CoopRequestReview.findOne({
+          attributes: ['id'], where: { id: bulk.evidence, coop_request_id: id, ...classApproval }, transaction, lock: transaction.LOCK.SHARE,
+        })) throw new WorkflowError('คำร้องหรือหลักฐานขั้นอาจารย์ที่ปรึกษาเปลี่ยนแล้ว', 409);
+        await directoryHead(actorId, bulk.claims, transaction);
       }
       const fromStatus = request.status;
       if (decision === 'approve') await require('./coopEligibility.service').createEligibilityService(m).approval(request, student, transaction);
@@ -354,6 +410,7 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
         },
         { transaction },
       );
+      if (bulk) await directoryHead(actorId, bulk.claims, transaction);
       return { request, review };
     });
   }
@@ -635,6 +692,8 @@ function createRoleWorkflowService(m = models, { adminClaims = null, staffClaims
     listRequests,
     requestDetail,
     reviewRequest,
+    previewHeadBulkApproval,
+    approveHeadBulk,
     listJobs,
     jobDetail,
     reviewJob,

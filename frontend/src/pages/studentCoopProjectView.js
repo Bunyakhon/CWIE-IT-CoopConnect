@@ -7,7 +7,7 @@ import '../styles/student_coop_project.css';
 const icon = type => `<i class="fa-solid fa-${type}" aria-hidden="true"></i>`;
 const loadingMarkup = new WeakMap();
 export const studentTopicExamView = {
-  template: `<button type="button" data-co09="refresh" class="coop-secondary" hidden>${icon('rotate-right')} ลองโหลดข้อมูลอีกครั้ง</button>
+  template: `<button type="button" data-co09="refresh" class="coop-secondary" hidden>แก้ข้อมูลขัดแย้งก่อนส่ง</button>
     <p data-co09="message" class="coop-operation-message" role="status" aria-live="polite" aria-atomic="true"></p>
     <section data-co09="workspace"><div data-co09="identity" hidden></div><div data-co09="detail" class="coop-exam-grid"></div>
       <div data-co09="fileActions" class="co09-actions coop-file-actions" hidden><button type="button" data-co09="preview" class="coop-secondary">${icon('eye')} เปิดดู PDF</button><button type="button" data-co09="download" class="coop-secondary">${icon('download')} ดาวน์โหลด PDF</button></div>

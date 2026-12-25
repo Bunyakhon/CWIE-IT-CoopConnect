@@ -207,11 +207,11 @@
               <button type="submit" class="btn-primary" id="studentGoogleConnect">เชื่อมต่อ Google</button>
             </form>
             <div id="studentGoogleProvider" role="group" aria-label="เลือกบัญชี Google เพื่อเชื่อมต่อ"></div>
-            <div class="account-connection-actions"><button type="button" class="btn-secondary" id="studentGoogleCancel" hidden>ยกเลิกการเชื่อมต่อ</button><button type="button" class="btn-secondary" id="studentGoogleReload">ตรวจสอบสถานะอีกครั้ง</button></div>
+            <div class="account-connection-actions"><button type="button" class="btn-secondary" id="studentGoogleCancel" hidden>ยกเลิกการเชื่อมต่อ</button></div>
           </section>
           </div>
           <section id="studentAccountProfileOverview" class="account-overview" aria-labelledby="studentAccountProfileHeading" aria-busy="true">
-            <div class="account-overview-heading"><h3 id="studentAccountProfileHeading">รายละเอียดประวัติที่บันทึกแล้ว</h3><button id="studentAccountProfileEdit" type="button" class="btn-primary">ไปแก้ไขประวัตินักศึกษา</button><button id="studentAccountProfileReload" type="button" class="btn-secondary" hidden>ลองโหลดประวัติอีกครั้ง</button></div>
+            <div class="account-overview-heading"><h3 id="studentAccountProfileHeading">รายละเอียดประวัติที่บันทึกแล้ว</h3><button id="studentAccountProfileEdit" type="button" class="btn-primary">ไปแก้ไขประวัตินักศึกษา</button></div>
             <p id="studentAccountProfileStatus" role="status" aria-live="polite">กำลังโหลดประวัติที่บันทึกแล้ว...</p>
             <div id="studentAccountProfileGroups"></div>
           </section>
@@ -257,7 +257,7 @@
             </div>
 
             <p id="coopOverviewStatus" role="status" aria-live="polite">กำลังตรวจสอบบัญชีนักศึกษา</p>
-            <button id="coopOverviewRetry" type="button" class="btn-secondary" hidden>ลองโหลดข้อมูลอีกครั้ง</button>
+
             <div id="coopOverviewDetails" class="info-grid" hidden></div>
             <div class="empty-state" id="coopOverviewEmpty" hidden>
               <i class="fa-solid fa-building-circle-exclamation"></i>
@@ -271,7 +271,7 @@
             </div>
           </div>
           <section class="section-card" id="studentSupervisionSection" aria-labelledby="studentSupervisionHeading">
-            <div class="section-card-header"><h3 id="studentSupervisionHeading">นัดนิเทศครั้งที่ 1–2</h3><button id="studentSupervisionReload" type="button" class="btn-secondary" hidden>ลองโหลดนัดอีกครั้ง</button></div>
+            <div class="section-card-header"><h3 id="studentSupervisionHeading">นัดนิเทศครั้งที่ 1–2</h3></div>
             <p id="studentSupervisionStatus" role="status" aria-live="polite"></p>
             <div id="studentSupervisionAppointments"></div>
           </section>
@@ -363,7 +363,7 @@
           </div>
 
           <div class="profile-recovery-actions">
-            <button id="profileRetryLoad" class="btn-secondary" type="button" hidden>ลองโหลดประวัติอีกครั้ง</button>
+
             <button id="profileReviewAll" class="btn-secondary" type="button" hidden>ตรวจฉบับล่าสุดและเก็บค่าที่แก้</button>
           </div>
           <div id="profileWorkspaceStatus" class="message" role="status" aria-live="polite"></div>
@@ -451,7 +451,7 @@
                   <select id="studentAdvisorInput">
                     <option value="">ยังไม่ได้กำหนด</option>
                   </select>
-                  <button id="retryProfileTeachers" type="button" class="btn-secondary" hidden>ลองโหลดรายชื่ออาจารย์อีกครั้ง</button>
+
                 </div>
               </div>
 
@@ -679,10 +679,10 @@
           <div class="section-card">
             <div class="section-card-header job-matching-results-header">
               <h3 id="jobMatchingResultsTitle">งานแนะนำสำหรับคุณ · สูงสุด 10 อันดับ</h3>
-              <div class="job-matching-actions job-matching-modes" role="group" aria-label="โหมดวิเคราะห์ตำแหน่งงาน">
-                <button type="button" class="btn-secondary" id="jobMatchingSkillsBtn" aria-pressed="false" aria-describedby="jobMatchingAvailability">ทักษะ Profile</button>
-                <button type="button" class="btn-secondary" id="jobMatchingResumeBtn" aria-pressed="false" aria-describedby="jobMatchingAvailability" disabled>Resume</button>
-                <button type="button" class="btn-secondary" id="jobMatchingCombinedBtn" aria-pressed="false" aria-describedby="jobMatchingAvailability">ทักษะ + Resume</button>
+              <div id="studentRecommendationModes" class="job-matching-actions job-matching-modes" role="group" aria-label="โหมดวิเคราะห์ตำแหน่งงาน">
+                <button type="button" class="btn-secondary" id="jobMatchingSkillsBtn" data-mode="skills" aria-pressed="false" aria-describedby="jobMatchingAvailability" disabled><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> ทักษะ Profile</button>
+                <button type="button" class="btn-secondary" id="jobMatchingResumeBtn" data-mode="resume" aria-pressed="false" aria-describedby="jobMatchingAvailability" disabled><i class="fa-solid fa-file-lines" aria-hidden="true"></i> Resume</button>
+                <button type="button" class="btn-secondary" id="jobMatchingCombinedBtn" data-mode="combined" aria-pressed="false" aria-describedby="jobMatchingAvailability" disabled><i class="fa-solid fa-layer-group" aria-hidden="true"></i> ทักษะ + Resume</button>
               </div>
             </div>
             <p id="jobMatchingAvailability" class="job-matching-note" role="status" aria-live="polite">กำลังตรวจแหล่งข้อมูล Resume…</p>
@@ -753,7 +753,7 @@
               </button>
             </div>
             <p class="job-matching-note" id="resumeModeHelp">เลือกวิธีจัดการได้โดยไม่เปลี่ยน Resume ที่ใช้ Matching · อัปโหลดไฟล์หรือกดใช้ Matching ใน Builder เพื่อเปลี่ยนฉบับที่ใช้งาน</p>
-            <button type="button" class="btn-secondary" id="resumeReload" hidden><i class="fa-solid fa-arrow-rotate-right" aria-hidden="true"></i> ลองโหลด Resume อีกครั้ง</button>
+
             <div class="resume-saved-file" id="resumeSavedFile" hidden>
               <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
               <div class="resume-saved-info"><strong id="resumeSavedName"></strong><div class="resume-file-meta"><span id="resumeSavedSize"></span><span id="resumeSavedDate"></span></div><span id="resumeSavedStatus"></span></div>
@@ -815,7 +815,6 @@
 
           <section id="studentConsentDocuments" aria-label="เอกสารประกอบสหกิจศึกษา"></section>
           <p class="message" id="coopRequestMessage" role="status" aria-live="polite"></p>
-          <button type="button" class="btn-secondary coop-request-retry" id="coopRequestsRefresh" hidden><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> ลองโหลดคำร้องอีกครั้ง</button>
 
           <div class="section-card coop-request-current" id="coopRequestCurrent" tabindex="-1" hidden>
             <div class="request-card-head coop-current-card-head">
@@ -901,7 +900,7 @@
               <label for="dailyWeekDate">เลือกวันที่เพื่อดูสัปดาห์หรือประวัติ</label>
               <div class="daily-date-actions">
                 <input type="date" id="dailyWeekDate" aria-describedby="dailyWeekSummary" />
-                <button type="button" class="btn-secondary" id="dailyReload" hidden><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> ลองโหลดอีกครั้ง</button>
+
               </div>
             </div>
             <div class="daily-submit-actions">
@@ -1017,15 +1016,45 @@
                 <option value="">-- เลือกอาจารย์ --</option>
               </select>
               <p id="projectAdvisorStatus" class="project-advisor-status" role="status" aria-live="polite" aria-busy="true" tabindex="-1"><span class="coop-status-badge project-advisor-badge">กำลังโหลดสถานะอาจารย์...</span></p>
-              <p id="projectAdvisorHelp" class="project-help">เลือกอาจารย์เพื่อส่งคำขอยืนยัน หัวข้อโครงการบันทึกและแก้ไขได้ทันที</p>
+              <p id="projectAdvisorHelp" class="project-help" role="status">หัวข้อโครงการบันทึกและแก้ไขได้โดยไม่ต้องรอการตอบรับ</p>
+              <p id="projectAdvisorUnsent" class="project-help project-advisor-unsent" hidden></p>
               <p class="message" id="projectAdvisorMessage" role="status"></p>
-              <button type="button" class="btn-primary" id="confirmProjectAdvisorBtn" hidden disabled aria-describedby="projectAdvisorHelp">ยืนยันอาจารย์ที่ปรึกษาโครงการ</button>
-              <button type="button" class="btn-secondary" id="retryProjectAdvisorBtn" hidden>ลองโหลดข้อมูลอาจารย์อีกครั้ง</button>
-              <button type="button" class="btn-secondary" id="resendProjectAdvisorBtn" hidden>ลองส่งคำขออีกครั้ง</button>
+              <div class="project-advisor-actions" role="group" aria-label="จัดการคำขออาจารย์ที่ปรึกษา" hidden>
+                <button type="button" class="btn-primary" id="confirmProjectAdvisorBtn" hidden disabled aria-describedby="projectAdvisorStatus projectAdvisorHelp">ยืนยันอาจารย์ที่ปรึกษาโครงการ</button>
+                <button type="button" class="btn-secondary" id="resendProjectAdvisorBtn" hidden aria-describedby="projectAdvisorUnsent">ส่งคำขออีกครั้ง</button>
+              </div>
             </div>
+
+            <section class="project-partner" aria-labelledby="projectPartnerHeading">
+              <h4 id="projectPartnerHeading"><i class="fa-solid fa-user-group" aria-hidden="true"></i> รูปแบบการทำโครงการ</h4>
+              <p id="projectPartnerAvailability" class="project-help project-partner-status" role="status" tabindex="-1">กำลังตรวจสอบรูปแบบโครงการ…</p>
+              <div class="project-partner-invitation">
+                <dl><div><dt>สมาชิกโครงการ</dt><dd id="projectPartnerRoster">—</dd></div></dl>
+                <p id="projectPartnerExitNote" class="project-help" hidden>ยังไม่ได้เปิดขั้นตอนยืนยันการออกจากกลุ่ม ประวัติและสมาชิกปัจจุบันจะไม่ถูกเปลี่ยน</p>
+              </div>
+              <fieldset id="projectPartnerModeControls" hidden aria-describedby="projectPartnerAvailability">
+                <legend>เลือกรูปแบบโครงการ</legend>
+                <div class="project-partner-options">
+                  <label><input type="radio" name="projectPartnerMode" value="solo"> ทำคนเดียว</label>
+                  <label><input type="radio" name="projectPartnerMode" value="pair"> ทำเป็นคู่</label>
+                </div>
+              </fieldset>
+              <form id="projectPartnerSearch" class="project-partner-search form-group" hidden>
+                <label for="projectPartnerQuery">ค้นหาคู่ทำโครงการ</label>
+                <div class="project-partner-actions">
+                  <input type="search" id="projectPartnerQuery" required minlength="2" maxlength="100" placeholder="รหัสนักศึกษา หรือชื่อ-นามสกุล" aria-describedby="projectPartnerSearchStatus">
+                  <button type="submit" class="btn-secondary">ค้นหา</button>
+                </div>
+                <p id="projectPartnerSearchStatus" class="project-help" role="status"></p>
+                <ul id="projectPartnerCandidates" class="project-partner-list" aria-label="ผลค้นหาคู่ทำโครงการ"></ul>
+                <div id="projectPartnerSearchPages" class="project-partner-actions"></div>
+              </form>
+              <div id="projectPartnerInvitations" class="project-partner-invitation" hidden></div>
+            </section>
 
             <div class="form-group project-topic-field">
               <label for="projectTitle">หัวข้อโครงการ</label>
+              <p id="projectSoloDraftNotice" class="project-help" role="status" hidden></p>
 
               <input
                 type="text"
@@ -1045,7 +1074,7 @@
               </button>
 
               <p class="message" id="projectMessage" role="status"></p>
-              <button type="button" class="btn-secondary" id="retryProjectBtn" hidden>ลองโหลดหัวข้ออีกครั้ง</button>
+
             </div>
             <section id="studentProjectExamSchedule" aria-label="กำหนดการสอบหัวข้อโครงการและคณะกรรมการ" aria-live="polite"><p class="coop-help">กำลังโหลดกำหนดการสอบ...</p></section>
           </section>
@@ -1118,7 +1147,7 @@
               </button>
 
               <p class="message" id="projectUploadMessage" role="status"></p>
-              <button type="button" class="btn-secondary" id="retryProjectFilesBtn" hidden>ลองโหลดรายการไฟล์อีกครั้ง</button>
+
             </div>
           </section>
         </section>
@@ -1136,7 +1165,7 @@
           <div class="section-card">
             <div class="request-card-head">
               <div>
-                <h4 id="studentWorkMentorHeading">
+                <h4 id="studentWorkMentorHeading" tabindex="-1">
                   <span class="student-work-section-icon"><i class="fa-solid fa-user-tie" aria-hidden="true"></i></span>
                   ข้อมูลพี่เลี้ยง
                 </h4>
@@ -1152,7 +1181,7 @@
             </div>
             <div id="mentorDetails" class="info-grid" hidden>
               <div class="info-item">
-                <span>Email</span>
+                <span>อีเมล</span>
 
                 <strong id="mentorEmail">-</strong>
               </div>
@@ -1184,6 +1213,7 @@
                 </strong>
 
                 <p id="mentorVerificationHint" class="mentor-verification-hint" hidden></p>
+                <p id="mentorVerificationAnnouncement" class="mentor-live" role="status"></p>
 
                 <button type="button" class="btn-mock-sm mentor-resend-button" id="btnResendMentorVerification" hidden>
                   <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
@@ -1198,16 +1228,17 @@
               role="status"
               aria-live="polite"
             ></p>
-            <button id="mentorRetry" class="btn-mock-sm" type="button" hidden>ลองโหลดข้อมูลอีกครั้ง</button>
+            <p id="mentorSaveOutcome" class="mentor-live" role="status"></p>
+
             <p id="mentorSyncNote" class="mentor-sync-note" hidden>ตรวจสอบสถานะทุก 10 วินาทีขณะเปิดเมนูนี้</p>
 
             <div class="request-actions">
-              <button type="button" class="btn-mock-sm solid" id="btnAddMentor">
+              <button type="button" class="btn-mock-sm solid" id="btnAddMentor" hidden>
                 <i class="fa-solid fa-plus"></i>
                 เพิ่มข้อมูลพี่เลี้ยง
               </button>
 
-              <button type="button" class="btn-mock-sm" id="btnEditMentor">
+              <button type="button" class="btn-mock-sm" id="btnEditMentor" hidden>
                 <i class="fa-solid fa-pen"></i>
                 แก้ไขข้อมูลพี่เลี้ยง
               </button>
@@ -1216,6 +1247,7 @@
                 type="button"
                 class="btn-danger-outline"
                 id="btnDeleteMentor"
+                hidden
                 style="cursor: pointer"
               >
                 <i class="fa-solid fa-trash"></i>
@@ -1577,7 +1609,7 @@
             <section class="coop-form-section coop-course-section">
               <h4>รายวิชาที่ต้องผ่านเกณฑ์ก่อนออกฝึกปฏิบัติงานสหกิจศึกษา</h4>
               <div id="coopPrerequisiteContext" aria-label="ข้อมูลเกณฑ์จากระบบ"></div>
-              <button id="coopCatalogRetry" type="button" class="btn-secondary" hidden>ลองโหลดรายวิชาอีกครั้ง</button>
+
               <p class="coop-unavailable" id="coopPrerequisiteNotice">ระบบเติมผลเดิมที่เคยตรวจยืนยันให้อัตโนมัติ กรอกเฉพาะผลการเรียนที่ยังไม่มีข้อมูล แล้วตรวจสถานะคุณสมบัติก่อนยื่นคำร้อง</p>
               <div class="coop-course-table-wrap" tabindex="0" role="region" aria-label="รายวิชาและคุณสมบัติที่ต้องผ่าน"><table role="table" class="coop-course-table" aria-describedby="coopPrerequisiteContext coopPrerequisiteNotice"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">รายวิชา</th><th role="columnheader" scope="col">เกรดขั้นต่ำ</th><th role="columnheader" scope="col">ผลการเรียน</th><th role="columnheader" scope="col">สถานะคุณสมบัติ</th></tr></thead><tbody role="rowgroup" id="coopPrerequisiteCourses"></tbody></table></div>
             </section>
@@ -1592,7 +1624,7 @@
                 <div><span>วันที่ในแบบฟอร์ม</span><strong id="coopRequestFormDate"></strong></div>
               </div>
               <p class="coop-unavailable" id="coopClassAdvisorStatus" role="status" aria-live="polite" hidden></p>
-              <button type="button" class="btn-secondary" id="coopClassAdvisorRetry" hidden>ตรวจสอบอาจารย์อีกครั้ง</button>
+
             </section>
             <section class="coop-form-section coop-approval-section coop-form-participants">
               <h4>ความเห็นชอบของหัวหน้าภาควิชา</h4>
@@ -1616,7 +1648,7 @@
         </div>
         <div class="modal-body" id="coopRequestDetailContent" aria-busy="false">
           <p class="message" id="coopRequestDetailMessage" role="status" aria-live="polite"></p>
-          <button type="button" class="btn-secondary" id="coopRequestDetailRetry" hidden>ลองโหลดรายละเอียดอีกครั้ง</button>
+
           <div id="coopRequestDetailData" hidden>
             <div class="coop-detail-status"><span>สถานะคำร้อง</span><strong class="coop-status-badge" id="coopDetailStatus"></strong></div>
             <section class="coop-form-section coop-system-section"><h4>เรื่อง / เรียน</h4><div class="coop-readonly-grid" id="coopDetailDocument"></div></section>
@@ -1637,15 +1669,15 @@
       </div>
     </div>
 
-    <div class="modal-overlay" id="mentorModal" aria-hidden="true">
-      <div class="modal-box mentor-modal" role="dialog" aria-modal="true" aria-labelledby="mentorModalTitle">
+    <div class="modal-overlay" id="mentorModal" hidden>
+      <div class="modal-box mentor-modal" role="dialog" aria-labelledby="mentorModalTitle" aria-describedby="mentorModalDescription" tabindex="-1">
         <div class="modal-header">
           <div>
             <h3 id="mentorModalTitle">เพิ่มข้อมูลพี่เลี้ยง</h3>
             <p id="mentorModalDescription">กรอกข้อมูลสำหรับติดต่อพี่เลี้ยงสหกิจศึกษา</p>
           </div>
           <button type="button" class="modal-close" id="closeMentorModal" aria-label="ปิด">
-            <i class="fa-solid fa-xmark"></i>
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -1653,23 +1685,26 @@
           <div class="modal-body">
             <div class="mentor-form-grid">
               <div class="form-group mentor-form-full">
-                <label for="mentorFormEmail">อีเมล</label>
-                <input type="email" id="mentorFormEmail" name="email" autocomplete="email" required />
+                <label for="mentorFormEmail">อีเมล (จำเป็น)</label>
+                <input type="email" id="mentorFormEmail" name="email" autocomplete="email" aria-describedby="mentorFormEmailHelp" required />
+                <p id="mentorFormEmailHelp">หากเปลี่ยนอีเมล ต้องยืนยันผ่านอีเมลใหม่ และลิงก์เดิมจะใช้ไม่ได้</p>
               </div>
               <div class="form-group">
-                <label for="mentorFormFirstName">ชื่อ</label>
+                <label for="mentorFormFirstName">ชื่อ (จำเป็น)</label>
                 <input type="text" id="mentorFormFirstName" name="first_name" autocomplete="given-name" required />
               </div>
               <div class="form-group">
-                <label for="mentorFormLastName">นามสกุล</label>
+                <label for="mentorFormLastName">นามสกุล (จำเป็น)</label>
                 <input type="text" id="mentorFormLastName" name="last_name" autocomplete="family-name" required />
               </div>
               <div class="form-group mentor-form-full">
-                <label for="mentorFormPosition">ตำแหน่ง</label>
+                <label for="mentorFormPosition">ตำแหน่ง (จำเป็น)</label>
                 <input type="text" id="mentorFormPosition" name="position" autocomplete="organization-title" required />
               </div>
             </div>
-            <p class="message" id="mentorFormMessage" role="alert" aria-live="assertive"></p>
+            <p class="message" id="mentorFormMessage" role="alert"></p>
+            <p id="mentorFormReadback" role="status" tabindex="-1"></p>
+            <button type="button" class="btn-secondary" id="mentorFormRetry" hidden>ตรวจสอบความขัดแย้งของร่าง</button>
           </div>
 
           <div class="modal-footer">
@@ -1695,5 +1730,6 @@
     <div data-coop-assistant-role="student"></div>
     <script type="module" src="/src/ui/coopAssistant.js"></script>
     <script type="module" src="/src/pages/student_coop.js"></script>
+    <script type="module" src="/src/pages/studentProjectPartner.js"></script>
   </body>
 </html>

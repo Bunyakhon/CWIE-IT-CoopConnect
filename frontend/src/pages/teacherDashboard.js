@@ -1,6 +1,6 @@
 import { getTeacherDashboard } from '../api/teacherDashboard.api.js';
 import { getRoleToken } from '../auth/roleAuthStorage.js';
-import { setButtonLoading } from '../ui/feedback.js';
+import { readWithRecovery } from '../api/readWithRecovery.js';
 import { teacherStatusBadge } from './teacherStatus.js';
 
 const mounted = new WeakMap();
@@ -19,7 +19,7 @@ export function mountTeacherDashboard({ document, target = window, dashboard = g
   const $ = id => document.getElementById(id), root = $('teacherOverview');
   if (!root || document.body.dataset.workflowRole !== 'teacher') return;
   if (mounted.has(document)) return mounted.get(document);
-  const message = $('teacherOverviewMessage'), list = $('teacherDashboardTasks'), retry = $('teacherDashboardRetry');
+  const message = $('teacherOverviewMessage'), list = $('teacherDashboardTasks');
   const filters = [...root.querySelectorAll('[data-dashboard-type]')];
   let busy = false, serial = 0, loadedToken = null, controller, data = null, type = 'all', offset = 0;
   const el = (tag, text = '', className = '') => {
@@ -57,8 +57,6 @@ export function mountTeacherDashboard({ document, target = window, dashboard = g
     for (const button of root.querySelectorAll('[data-dashboard-shortcut]')) button.disabled = busy || !getToken();
     $('teacherTaskPrevious').disabled = busy || !data || offset === 0;
     $('teacherTaskNext').disabled = busy || !data || offset + data.tasks.length >= data.pagination.total;
-    setButtonLoading(retry, busy, 'กำลังโหลด...', 'ลองโหลดอีกครั้ง');
-    retry.disabled = busy || !getToken();
     root.setAttribute('aria-busy', String(busy)); list.setAttribute('aria-busy', String(busy));
   }
   function state(text, loading = false) {
@@ -68,7 +66,7 @@ export function mountTeacherDashboard({ document, target = window, dashboard = g
     $('teacherTaskRange').textContent = '';
   }
   function unavailableSession() {
-    data = null; busy = false; retry.hidden = true; summary(null, 'error');
+    data = null; busy = false; summary(null, 'error');
     $('teacherWelcomeName').textContent = 'กรุณาเข้าสู่ระบบอีกครั้ง'; $('teacherOverviewSignIn').hidden = false;
     state('สถานะเข้าสู่ระบบไม่พร้อม กรุณาเข้าสู่ระบบอีกครั้ง');
     say('ไม่สามารถอ่านภาพรวมด้วยเซสชันนี้ได้ กรุณาเข้าสู่ระบบอีกครั้ง', true); controls();
@@ -121,7 +119,8 @@ export function mountTeacherDashboard({ document, target = window, dashboard = g
     state('กำลังโหลดรายการที่ต้องดำเนินการ…', true); say('กำลังโหลดภาพรวมงานของคุณ…'); controls();
     const current = () => ticket === serial && getToken() === token;
     try {
-      let response = await dashboard({ type: selected, offset }, controller.signal);
+      const signal = controller.signal;
+      let response = await readWithRecovery(() => dashboard({ type: selected, offset }, signal), current);
       if (!current()) { if (ticket === serial) clear(); return; }
       if (!response?.success) throw Object.assign(new Error('Invalid dashboard response'), { code: 'DASHBOARD_CONTRACT' });
       let value = valid(response.data, selected, offset);
@@ -132,15 +131,15 @@ export function mountTeacherDashboard({ document, target = window, dashboard = g
         if (!response?.success) throw Object.assign(new Error('Invalid dashboard response'), { code: 'DASHBOARD_CONTRACT' });
         value = valid(response.data, selected, offset);
       }
-      data = value; summary(value.summary, 'ready'); renderTasks(); retry.hidden = true;
+      data = value; summary(value.summary, 'ready'); renderTasks();
       $('teacherWelcomeName').textContent = [value.teacher.academic_title, value.teacher.first_name, value.teacher.last_name].filter(Boolean).join(' ') || 'อาจารย์';
       say('ข้อมูลล่าสุดจากระบบ · งานเรียงตามวันที่ส่งเก่าสุดก่อน · เวลา Asia/Bangkok');
     } catch (error) {
       if (!current()) { if (ticket === serial) clear(); return; }
       if ([401, 403].includes(error.status)) { unavailableSession(); return; }
-      data = null; summary(null, 'error'); state('โหลดรายการไม่สำเร็จ กรุณาลองโหลดอีกครั้ง'); list.dataset.state = 'error';
-      $('teacherWelcomeName').textContent = 'โหลดข้อมูลบัญชีไม่สำเร็จ'; retry.hidden = false;
-      say(error.code === 'DASHBOARD_CONTRACT' ? 'รูปแบบข้อมูลภาพรวมไม่ตรงกับหน้าจอ กรุณาโหลดใหม่หลังอัปเดต Backend' : error.status ? `โหลดภาพรวมไม่สำเร็จ (HTTP ${error.status}) กรุณาลองอีกครั้ง` : 'โหลดภาพรวมไม่สำเร็จ การเชื่อมต่อขัดข้องหรือหมดเวลา กรุณาลองอีกครั้ง', true);
+      data = null; summary(null, 'error'); state('โหลดรายการไม่สำเร็จ ระบบจะตรวจสอบเมื่อกลับมาเปิดภาพรวม'); list.dataset.state = 'error';
+      $('teacherWelcomeName').textContent = 'โหลดข้อมูลบัญชีไม่สำเร็จ';
+      say(error.code === 'DASHBOARD_CONTRACT' ? 'รูปแบบข้อมูลภาพรวมไม่ตรงกับหน้าจอ' : error.status ? `โหลดภาพรวมไม่สำเร็จ (HTTP ${error.status})` : 'โหลดภาพรวมไม่สำเร็จ การเชื่อมต่อขัดข้องหรือหมดเวลา', true);
     } finally {
       if (ticket === serial) {
         busy = false; controls();
@@ -158,7 +157,6 @@ export function mountTeacherDashboard({ document, target = window, dashboard = g
   }
   for (const button of filters) button.addEventListener('click', () => choose(button.dataset.dashboardType));
   for (const button of root.querySelectorAll('[data-dashboard-shortcut]')) button.addEventListener('click', () => choose(button.dataset.dashboardShortcut, true));
-  retry.addEventListener('click', refresh);
   $('teacherTaskPrevious').addEventListener('click', () => { if (!busy && data && offset) { offset = Math.max(0, offset - PAGE_SIZE); refresh(); } });
   $('teacherTaskNext').addEventListener('click', () => { if (!busy && data && offset + data.tasks.length < data.pagination.total) { offset += PAGE_SIZE; refresh(); } });
   document.addEventListener('teacher:viewchange', event => {
@@ -168,6 +166,7 @@ export function mountTeacherDashboard({ document, target = window, dashboard = g
   target.addEventListener('storage', () => { if (loadedToken && getToken() !== loadedToken) clear(); });
   target.addEventListener('pagehide', clear);
   target.addEventListener('pageshow', event => { if (event.persisted && document.body.dataset.teacherView === 'teacherOverview') refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && document.body.dataset.teacherView === 'teacherOverview') refresh(); });
   $('teacherLogout').addEventListener('click', clear);
   const instance = { refresh }; mounted.set(document, instance);
   instance.ready = document.body.dataset.teacherView === 'teacherOverview' ? refresh() : Promise.resolve();

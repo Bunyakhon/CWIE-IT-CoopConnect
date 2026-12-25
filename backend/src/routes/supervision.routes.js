@@ -26,21 +26,22 @@ function createSupervisionRouter({ models = require("../models"), sendEmail = re
   }));
   router.use("/teacher", authenticateToken, createRequireTeacher({ TeacherModel: models.Teacher }));
   const resultRoot = "/teacher/students/:id/appointments/:appointment/visits/:visit/result";
-  const args = req => [req.params.id, req.params.appointment, Number(req.params.visit), req.teacher.id];
-  router.get(resultRoot, action(async (req, res) => res.json(await results.read(...args(req)))));
-  router.put(resultRoot, rateLimit({ windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: "draft-8", legacyHeaders: false }), uploadImages, action(async (req, res) => res.json(await results.save(...args(req), req.body, req.files))));
-  router.post(`${resultRoot}/complete`, action(async (req, res) => res.json(await results.complete(...args(req), req.body))));
+  const resultArgs = req => [req.params.id, req.params.appointment, Number(req.params.visit)];
+  router.get(resultRoot, action(async (req, res) => res.json(await results.read(...resultArgs(req), req.teacher.id))));
+  router.put(resultRoot, rateLimit({ windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: "draft-8", legacyHeaders: false }), uploadImages, action(async (req, res) => res.json(await results.save(...resultArgs(req), req.user, req.body, req.files))));
+  router.post(`${resultRoot}/complete`, action(async (req, res) => res.json(await results.complete(...resultArgs(req), req.user, req.body))));
   router.get(`${resultRoot}/images/:image`, action(async (req, res) => {
-    const file = await results.image(...args(req), req.params.image);
+    const file = await results.image(...resultArgs(req), req.teacher.id, req.params.image);
     res.set({ "Content-Type": file.mime, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox" }).sendFile(file.path, error => { if (error && !res.headersSent) res.status(404).end(); });
   }));
   router.get("/teacher/students", action(async (req, res) => res.json(await service.listTeacher(req.teacher.id, req.query))));
   router.get("/teacher/students/:id", action(async (req, res) => res.json(await service.detail(req.params.id, req.teacher.id, req.query.scope))));
   for (const method of ["post", "put"]) router[method]("/teacher/students/:id/visits/:visit", action(async (req, res) => {
-    const { appointment, delivery } = await service.save(req.teacher.id, req.params.id, Number(req.params.visit), req.body, method === "put");
+    const { appointment, delivery } = await service.save(req.user, req.params.id, Number(req.params.visit), req.body, method === "put");
     res.status(method === "post" ? 201 : 200).json({ appointment, email_sent: await deliver(delivery) });
   }));
-  router.post("/teacher/students/:id/appointments/:appointment/link", rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false }), action(async (req, res) => res.json({ email_sent: await deliver(await service.resend(req.teacher.id, req.params.id, req.params.appointment, req.body)) })));
+  router.post("/teacher/students/:id/appointments/:appointment/cancel", action(async (req, res) => res.json(await service.cancel(req.user, req.params.id, req.params.appointment, req.body))));
+  router.post("/teacher/students/:id/appointments/:appointment/link", rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false }), action(async (req, res) => res.json({ email_sent: await deliver(await service.resend(req.user, req.params.id, req.params.appointment, req.body)) })));
   return router;
 }
 module.exports = { createSupervisionRouter };

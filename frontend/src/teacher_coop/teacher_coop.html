@@ -63,7 +63,7 @@
         <section id="teacherOverview" aria-labelledby="teacherOverviewHeading">
           <div class="teacher-heading teacher-dashboard-heading"><div><p class="teacher-eyebrow">พื้นที่ทำงาน / ภาพรวม</p><h1 id="teacherOverviewHeading">ภาพรวมงานสหกิจศึกษา</h1><p>ติดตามคำร้อง คำขอเป็นที่ปรึกษา และนักศึกษาในความดูแลของคุณ</p><p class="teacher-dashboard-greeting">สวัสดี, <span id="teacherWelcomeName">กำลังโหลดข้อมูลบัญชี...</span></p></div><span class="teacher-dashboard-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></span></div>
           <p id="teacherOverviewMessage" class="teacher-message" role="status" aria-live="polite"></p>
-          <div class="teacher-dashboard-recovery"><button id="teacherDashboardRetry" class="teacher-button teacher-button--primary" type="button" hidden>ลองโหลดอีกครั้ง</button><a id="teacherOverviewSignIn" class="teacher-button" href="/login.html" hidden>เข้าสู่ระบบอีกครั้ง</a></div>
+          <div class="teacher-dashboard-recovery"><a id="teacherOverviewSignIn" class="teacher-button" href="/login.html" hidden>เข้าสู่ระบบอีกครั้ง</a></div>
           <div class="teacher-summary-grid" aria-label="สรุปงานอาจารย์">
             <button class="teacher-summary-card" type="button" data-dashboard-shortcut="coop" data-state="loading" aria-busy="true" disabled><span class="teacher-summary-icon" data-kind="coop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8 12h8M8 16h5"/></svg></span><h2>คำร้องรอพิจารณา</h2><div class="teacher-dashboard-metric"><strong id="teacherCoopMetric" aria-live="polite">…</strong><span>รายการ</span></div><p>คำร้องที่รอคุณพิจารณาในฐานะอาจารย์ที่ปรึกษาประจำชั้น</p><span class="teacher-card-link">ดูคำร้องรอพิจารณา <span aria-hidden="true">↓</span></span></button>
             <button class="teacher-summary-card" type="button" data-dashboard-shortcut="advisor" data-state="loading" aria-busy="true" disabled><span class="teacher-summary-icon" data-kind="advisor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 7v6M17 10h6"/></svg></span><h2>คำขอเป็นที่ปรึกษา</h2><div class="teacher-dashboard-metric"><strong id="teacherAdvisorMetric" aria-live="polite">…</strong><span>รายการ</span></div><p>คำขอรอการยืนยันที่นักศึกษาส่งถึงคุณ</p><span class="teacher-card-link">ดูคำขอรอการยืนยัน <span aria-hidden="true">↓</span></span></button>
@@ -111,11 +111,14 @@
         </div>
         </section>
         <section id="supervisionScheduling" aria-labelledby="supervisionHeading" hidden>
-          <div class="teacher-heading"><div><p class="teacher-eyebrow" id="teacherSupervisionEyebrow">การนิเทศและประเมิน / นัดหมายนิเทศ</p><h1 id="supervisionHeading">นัดหมายนิเทศ</h1><p id="teacherSupervisionDescription">จัดการนัดนิเทศครั้งที่ 1–2 ตรวจสอบพี่เลี้ยง และติดตามการยืนยัน วันเวลาใช้ Asia/Bangkok</p></div></div>
+          <div class="teacher-heading"><div><p class="teacher-eyebrow" id="teacherSupervisionEyebrow">การนิเทศและประเมิน / นัดหมายนิเทศ</p><h1 id="supervisionHeading" tabindex="-1">นัดหมายนิเทศ</h1><p id="teacherSupervisionDescription">จัดการนัดนิเทศครั้งที่ 1–2 ตรวจสอบพี่เลี้ยง และติดตามการยืนยัน วันเวลาใช้ Asia/Bangkok</p></div></div>
           <p id="teacherSupervisionScope" class="teacher-scope-note">เฉพาะอาจารย์นิเทศที่ได้รับมอบหมายในปัจจุบันเท่านั้นที่จัดการนัดหมายได้</p>
           <div class="teacher-workspace-card" aria-labelledby="teacherSupervisionListHeading">
           <div class="teacher-card-heading"><div><h2 id="teacherSupervisionListHeading">นักศึกษาในความดูแล</h2><p id="teacherStudentListHelp">เลือกนักศึกษาเพื่อดูนัดหมาย ข้อมูลพี่เลี้ยง และผลนิเทศ</p></div></div>
           <p id="supervisionMessage" class="supervision-message" role="status" aria-live="polite"></p>
+          <div class="teacher-student-picker" id="supervisionResultScopePicker" hidden>
+            <label for="supervisionResultScope">ขอบเขตรายชื่อนักศึกษาสำหรับผลนิเทศ</label><select id="supervisionResultScope" class="teacher-button"><option value="supervisor">อาจารย์นิเทศ</option><option value="advisor">ที่ปรึกษาโครงการ</option></select>
+          </div>
           <div class="teacher-student-picker" id="teacherSupervisionPicker"><label for="supervisionStudentSelect">เลือกนักศึกษา</label><select id="supervisionStudentSelect" class="teacher-button"></select></div>
           <div id="supervisionStudents" class="teacher-student-grid"></div>
           <div class="teacher-pagination"><button id="supervisionPrevious" type="button" class="teacher-button" disabled>ก่อนหน้า</button><button id="supervisionNext" type="button" class="teacher-button" disabled>ถัดไป</button></div>
@@ -124,21 +127,24 @@
             <div class="teacher-student-summary"><p class="teacher-eyebrow">ข้อมูลนักศึกษาที่เลือก</p><h2 id="supervisionStudentName"></h2><p id="supervisionPlacementInfo"></p><p id="supervisionMentorInfo"></p></div>
             <div class="teacher-student-workspace-actions"><a class="teacher-button teacher-button--primary" href="#supervisionScheduling" data-teacher-view>นัดหมายนิเทศ</a><a class="teacher-button" href="#supervisionResults" data-teacher-view>บันทึกผลนิเทศ</a></div>
             <p id="teacherNoAppointments" class="teacher-scope-note" hidden>ยังไม่มีนัดหมายของนักศึกษาคนนี้ เริ่มสร้างนัดในเมนูนัดหมายนิเทศก่อนบันทึกผล</p>
+            <ul id="supervisionVisitSummary" class="week6-visit-summary" aria-label="สถานะนัดแต่ละครั้ง" hidden></ul>
             <div id="supervisionAppointments"></div>
             <div class="teacher-workspace-card teacher-scheduling-workspace">
             <div class="teacher-card-heading"><div><h3>สร้าง / แก้ไขนัดหมาย</h3><p>ตรวจสอบพี่เลี้ยงและรายละเอียดก่อนบันทึกนัด</p></div><button id="supervisionNew" type="button" class="teacher-button">เริ่มนัดใหม่</button></div>
-            <form id="supervisionForm">
+            <p id="supervisionReadiness" class="week6-scheduling-help" hidden></p>
+            <form id="supervisionForm" aria-describedby="supervisionReadiness">
               <input id="supervisionVersion" type="hidden" />
               <fieldset id="supervisionFieldset" class="supervision-form">
                 <legend>ข้อมูลนัดนิเทศ</legend>
                 <label>ครั้งนิเทศ<select id="supervisionVisit"><option value="1">ครั้งที่ 1</option><option value="2">ครั้งที่ 2</option></select></label>
-                <label>วันที่<input id="supervisionDate" type="date" required /></label>
-                <label>เวลา (Asia/Bangkok)<input id="supervisionTime" type="time" required /></label>
+                <label>วันที่นัด (จำเป็น)<input id="supervisionDate" type="date" aria-describedby="supervisionReadiness" required /></label>
+                <label>เวลาไทย (จำเป็น)<input id="supervisionTime" type="time" required /></label>
                 <label>หมายเหตุ<textarea id="supervisionNotes" maxlength="2000"></textarea></label>
                 <label id="supervisionReasonGroup" hidden>เหตุผลที่แก้ไข / เลื่อนนัด<textarea id="supervisionReason" maxlength="2000"></textarea></label>
                 <label class="supervision-check supervision-wide"><input id="supervisionMentorChecked" type="checkbox" required />ตรวจสอบข้อมูลพี่เลี้ยงที่ยืนยันแล้วก่อนนัดหมาย</label>
-                <label class="supervision-check supervision-wide"><input id="supervisionSubstitute" type="checkbox" />พี่เลี้ยงเดิมไม่สะดวก ใช้พี่เลี้ยงแทนสำหรับนัดนี้</label>
+                <label class="supervision-check supervision-wide"><input id="supervisionSubstitute" type="checkbox" aria-controls="supervisionSubstituteFields" />ใช้พี่เลี้ยงแทนเฉพาะนัดครั้งนี้</label>
                 <div id="supervisionSubstituteFields" class="supervision-form supervision-wide" hidden>
+                  <p class="week6-scheduling-help supervision-wide">ข้อมูลพี่เลี้ยงหลักจะไม่เปลี่ยน ลิงก์ยืนยันของนัดนี้จะส่งไปยังอีเมลพี่เลี้ยงแทน</p>
                   <label>อีเมลพี่เลี้ยงแทน<input id="substitute_email" type="email" maxlength="254" disabled /></label>
                   <label>ชื่อ<input id="substitute_first_name" maxlength="254" disabled /></label>
                   <label>นามสกุล<input id="substitute_last_name" maxlength="254" disabled /></label>
@@ -163,7 +169,6 @@
           <section id="teacherDocumentsDetail" class="teacher-workspace-card teacher-documents-detail" aria-labelledby="teacherDocumentsStudentHeading" hidden>
             <h2 id="teacherDocumentsStudentHeading" tabindex="-1">รายละเอียดเอกสาร</h2>
             <p id="teacherDocumentsDetailMessage" class="teacher-message" role="status" aria-live="polite"></p>
-            <button id="teacherDocumentsDetailRetry" type="button" class="teacher-button" hidden>โหลดรายละเอียดอีกครั้ง</button>
             <div id="teacherDocumentsIdentity"></div><div id="teacherDocumentsCards" class="teacher-document-cards"></div>
           </section>
         </section>
@@ -173,7 +178,6 @@
             <p class="teacher-message" data-topic-exam-status role="status"></p>
             <div class="teacher-request-list" data-topic-exam-list aria-busy="false"></div>
             <div class="teacher-pagination" data-topic-exam-paging hidden><button type="button" class="teacher-button" data-topic-exam-prev>ก่อนหน้า</button><span data-topic-exam-page></span><button type="button" class="teacher-button" data-topic-exam-next>ถัดไป</button></div>
-            <button type="button" class="teacher-button" data-topic-exam-retry hidden>ลองโหลดตารางสอบอีกครั้ง</button>
           </div>
         </section>
         <section id="teacherFinalExams" class="final-exam" aria-labelledby="teacherFinalExamsHeading" hidden>
@@ -194,7 +198,6 @@
         </header>
         <div id="teacherStudentDetailScroll" class="teacher-coop-detail-scroll" tabindex="0" role="region" aria-label="ข้อมูลนักศึกษาในความดูแล">
           <p id="teacherStudentDetailMessage" role="status" aria-live="polite"></p>
-          <button id="teacherStudentDetailRetry" type="button" class="teacher-button" hidden>ลองโหลดอีกครั้ง</button>
           <div id="teacherStudentDetailBody"></div>
         </div>
         <footer class="teacher-coop-detail-footer">
@@ -214,7 +217,6 @@
         </header>
         <div id="teacherCoopDetailScroll" class="teacher-coop-detail-scroll" tabindex="0" role="region" aria-label="ข้อมูลรายละเอียดคำร้อง">
           <p id="teacherCoopDetailMessage" role="status" aria-live="polite"></p>
-          <button id="teacherCoopDetailRetry" class="teacher-button" type="button" hidden>ลองโหลดอีกครั้ง</button>
           <div id="teacherCoopDetailBody"></div>
         </div>
         <footer class="teacher-coop-detail-footer">

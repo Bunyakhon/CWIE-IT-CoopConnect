@@ -1,5 +1,8 @@
 // Shared by explicit model initialization and the Week 5 forward SQL proposal.
 const checks = {
+  students: {
+    week5_project_supervisor_pair: "track <> 'co_op' OR coop_advisor_teacher_id IS NOT DISTINCT FROM supervisor_teacher_id",
+  },
   coop_project_advisor_requests: {
     project_advisor_request_state_check: `status IN ('pending','confirmed','rejected','superseded','cancelled') AND
       ((status='pending' AND confirmed_at IS NULL AND rejected_at IS NULL AND superseded_at IS NULL AND cancelled_at IS NULL) OR
@@ -13,6 +16,7 @@ const checks = {
       (cancelled_at IS NULL OR cancelled_at>=GREATEST(requested_at,confirmed_at)) AND
       (student_confirmed_at IS NULL OR (confirmed_at IS NOT NULL AND student_confirmed_at>=confirmed_at))`,
     week5_request_kind_version: "assignment_type IN ('project_advisor','supervisor') AND version>=1 AND (program IS NULL OR program IN ('IT','INE')) AND (supersedes_request_id IS NULL OR supersedes_request_id<>id)",
+    week5_replacement_teacher: "replacement_teacher_id IS NULL OR (assignment_type='project_advisor' AND replacement_teacher_id<>requested_advisor_teacher_id AND origin IN ('head','chairman','admin'))",
     week5_request_actor: `(origin='legacy' AND num_nonnulls(actor_student_id,actor_teacher_id,actor_admin_id)=0) OR
       (origin='student' AND actor_student_id IS NOT NULL AND actor_student_id=student_id AND num_nonnulls(actor_student_id,actor_teacher_id,actor_admin_id)=1) OR
       (origin IN ('teacher','head','chairman') AND actor_teacher_id IS NOT NULL AND num_nonnulls(actor_student_id,actor_teacher_id,actor_admin_id)=1) OR
@@ -41,8 +45,8 @@ const functions = [
   { name: 'week5_advising_history_guard', definition: `CREATE OR REPLACE FUNCTION public.week5_advising_history_guard() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Week 5 assignment history is append-only'; END; $$` },
   { name: 'week5_advising_request_guard', definition: `CREATE OR REPLACE FUNCTION public.week5_advising_request_guard() RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN
-      IF (NEW.id,NEW.student_id,NEW.requested_advisor_teacher_id,NEW.assignment_type,NEW.academic_period_id,NEW.program,NEW.origin,NEW.actor_student_id,NEW.actor_teacher_id,NEW.actor_admin_id,NEW.requested_at,NEW.created_at,NEW.supersedes_request_id)
-        IS DISTINCT FROM (OLD.id,OLD.student_id,OLD.requested_advisor_teacher_id,OLD.assignment_type,OLD.academic_period_id,OLD.program,OLD.origin,OLD.actor_student_id,OLD.actor_teacher_id,OLD.actor_admin_id,OLD.requested_at,OLD.created_at,OLD.supersedes_request_id)
+      IF (NEW.id,NEW.student_id,NEW.requested_advisor_teacher_id,NEW.assignment_type,NEW.academic_period_id,NEW.program,NEW.origin,NEW.actor_student_id,NEW.actor_teacher_id,NEW.actor_admin_id,NEW.requested_at,NEW.created_at,NEW.supersedes_request_id,NEW.replacement_teacher_id)
+        IS DISTINCT FROM (OLD.id,OLD.student_id,OLD.requested_advisor_teacher_id,OLD.assignment_type,OLD.academic_period_id,OLD.program,OLD.origin,OLD.actor_student_id,OLD.actor_teacher_id,OLD.actor_admin_id,OLD.requested_at,OLD.created_at,OLD.supersedes_request_id,OLD.replacement_teacher_id)
         OR NEW.version<>OLD.version+1 THEN RAISE EXCEPTION 'Use a new revision for a different assignment' USING ERRCODE='23514'; END IF;
       IF OLD.status IN ('cancelled','rejected','superseded') OR (OLD.status='confirmed' AND NEW.status NOT IN ('confirmed','cancelled','superseded'))
         THEN RAISE EXCEPTION 'Invalid assignment transition' USING ERRCODE='23514'; END IF;

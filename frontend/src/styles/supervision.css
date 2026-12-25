@@ -1,7 +1,8 @@
 #supervisionScheduling { min-width: 0; overflow-wrap: anywhere; margin-top: 2rem; scroll-margin-top: 6rem; }
 #supervisionStudentSelect { width: 100%; max-width: 100%; min-width: 0; }
-.supervision-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; min-inline-size: 0; }
-.supervision-form label { display: flex; flex-direction: column; gap: .4rem; }
+:where(#supervisionScheduling) .supervision-form:where(:not([hidden])) { display: grid; }
+.supervision-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; min-inline-size: 0; }
+.supervision-form label:where(:not([hidden])) { display: flex; flex-direction: column; gap: .4rem; }
 .supervision-form input, .supervision-form select, .supervision-form textarea { width: 100%; padding: .65rem; border: 1px solid var(--border-color, #d8dee4); border-radius: .5rem; font: inherit; }
 .supervision-form .supervision-wide { grid-column: 1 / -1; }
 .supervision-form label.supervision-check { flex-direction: row; align-items: center; }
@@ -11,14 +12,17 @@
 .supervision-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
 .supervision-message[data-type="error"] { color: #a51d2d; }
 .supervision-message[data-type="success"] { color: #17633a; }
+/* Legacy Student/Teacher/Public consumers outside Scheduling still rely on this. */
 [hidden] { display: none !important; }
-@media (max-width: 640px) { .supervision-form { grid-template-columns: 1fr; } }
+@media not screen {
+  @media (max-width: 640px) { .supervision-form { grid-template-columns: 1fr; } }
+}
 .supervision-result { margin-top: 1rem; min-width: 0; }
 .supervision-result fieldset { min-inline-size: 0; border: 0; padding: 0; display: grid; gap: 1rem; }
 .supervision-result label { display: grid; gap: .4rem; min-width: 0; }
 .supervision-result input, .supervision-result textarea { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; padding: .6rem; border: 1px solid #cbd5e1; border-radius: .5rem; }
-.supervision-result img { display: block; max-width: 100%; width: 320px; max-height: 260px; object-fit: contain; }
-.supervision-result img[hidden] { display: none; }
+.supervision-result img { max-width: 100%; width: 320px; max-height: 260px; object-fit: contain; }
+.supervision-result img:where(:not([hidden])) { display: block; }
 .supervision-result figure { margin: .8rem 0; }
 .supervision-result-readback p, .supervision-result-history p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .supervision-result-history details { margin-top: .5rem; padding: .6rem; border: 1px solid #e2e8f0; border-radius: .5rem; }
@@ -29,4 +33,58 @@
   .supervision-check { min-height: 44px; }
   .supervision-check input { min-height: auto; }
   @media (max-width: 767px) { .supervision-form { grid-template-columns: minmax(0, 1fr); } }
+}
+
+/* Scheduling shares the student toolbar but has a picker, not a card/table list. */
+.teacher-page[data-teacher-view="supervisionScheduling"] #teacherStudents-view-toggle { display: none; }
+
+@media screen {
+  .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionScheduling :is(.supervision-card, .week6-visit-summary li, .teacher-student-summary),
+  #mentorAppointment .supervision-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #d8dee4);
+    border-radius: 12px;
+  }
+  .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionScheduling .week6-visit-summary:where(:not([hidden])) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-2, 8px);
+    list-style: none;
+    padding: 0;
+  }
+  .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionScheduling .week6-visit-summary li { padding: var(--space-3, 12px); }
+  .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionScheduling .week6-scheduling-help { margin: 0 0 var(--space-3, 12px); color: var(--muted, #475569); }
+  .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionForm .supervision-form { margin-inline: 0; }
+  .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionForm :is(input:not([type="checkbox"]), select, textarea) { min-width: 0; min-height: 38px; }
+  .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionForm :is(input, select, textarea, button):focus-visible,
+  .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionScheduling button:focus-visible,
+  .week6-scheduling-confirm button:focus-visible { outline: 3px solid var(--primary, #2771cb); outline-offset: 2px; }
+  .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionScheduling :is(.supervision-actions, .teacher-form-actions) {
+    flex-wrap: wrap;
+    gap: var(--space-2, 8px);
+  }
+  .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionScheduling button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  :is(#mentorAppointment, .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionScheduling) .week6-appointment-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-3, 12px);
+    margin: var(--space-4, 16px) 0 0;
+  }
+  :is(#mentorAppointment, .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionScheduling) .week6-appointment-facts dt { font-weight: 600; }
+  :is(#mentorAppointment, .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionScheduling) .week6-appointment-facts dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+  :is(#mentorAppointment, .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionScheduling) .week6-appointment-status {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: #fff7ed;
+    color: #92400e;
+    font-weight: 600;
+  }
+  :is(#mentorAppointment, .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionScheduling) .week6-appointment-status[data-tone="confirmed"] { background: #ecfdf5; color: #17633a; }
+  .week6-scheduling-confirm .app-confirm-modal { max-block-size: 90vh; max-block-size: 90dvh; overflow: auto; overflow-wrap: anywhere; }
+  .week6-scheduling-confirm .app-confirm-modal__actions { flex-wrap: wrap; }
+  @media (max-width: 767px) {
+    .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionForm :is(input:not([type="checkbox"]), select, textarea, button),
+    .teacher-page[data-teacher-view="supervisionScheduling"] #supervisionScheduling .supervision-actions button { min-height: 44px; }
+  }
 }

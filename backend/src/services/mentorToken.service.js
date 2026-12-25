@@ -4,19 +4,31 @@ const {
   MentorToken,
   Mentor,
   Student,
-  StudentProfile,
   sequelize,
 } = require("../models");
 const { authorizeActor } = require("./unifiedAuth.service");
 const { sendMentorVerificationEmail } = require("./email.service");
 
 const TOKEN_EXPIRES_HOURS = 24;
+const verificationTokenPattern = /^[a-f0-9]{64}$/;
+
+function mentorProfileVersion(mentor) {
+  const fields = [mentor.id, mentor.email, mentor.first_name, mentor.last_name,
+    mentor.position, mentor.status, mentor.verified_at, mentor.updatedAt];
+  return crypto.createHash("sha256").update(JSON.stringify(fields)).digest("hex");
+}
 
 async function sendVerificationForMentor(mentor, token) {
+  // Keep the shared mail template and existing links; reject unsafe base URL forms.
+  const url = process.env.FRONTEND_URL || "";
+  if (!/^https?:\/\//i.test(url) || /[\s\\]/.test(url)) throw new Error("Invalid frontend URL for mentor verification");
+  const base = new URL(url);
+  if (base.username || base.password || url.includes("?") || url.includes("#")) {
+    throw new Error("Invalid frontend URL for mentor verification");
+  }
   // Ownership comes from the persisted Mentor FK, never from request data.
   const student = await Student.findByPk(mentor.student_id, {
-    attributes: ["id", "first_name", "last_name", "major", "faculty"],
-    include: [{ model: StudentProfile, as: "profile", attributes: ["prefix"], required: false }],
+    attributes: ["id", "first_name", "last_name"],
   });
   if (!student || student.id !== mentor.student_id) throw new Error("Mentor student owner not found");
   return sendMentorVerificationEmail({
@@ -27,9 +39,6 @@ async function sendVerificationForMentor(mentor, token) {
     student: {
       firstName: student.first_name,
       lastName: student.last_name,
-      major: student.major,
-      faculty: student.faculty,
-      prefix: student.profile?.prefix,
     },
   });
 }
@@ -79,6 +88,10 @@ async function createMentorVerificationToken(
     throw new Error("Mentor ID is required");
   }
 
+  const replacement = options.replacementTokenHash;
+  if (replacement !== undefined && (typeof replacement !== "string" || !verificationTokenPattern.test(replacement))) {
+    throw new Error("Invalid replacement capability digest");
+  }
   const ownsTransaction = !options.transaction;
   const transaction =
     options.transaction ||
@@ -104,8 +117,9 @@ async function createMentorVerificationToken(
       },
     );
 
-    const token = generateVerificationToken();
-    const tokenHash = hashVerificationToken(token);
+    // Only the digest of a same-mailbox replacement comes from the editor.
+    const token = replacement === undefined ? generateVerificationToken() : null;
+    const tokenHash = replacement ?? hashVerificationToken(token);
 
     const expiresAt = options.expiresAt || new Date(
       Date.now() +
@@ -142,8 +156,8 @@ async function createMentorVerificationToken(
 
 async function withMentorVerification(token, action) {
   const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
-  if (typeof token !== "string" || !token.trim()) fail(400, "ไม่พบ Verification Token");
-  const tokenHash = hashVerificationToken(token.trim());
+  if (typeof token !== "string" || !verificationTokenPattern.test(token)) fail(400, "ลิงก์ยืนยันข้อมูลไม่ถูกต้อง");
+  const tokenHash = hashVerificationToken(token);
   // This lookup only locates the parent. Recheck the capability after acquiring locks.
   const candidate = await MentorToken.findOne({ where: { token_hash: tokenHash }, attributes: ["id", "mentor_id"] });
   if (!candidate) fail(404, "Verification Token ไม่ถูกต้อง");
@@ -169,4 +183,6 @@ module.exports = {
   createMentorVerificationToken,
   sendVerificationForMentor,
   withMentorVerification,
+  mentorProfileVersion,
+  verificationTokenPattern,
 };

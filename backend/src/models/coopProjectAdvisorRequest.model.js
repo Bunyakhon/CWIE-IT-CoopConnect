@@ -22,6 +22,7 @@ module.exports = sequelize => {
     cancelled_at: { type: DataTypes.DATE, allowNull: true },
     cancellation_reason: { type: DataTypes.STRING(2000), allowNull: true },
     supersedes_request_id: { type: DataTypes.UUID, allowNull: true, references: { model: 'coop_project_advisor_requests', key: 'id' }, onDelete: 'RESTRICT', onUpdate: 'CASCADE' },
+    replacement_teacher_id: { type: DataTypes.UUID, allowNull: true, references: { model: 'teachers', key: 'id' }, onDelete: 'RESTRICT', onUpdate: 'CASCADE' },
     status: { type: DataTypes.STRING(16), allowNull: false, defaultValue: "pending", validate: { isIn: [["pending", "confirmed", "rejected", "superseded", "cancelled"]] } },
     requested_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
     confirmed_at: { type: DataTypes.DATE, allowNull: true },

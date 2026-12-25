@@ -1,4 +1,5 @@
 import * as api from '../api/teacherProjectDocuments.api.js';
+import { readWithRecovery } from '../api/readWithRecovery.js';
 import { roleSessionStorage } from '../auth/roleAuthStorage.js';
 import { mountTeacherSearchToolbar } from './teacherSearchToolbar.js';
 import { mountTeacherListView, academicPeriodText, studentIdentity, createTeacherTable, appendTeacherTableRow } from './teacherListView.js';
@@ -29,7 +30,7 @@ export function mountTeacherProjectDocuments({ document, target = document.defau
   const listView = mountTeacherListView({ document, summary: toolbar.summary, menu: 'projectDocuments', label: 'เอกสารโครงการ', onChange: render,
     onSort: () => { offset = 0; refresh(); } });
   const presentation = createTeacherListPresentation({ document, list: container, message: get('teacherDocumentsMessage'),
-    onRetry: () => refresh(), emptyTitle: 'ไม่มีนักศึกษาในความดูแล', emptyDescription: 'เอกสารของนักศึกษาสหกิจที่คุณเป็นที่ปรึกษาโครงการจะแสดงที่นี่' });
+    emptyTitle: 'ไม่มีนักศึกษาในความดูแล', emptyDescription: 'เอกสารของนักศึกษาสหกิจที่คุณเป็นที่ปรึกษาโครงการจะแสดงที่นี่' });
 
   const overlay = el('div', '', 'app-confirm-overlay teacher-document-preview-overlay'); overlay.hidden = true;
   const panel = el('section', '', 'app-confirm-modal teacher-document-preview'); panel.hidden = true; panel.tabIndex = -1;
@@ -39,10 +40,8 @@ export function mountTeacherProjectDocuments({ document, target = document.defau
   const header = el('div', '', 'teacher-document-preview-header'); header.append(previewHeading, close);
   const previewMessage = el('p', '', 'teacher-document-preview-message'); previewMessage.setAttribute('role', 'status'); previewMessage.setAttribute('aria-live', 'polite');
   const previewBody = el('div', '', 'teacher-document-preview-body');
-  const previewRetry = button('ลองโหลดไฟล์อีกครั้ง', () => { if (previewRequest) openFile(previewRequest.kind, previewRequest.file, 'preview', previewOpener); });
-  const previewReload = button('โหลดรายละเอียดล่าสุด', () => { const id = selectedId; modal.close(); if (id) loadDetail(id); });
   const previewDownload = button('ดาวน์โหลดไฟล์', () => { if (previewRequest) openFile(previewRequest.kind, previewRequest.file, 'download', previewOpener); });
-  const previewActions = el('div', '', 'teacher-document-actions'); previewActions.append(previewRetry, previewReload, previewDownload);
+  const previewActions = el('div', '', 'teacher-document-actions'); previewActions.append(previewDownload);
   panel.append(header, previewMessage, previewBody, previewActions); overlay.append(panel);
   const modal = mountContentModal({ document, overlay, panel, initialFocus: close,
     returnFocus: () => previewOpener, fallbackFocus: () => get('teacherDocumentsStudentHeading'),
@@ -56,9 +55,8 @@ export function mountTeacherProjectDocuments({ document, target = document.defau
     get('teacherDocumentsPrevious').disabled = busy || offset === 0;
     get('teacherDocumentsNext').disabled = busy || offset + rows.length >= total;
     for (const root of [container, get('teacherDocumentsCards')]) root.querySelectorAll('button').forEach(node => { node.disabled = busy; });
-    get('teacherDocumentsDetailRetry').disabled = busy;
     container.setAttribute('aria-busy', String(loadingList)); get('teacherDocumentsDetail').setAttribute('aria-busy', String(loadingDetail));
-    previewRetry.disabled = previewDownload.disabled = previewReload.disabled = loadingFile || revoked;
+    previewDownload.disabled = loadingFile || revoked;
     previewDownload.hidden = !previewRequest || !previewReady;
     panel.setAttribute('aria-busy', String(loadingFile));
   }
@@ -75,7 +73,7 @@ export function mountTeacherProjectDocuments({ document, target = document.defau
     detailVersion++; detailController?.abort(); loadingDetail = false;
     modal.close(); cancelFile(); previewRequest = null;
     selectedId = null; current = null; get('teacherDocumentsIdentity').replaceChildren(); get('teacherDocumentsCards').replaceChildren();
-    get('teacherDocumentsDetail').hidden = true; get('teacherDocumentsDetailRetry').hidden = true;
+    get('teacherDocumentsDetail').hidden = true;
   }
   function stop() {
     listVersion++; listController?.abort(); loadingList = false; clearDetail();
@@ -129,11 +127,13 @@ export function mountTeacherProjectDocuments({ document, target = document.defau
     loadingList = true; rows = []; total = 0; toolbar.loading(); render(); presentation.setState('loading'); say(get('teacherDocumentsMessage'), 'กำลังโหลดนักศึกษาและข้อมูลเอกสาร...');
     try {
       const query = { ...toolbar.query(), sort: listView.sort, offset, limit: 26 };
-      let result = await services.listTeacherProjectDocuments(query, listController.signal);
+      const readList = params => readWithRecovery(() => services.listTeacherProjectDocuments(params, listController.signal),
+        () => ticket === listVersion && visible() && session());
+      let result = await readList(query);
       if (ticket !== listVersion || !visible() || !session()) return;
       if (!Array.isArray(result?.rows) || !Number.isInteger(result.total) || !result.rows.every(validStudent)) throw Error('Invalid document list');
       if (!result.rows.length && offset > 0) {
-        offset = 0; result = await services.listTeacherProjectDocuments({ ...query, offset }, listController.signal);
+        offset = 0; result = await readList({ ...query, offset });
         if (ticket !== listVersion || !visible() || !session()) return;
         if (!Array.isArray(result?.rows) || !Number.isInteger(result.total) || !result.rows.every(validStudent)) throw Error('Invalid document list');
       }
@@ -189,15 +189,16 @@ export function mountTeacherProjectDocuments({ document, target = document.defau
     detailController = new AbortController(); loadingDetail = true; render(); get('teacherDocumentsDetail').hidden = false;
     say(get('teacherDocumentsDetailMessage'), 'กำลังโหลดรายละเอียดเอกสาร...'); controls();
     try {
-      const result = await services.readTeacherProjectDocuments(id, { ...toolbar.query(), sort: listView.sort }, detailController.signal);
+      const query = { ...toolbar.query(), sort: listView.sort };
+      const result = await readWithRecovery(() => services.readTeacherProjectDocuments(id, query, detailController.signal),
+        () => ticket === detailVersion && selectedId === id && visible() && session());
       if (ticket !== detailVersion || selectedId !== id || !visible() || !session()) return;
       if (!validStudent(result?.student) || result.student.id !== id) throw Error('Invalid document detail');
       current = result.student; renderDetail(current); say(get('teacherDocumentsDetailMessage'), 'ข้อมูลเอกสารแบบอ่านอย่างเดียว');
-      get('teacherDocumentsDetailRetry').hidden = false;
       if (opener) { get('teacherDocumentsStudentHeading').focus({ preventScroll: true }); get('teacherDocumentsDetail').scrollIntoView({ block: 'start', behavior: target.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
     } catch (error) {
       if (ticket !== detailVersion || !visible() || !session()) return;
-      say(get('teacherDocumentsDetailMessage'), failure(error), true); get('teacherDocumentsDetailRetry').hidden = revoked;
+      say(get('teacherDocumentsDetailMessage'), failure(error), true);
     } finally { if (ticket === detailVersion) { loadingDetail = false; controls(); } }
   }
   async function openFile(kind, file, action, opener) {
@@ -205,11 +206,13 @@ export function mountTeacherProjectDocuments({ document, target = document.defau
     const id = selectedId, ticket = ++fileVersion; fileController?.abort(); fileController = new AbortController(); loadingFile = true;
     if (action === 'preview') {
       clearBlob(); previewRequest = { kind, file }; previewOpener = opener; previewHeading.textContent = file.original_name;
-      previewRetry.hidden = true; previewReload.hidden = true; say(previewMessage, 'กำลังโหลดไฟล์...'); modal.open();
+      say(previewMessage, 'กำลังโหลดไฟล์...'); modal.open();
     }
     controls();
     try {
-      const blob = await services.readTeacherProjectFile(id, kind, file, action, fileController.signal);
+      const readFile = () => services.readTeacherProjectFile(id, kind, file, action, fileController.signal);
+      const blob = await (action === 'preview' ? readWithRecovery(readFile,
+        () => ticket === fileVersion && id === selectedId && visible() && session()) : readFile());
       if (ticket !== fileVersion || id !== selectedId || !visible() || !session()) return;
       if (!(blob instanceof target.Blob) || blob.type !== file.mime_type || blob.size < 1 || blob.size > 10 * 1024 * 1024) throw Error('Invalid document bytes');
       if (action === 'download') {
@@ -232,20 +235,23 @@ export function mountTeacherProjectDocuments({ document, target = document.defau
           image.addEventListener('load', () => { if (ticket === fileVersion) say(previewMessage, 'โหลดภาพเอกสารแล้ว'); });
           image.addEventListener('error', () => {
             if (ticket !== fileVersion) return;
-            clearBlob(); say(previewMessage, 'เบราว์เซอร์เปิดภาพไม่ได้ กรุณาลองโหลดใหม่หรือดาวน์โหลดไฟล์', true); previewRetry.hidden = false; previewReload.hidden = false;
+            clearBlob(); previewReady = true; controls(); say(previewMessage, 'เบราว์เซอร์เปิดภาพไม่ได้ สามารถดาวน์โหลดไฟล์แทนได้', true);
           });
           image.src = previewUrl; previewBody.append(image); say(previewMessage, 'กำลังแสดงภาพเอกสาร...');
         }
       }
     } catch (error) {
       if (ticket !== fileVersion || !visible() || !session()) return;
-      const text = error.previewError ? 'แสดง PDF ไม่สำเร็จ เอกสารอาจมีรหัสผ่านหรือรูปแบบที่ไม่รองรับ กรุณาลองใหม่หรือดาวน์โหลดไฟล์' : failure(error);
-      if (action === 'download' && [404,409].includes(error.status)) { modal.close(); cancelFile(); controls(); }
-      if (action === 'preview' && !revoked) { say(previewMessage, text, true); previewRetry.hidden = [401,403,404,409].includes(error.status); previewReload.hidden = false; }
+      const text = error.previewError ? 'แสดง PDF ไม่สำเร็จ เอกสารอาจมีรหัสผ่านหรือรูปแบบที่ไม่รองรับ สามารถดาวน์โหลดไฟล์แทนได้' : failure(error);
+      if ([404,409].includes(error.status) && !revoked) {
+        modal.close();
+        await loadDetail(id, opener);
+        return;
+      }
+      if (action === 'preview' && !revoked) say(previewMessage, text, true);
       else if (!revoked) { say(get('teacherDocumentsDetailMessage'), text, true); showToast(text, 'error'); }
     } finally { if (ticket === fileVersion) { loadingFile = false; controls(); } }
   }
-  get('teacherDocumentsDetailRetry').addEventListener('click', () => { if (selectedId) loadDetail(selectedId); });
   get('teacherDocumentsPrevious').addEventListener('click', () => { if (offset && !loadingList) { offset -= 25; refresh(); } });
   get('teacherDocumentsNext').addEventListener('click', () => { if (!loadingList && offset + rows.length < total) { offset += 25; refresh(); } });
   document.addEventListener('teacher:viewchange', () => { if (visible()) refresh(); else stop(); });

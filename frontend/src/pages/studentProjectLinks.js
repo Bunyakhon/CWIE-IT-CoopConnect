@@ -1,4 +1,5 @@
 import { getMyProjectLink, saveMyProjectLink } from '../api/studentCoop.api.js';
+import { readWithRecovery } from '../api/readWithRecovery.js';
 import { documentUrl } from '../validators/projectDocumentUrl.js';
 import { showConfirmModal, showToast, setButtonLoading } from '../ui/feedback.js';
 
@@ -37,14 +38,14 @@ export function mountStudentProjectLinks({ document, getContext, isLive, onSessi
     const invalid = validateInput(state);
     const readiness = state.reading ? 'กำลังโหลดลิงก์ล่าสุด ร่างยังอยู่ กรุณารอก่อนบันทึก'
       : state.needsReconcile ? 'ร่างของคุณยังอยู่ กดบันทึกลิงก์เพื่อตรวจสอบข้อมูลล่าสุดก่อนบันทึก'
-      : !state.loaded || state.loadError ? `${state.loadError || 'ยังไม่ได้โหลดข้อมูลลิงก์ล่าสุด'} ร่างยังอยู่ กดบันทึกลิงก์เพื่อลองโหลดข้อมูลอีกครั้ง โดยยังไม่ส่งบันทึก`
+      : !state.loaded || state.loadError ? `${state.loadError || 'ยังไม่ได้โหลดข้อมูลลิงก์ล่าสุด'} ร่างยังอยู่ ระบบจะตรวจอีกครั้งเมื่อกลับมาเปิดหน้าโครงการ`
       : '';
     say(state, [invalid, readiness].filter(Boolean).join(' ') || (dirty(state) ? 'มีการแก้ไขลิงก์ที่ยังไม่บันทึก' : ''), invalid || state.loadError || state.needsReconcile ? 'error' : 'info');
   }
   function controls(state) {
     const validSession = live();
     state.input.disabled = !validSession || state.busy;
-    state.save.disabled = !validSession || state.busy || state.reading;
+    state.save.disabled = !validSession || state.busy || state.reading || !state.loaded || Boolean(state.loadError);
     state.form.setAttribute('aria-busy', String(state.busy || state.reading));
     state.open.hidden = true;
     state.open.removeAttribute('href');
@@ -84,7 +85,7 @@ export function mountStudentProjectLinks({ document, getContext, isLive, onSessi
     say(state, 'กำลังโหลดลิงก์...');
     state.promise = (async () => {
       try {
-        const result = await getMyProjectLink(state.category, { sessionToken: context.token });
+        const result = await readWithRecovery(() => getMyProjectLink(state.category, { sessionToken: context.token }), () => live(context) && sequence === state.sequence);
         if (!accept(context) || sequence !== state.sequence) return false;
         const link = response(result, state);
         state.latest = link;
@@ -105,7 +106,7 @@ export function mountStudentProjectLinks({ document, getContext, isLive, onSessi
       } catch (error) {
         if (onSessionError(error, context) || !live(context)) return false;
         state.loadError = errorText(error);
-        say(state, `${state.loadError} ร่างลิงก์ยังอยู่ กดบันทึกลิงก์เพื่อลองโหลดข้อมูลอีกครั้ง โดยยังไม่ส่งบันทึก`, 'error');
+        say(state, `${state.loadError} ร่างลิงก์ยังอยู่ ระบบจะตรวจอีกครั้งเมื่อกลับมาเปิดหน้าโครงการ`, 'error');
         return false;
       } finally {
         if (live(context) && sequence === state.sequence) {
@@ -128,8 +129,7 @@ export function mountStudentProjectLinks({ document, getContext, isLive, onSessi
   async function save(state) {
     const context = getContext();
     if (!context || !live(context) || state.busy || state.reading) return;
-    // The existing save button also recovers reads; never PUT in this click.
-    if (!state.loaded || state.loadError) { await read(state); return; }
+    if (!state.loaded || state.loadError) return;
     if (state.needsReconcile) { reconcile(state); return; }
     let url;
     try { url = documentUrl(state.input.value, state.provider); }
@@ -152,10 +152,13 @@ export function mountStudentProjectLinks({ document, getContext, isLive, onSessi
     } catch (error) {
       if (onSessionError(error, context) || !live(context)) return;
       state.needsReconcile = [409, 428].includes(error.status) || !error.status || error.status >= 500;
-      say(state, `${errorText(error)}${state.needsReconcile ? ' กดบันทึกลิงก์เพื่อตรวจสอบข้อมูลล่าสุดก่อน โดยยังไม่ส่งบันทึกซ้ำ' : ''}`, 'error');
+      say(state, `${errorText(error)}${state.needsReconcile ? ' ระบบจะตรวจสถานะให้โดยไม่ส่งบันทึกซ้ำ' : ''}`, 'error');
       // No automatic overwrite/retry after a conflict or uncertain write.
     } finally {
-      if (live(context)) { state.busy = false; setButtonLoading(state.save, false); controls(state); }
+      if (live(context)) {
+        state.busy = false; setButtonLoading(state.save, false); controls(state);
+        if (state.needsReconcile) void read(state);
+      }
     }
   }
   for (const state of states) {

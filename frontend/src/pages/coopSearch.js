@@ -51,7 +51,6 @@ export function mountCoopSearch({ root, request, getToken, onUnauthorized = () =
     sortNote.id = `t03-sort-note-${instance}`; bar.after(sortNote);
     presentation = createTeacherListPresentation({ document, list: rows, message, onRetry: () => load(), emptyTitle: 'ไม่พบข้อมูลนักศึกษา', emptyDescription: 'ยังไม่มีข้อมูลในขอบเขตสิทธิ์' });
   }
-  const retry = button('ลองโหลดอีกครั้ง', () => load()); retry.hidden = true; message.after(retry);
   const tabButtons = new Map();
   for (const [value, label] of [['students', 'ค้นหานักศึกษาสหกิจศึกษา'], ['companies', 'ค้นหาสถานประกอบการ']]) {
     const b = button(teacher && value === 'students' ? 'ค้นหานักศึกษา' : label, () => { if (busy) return; tab = value; page = 1; syncTabs(); load(); }); b.setAttribute('role', 'tab'); tabs.append(b); tabButtons.set(value, b);
@@ -92,7 +91,7 @@ export function mountCoopSearch({ root, request, getToken, onUnauthorized = () =
   }
   async function load() {
     if (!active || !live() || busy) return;
-    const ticket = ++serial; busy = true; data = null; controls(); rows.replaceChildren(); pages.replaceChildren(); retry.hidden = true;
+    const ticket = ++serial; busy = true; data = null; controls(); rows.replaceChildren(); pages.replaceChildren();
     message.textContent = 'กำลังค้นหา...'; toolbar.loading();
     if (teacher) { phase = 'loading'; overview = null; message.setAttribute('role', 'status'); drawOverview(); draw(); }
     else cards.replaceChildren(node('p', 'กำลังโหลดภาพรวม...'));
@@ -104,7 +103,7 @@ export function mountCoopSearch({ root, request, getToken, onUnauthorized = () =
       else { cards.replaceChildren(); for (const [key, label] of [['students', 'นักศึกษาในขอบเขตสิทธิ์'], ['companies', 'ทะเบียนบริษัทที่เกี่ยวข้อง'], ['in_progress', 'กำลังปฏิบัติงาน']]) { const card = node('article', label); card.append(node('strong', summary[key])); cards.append(card); } }
       toolbar.update(result); message.textContent = tab === 'students' ? 'แสดงแยกตามคำร้องและปี/ภาคเรียนเดียวกัน · ภาพรวมนับนักศึกษาไม่ซ้ำ' : 'บริษัทเชื่อมด้วย Company ID · ประวัติที่ไม่มี ID แยกตามคำร้อง';
       draw();
-    } catch (error) { if (ticket === serial && live()) { failure(error); if (teacher && live()) { phase = 'error'; data = null; overview = null; drawOverview(); draw(); } else if (!teacher) { cards.replaceChildren(); retry.hidden = false; } } }
+    } catch (error) { if (ticket === serial && live()) { failure(error); if (teacher && live()) { phase = 'error'; data = null; overview = null; drawOverview(); draw(); } else if (!teacher) { cards.replaceChildren(); } } }
     finally { if (ticket === serial) { busy = false; controls(); } }
   }
   const period = row => academicPeriodText({ academicPeriod: { academic_year: row.academic_year, semester: row.semester } });
@@ -239,7 +238,7 @@ export function mountCoopSearch({ root, request, getToken, onUnauthorized = () =
           if(c.company_id)dialog.body.append(button('อ่านความคิดเห็นที่เผยแพร่',()=>{dialog.body.replaceChildren();const published=node('section');dialog.body.append(published);mountPublishedRecommendations({root:published,request:api,path:`/companies/${encodeURIComponent(key)}/recommendations`,live:()=>live()&&ticket===detailSerial&&dialog.isOpen});}));}
         table(dialog.body, ['รหัสนักศึกษา', 'ชื่อ-นามสกุล', 'ปี/ภาคเรียน', 'ตำแหน่ง', 'ช่วงปฏิบัติงาน', 'สถานะ', 'รายละเอียด'], result.items.map(s => [s.student_id, teacher ? studentIdentity(document, `${s.first_name} ${s.last_name}`, s.student_id) : `${s.first_name} ${s.last_name}`, period(s), s.job_title, s.work_start_date ? `${s.work_start_date} – ${s.work_end_date}` : null, teacher ? searchStatus(s.status) : coopStatuses[s.status], decorateDetail(button('ดูรายละเอียด', () => openStudent(s, opener)))]), 'นักศึกษาตามขอบเขตสิทธิ์');
         const p = node('div', undefined, 'coop-workspace-pager'); dialog.body.append(p); pager(p, result, next => roster(next)); dialog.footer.append(button('ปิด', () => dialog.close()));
-      } catch (error) { if (ticket === detailSerial && sub === subSerial) { failure(error, dialog.message); dialog.footer.replaceChildren(button('ลองโหลดอีกครั้ง', () => roster(currentPage))); } }
+      } catch (error) { if (ticket === detailSerial && sub === subSerial) { failure(error, dialog.message); } }
     }
     await roster();
   }

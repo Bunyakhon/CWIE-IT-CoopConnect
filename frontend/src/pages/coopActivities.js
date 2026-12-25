@@ -15,7 +15,7 @@ export function mountCoopActivities({ document, container, staff = false, servic
   container.classList.add('activity-widget','c04-f06-actions');
   container.innerHTML = `<div class="teacher-heading"><div><${staff ? 'h1 tabindex="-1"' : 'h2'}>ปฏิทินกิจกรรม</${staff ? 'h1' : 'h2'}><p>กิจกรรมสหกิจศึกษา</p><p id="activityYearContext" role="status"></p></div><div class="activity-header-actions">${staff ? '<button id="activityBatch" type="button">เพิ่มหลายกิจกรรม</button><button id="activityHistoryOpen" type="button">ประวัติกิจกรรม</button>' : ''}</div></div>
     <form id="activityFilters" class="activity-filters"><label>ปีการศึกษา (พ.ศ.)<select id="activityAcademicYear"></select></label>${staff ? '<label>เพิ่มปีการศึกษา (พ.ศ.)<input id="activityNewYear" type="number" min="544" max="9999" placeholder="2570"></label><button id="activityAddYear" type="button">เลือกปีนี้</button>' : ''}<label>ค้นหากิจกรรม<input id="activitySearch" maxlength="100"></label><label>ประเภท<select id="activityCategory"><option value="">ทุกประเภท</option><option value="orientation">ปฐมนิเทศ</option><option value="training">อบรม</option><option value="presentation">นำเสนอ</option><option value="other">อื่น ๆ</option></select></label><label>สถานะ<select id="activityStatus"><option value="">ทุกสถานะ</option>${staff ? '<option value="draft">ร่าง</option>' : ''}<option value="published">เผยแพร่</option><option value="canceled">ยกเลิก</option></select></label><label>รูปแบบ<select id="activityView"><option value="annual">กำหนดการประจำปี</option><option value="month">รายเดือน</option><option value="list">รายการตามเวลา</option></select></label><label id="activityMonthLabel">เลือกเดือน (ค.ศ.)<input id="activityMonth" type="month"></label><label id="activityFromLabel" hidden>รายการตั้งแต่<input id="activityFrom" type="date"></label><label id="activityToLabel" hidden>ถึงวันที่<input id="activityTo" type="date"></label><button class="teacher-button" type="submit">ค้นหา</button></form>
-    <p id="activityMessage" role="status" aria-live="polite"></p><button id="activityRetry" type="button" hidden>ลองอีกครั้ง</button>
+    <p id="activityMessage" role="status" aria-live="polite"></p>
     ${staff ? `<section class="activity-group-manager" aria-labelledby="activityGroupHeading"><header class="activity-group-header"><div><h2 id="activityGroupHeading">กลุ่มปฏิทินประจำปี</h2><p id="activityGroupMeta" role="status">กำลังโหลดข้อมูลกลุ่ม…</p></div><button id="activityGroupAdd" type="button">เพิ่มกลุ่ม</button></header><div id="activityGroupList"></div>
       <form id="activityGroupForm" class="activity-form" hidden><p id="activityGroupContext"></p><label>ปีที่เข้าศึกษา (พ.ศ. เช่น 2565 = รหัส 65)<input name="cohort_year" type="number" min="544" max="9999" required></label><label>ชื่อกลุ่ม (เว้นว่างให้ระบบคำนวณ)<input name="display_name" maxlength="200"></label><div class="activity-form-actions"><button id="activityGroupSave" type="submit">เพิ่มกลุ่ม</button><button id="activityGroupClose" type="button">ยกเลิก</button></div></form></section><form id="activityForm" class="activity-form activity-simple-form">
       <h2 id="activityFormHeading" tabindex="-1">เพิ่มกิจกรรม</h2>
@@ -38,7 +38,7 @@ export function mountCoopActivities({ document, container, staff = false, servic
   const get = id => container.querySelector('#'+id), form = get('activityForm');
   const tokenKey = staff ? 'staffToken' : 'token', token = storage.getItem(tokenKey);
   let active = true, busy = false, modal = false, authorized = !staff, offset = 0, total = 0, current = null, editing = null;
-  let data = null, selectedGroups = [], creationKey = null, baseline = '', retryAction = refresh, confirmationClose = null, batchDialog = null, editingGroup = null, groupBaseline = '';
+  let data = null, selectedGroups = [], creationKey = null, baseline = '', confirmationClose = null, batchDialog = null, editingGroup = null, groupBaseline = '';
   let datePicker = null;
   let activityDateTrigger = null;
   const live = () => active && !!token && storage.getItem(tokenKey) === token;
@@ -72,8 +72,7 @@ export function mountCoopActivities({ document, container, staff = false, servic
     datePicker?.refresh();
   }
   function closeDetail() { current=null; activityDateTrigger=null; get('activityDetail').hidden=true; get('activityActions').replaceChildren(); }
-  function handle(error, retry = refresh) {
-    retryAction=retry; get('activityRetry').hidden=[401,403].includes(error.status);
+  function handle(error) {
     const message = !error.status && (error.code === 'ERR_NETWORK' || /^Unable to connect|^The request timed out/.test(error.message || '')) ? 'เชื่อมต่อระบบปฏิทินไม่ได้ กรุณาตรวจ Backend และการตั้งค่า API แล้วลองอีกครั้ง' : error.message || 'ดำเนินการปฏิทินไม่สำเร็จ';
     if ([401,403].includes(error.status)) {
       authorized=false; confirmationClose?.(); confirmationClose=null; batchDialog?.dispose(); data=null;
@@ -210,7 +209,7 @@ export function mountCoopActivities({ document, container, staff = false, servic
   async function refresh(force = false) {
     if (busy || modal || batchDialog?.isOpen || !live() || !authorized) return false;
     if ((dirty() || staff && !get('activityGroupForm').hidden) && !force) { say('กรุณาบันทึกหรือล้างฟอร์ม และปิดฟอร์มกลุ่มก่อนเปลี่ยนเงื่อนไข'); if (data) get('activityAcademicYear').value=data.academic_year ? String(data.academic_year) : 'legacy'; return false; }
-    busy=true; controls(); closeDetail(); get('activityRetry').hidden=true; say('กำลังโหลดกิจกรรม…');
+    busy=true; controls(); closeDetail(); say('กำลังโหลดกิจกรรม…');
     const monthly=get('activityView').value==='month', annual=get('activityView').value==='annual';
     get('activityYearContext').hidden=annual;
     get('activityMonthLabel').hidden=!monthly; get('activityMonthNavigation').hidden=!monthly; for (const id of ['activityFromLabel','activityToLabel']) get(id).hidden=monthly || annual;
@@ -304,7 +303,7 @@ export function mountCoopActivities({ document, container, staff = false, servic
         get('activityActions').append(button('คัดลอกกิจกรรม',()=>openForm(current,true)),button('ลบ',event=>askDelete(current,event.currentTarget),true)); renderHistory(result.history || []);
       }
       activityDateTrigger=returnFocus; showDetailPanel('รายละเอียดกิจกรรม'); say('โหลดรายละเอียดแล้ว');
-    } catch(error) { if (live()) handle(error,()=>detail(id,returnFocus)); }
+    } catch(error) { if (live()) handle(error); }
     finally { busy=false; controls(); }
   }
   async function openForm(row = null, copying = false) {
@@ -391,7 +390,6 @@ export function mountCoopActivities({ document, container, staff = false, servic
   get('activityFilters').addEventListener('submit',event=>{event.preventDefault();offset=0;refresh();});
   for (const id of ['activityView','activityMonth','activityAcademicYear']) get(id).addEventListener('change',()=>{offset=0;refresh();});
   get('activityPrev').addEventListener('click',()=>{offset-=20;refresh();}); get('activityNext').addEventListener('click',()=>{offset+=20;refresh();});
-  get('activityRetry').addEventListener('click',()=>retryAction());
   get('activityClose').addEventListener('click',()=>{ const trigger=activityDateTrigger; closeDetail(); if (trigger?.isConnected) trigger.focus(); });
   if (staff) {
     for (const el of container.querySelectorAll('button')) styleAction(el,'neutral');
@@ -434,7 +432,7 @@ export function mountCoopActivities({ document, container, staff = false, servic
     if (staff) {
       busy=true;controls();
       try {const response=await (services.getCurrentStaff || getCurrentStaff)();if (!live()) return false;if (response.data?.is_active!==true) throw Object.assign(Error('ไม่มีสิทธิ์จัดการกิจกรรม'),{status:403});authorized=true;}
-      catch(error) {if (live()) handle(error,initialize);return false;}
+      catch(error) {if (live()) handle(error);return false;}
       finally {busy=false;controls();}
     }
     return refresh();

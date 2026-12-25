@@ -17,16 +17,15 @@ export function mountEligibilityReview({ root, request, isLive, onUnauthorized =
   const reviewStatus = ui.field(tools, 'review_status', 'ประวัติผลตรวจเดิม', [['', 'ทุกสถานะ'], ...['unreviewed', 'staff_verified', 'returned', 'review_needed'].map(v => [v, ELIGIBILITY_LABELS[v]])]);
   const search = ui.field(tools, 'search', 'ค้นหารหัส / ชื่อนักศึกษา');
   const submit = node('button', 'ค้นหา', 'teacher-button'); submit.type = 'submit'; tools.append(submit);
-  const retry = button('ลองโหลดอีกครั้ง', load); retry.hidden = true;
-  root.append(node('h2', 'C04 · ติดตามคุณสมบัติคำร้อง'), node('p', 'คัดกรองคุณสมบัติอัตโนมัติ · ดูผลและประวัติตามสิทธิ์รายสาขา · ไม่มีขั้นตรวจยืนยันหรือส่งกลับ'), tools, message, retry, list, pager);
+  root.append(node('h2', 'C04 · ติดตามคุณสมบัติคำร้อง'), node('p', 'คัดกรองคุณสมบัติอัตโนมัติ · ดูผลและประวัติตามสิทธิ์รายสาขา · ไม่มีขั้นตรวจยืนยันหรือส่งกลับ'), tools, message, list, pager);
   function controls() { root.setAttribute('aria-busy', String(busy)); root.querySelectorAll('input,select,button').forEach(c => { c.disabled = busy || dialog.isOpen || !live() || c.dataset.locked === 'true'; }); }
-  function error(e) { if (!live()) return; const text = e.status === 403 ? 'ไม่มีสิทธิ์เข้าถึงข้อมูล C04 กรุณาติดต่อผู้ดูแลสิทธิ์สาขา' : e.status === 409 ? 'ข้อมูลเปลี่ยนแล้ว กรุณาปิดหน้าต่างและโหลดข้อมูลล่าสุด' : e.message || 'โหลด C04 ไม่สำเร็จ'; message.textContent = text; message.setAttribute('role', 'alert'); retry.hidden = [401, 403].includes(e.status); if (dialog.isOpen) dialog.message.textContent = text; showToast(text, 'error');
+  function error(e) { if (!live()) return; const text = e.status === 403 ? 'ไม่มีสิทธิ์เข้าถึงข้อมูล C04 กรุณาติดต่อผู้ดูแลสิทธิ์สาขา' : e.status === 409 ? 'ข้อมูลเปลี่ยนแล้ว กรุณาปิดหน้าต่างและโหลดข้อมูลล่าสุด' : e.message || 'โหลด C04 ไม่สำเร็จ'; message.textContent = text; message.setAttribute('role', 'alert'); if (dialog.isOpen) dialog.message.textContent = text; showToast(text, 'error');
     if ([401, 403].includes(e.status)) { detail = null; list.replaceChildren(); pager.replaceChildren(); dialog.dirty = false; dialog.busy = false; dialog.body.replaceChildren(dialog.message); dialog.close(); }
     if (e.status === 401) onUnauthorized(e);
   }
   async function load() {
     if (!live() || busy || dialog.isOpen) return;
-    busy = true; const ticket = ++serial; retry.hidden = true; pager.hidden = true; message.setAttribute('role', 'status'); controls(); message.textContent = 'กำลังโหลดคิว C04...'; list.replaceChildren(); pager.replaceChildren();
+    busy = true; const ticket = ++serial; pager.hidden = true; message.setAttribute('role', 'status'); controls(); message.textContent = 'กำลังโหลดคิว C04...'; list.replaceChildren(); pager.replaceChildren();
     try {
       const query = new URLSearchParams({ page: String(page) }); for (const c of [program, year, evaluation, reviewStatus, search]) if (c.value.trim()) query.set(c.name, c.value.trim());
       const { data } = await request('?' + query); if (!live() || ticket !== serial) return;

@@ -51,12 +51,12 @@ export function mountTopicExams({ document, container, role = 'student', client 
   const manager = role !== 'student', el = (tag, text, cls) => node(document, tag, text, cls);
   // A custom view belongs only to the student panel; manager markup remains unchanged.
   if (manager) view = null;
-  container.innerHTML = view?.template || `<div class="co09-heading"><${role === 'staff' ? 'h1 tabindex="-1"' : 'h2'}>การสอบหัวข้อโครงการสหกิจศึกษา (CO-09)</${role === 'staff' ? 'h1' : 'h2'}>${role === 'staff' ? '' : '<button type="button" data-co09="refresh">โหลดข้อมูลล่าสุด / ลองใหม่</button>'}</div>
-    <p data-co09="message" role="status" aria-live="polite"></p>${role === 'staff' ? '<button type="button" data-co09="refresh" hidden>ลองโหลดรายการอีกครั้ง</button>' : ''}
+  container.innerHTML = view?.template || `<div class="co09-heading"><${role === 'staff' ? 'h1 tabindex="-1"' : 'h2'}>การสอบหัวข้อโครงการสหกิจศึกษา (CO-09)</${role === 'staff' ? 'h1' : 'h2'}>${manager ? '' : '<button type="button" data-co09="refresh" hidden>ตรวจข้อมูลล่าสุดก่อนบันทึกอีกครั้ง</button>'}</div>
+    <p data-co09="message" role="status" aria-live="polite"></p>
     ${manager ? `<form data-co09="search"><label>ค้นหานักศึกษาจากรหัสหรือชื่อ<input name="search" maxlength="100" type="search"></label><button type="submit">ค้นหา</button></form><div data-co09="list" class="co09-list"></div><div class="co09-actions" data-co09="paging" ${role === 'staff' ? 'hidden' : ''}><button data-co09="prev" type="button">ก่อนหน้า</button><span data-co09="page"></span><button data-co09="next" type="button">ถัดไป</button></div>` : ''}
     <section data-co09="workspace" ${manager ? 'hidden' : ''}><div data-co09="identity"></div><div data-co09="detail"></div><div data-co09="fileActions" class="co09-actions" hidden><button type="button" data-co09="preview">เปิดดู PDF</button><button type="button" data-co09="download">ดาวน์โหลด PDF</button></div>
     ${manager ? `<form data-co09="review"><fieldset><legend>ตรวจเอกสาร CO-09</legend><label>สถานะการตรวจ<select name="review_status"><option value="approved">ผ่านการตรวจ</option><option value="needs_revision">ต้องแก้ไข</option></select></label><label>เหตุผลให้แก้ไข<textarea name="review_reason" maxlength="2000" rows="2"></textarea></label><button type="submit">บันทึกผลตรวจ</button></fieldset></form>
-    <form data-co09="schedule"><fieldset><legend>จัดตารางสอบหัวข้อโครงการ CO-09</legend><p>วันเวลา Asia/Bangkok · จำนวนกรรมการยังไม่มีข้อกำหนดยืนยันในระบบ</p><div class="co09-grid"><label>สถานะสอบ<select name="status"></select></label><label>วันสอบ<input name="day" type="date"></label><label>เวลาเริ่ม<input name="start" type="time"></label><label>เวลาสิ้นสุด<input name="end" type="time"></label><label>รูปแบบสอบ<select name="mode"><option value="onsite">On-site</option><option value="online">Online</option></select></label><label>ห้องสอบ / สถานที่<input name="location" maxlength="500"></label><label>Meeting URL (HTTPS)<input name="meeting_url" type="url" maxlength="2000"></label><label>เหตุผลเลื่อน / ยกเลิก<textarea name="reason" maxlength="2000" rows="2"></textarea></label><label class="co09-wide">หมายเหตุ<textarea name="notes" maxlength="5000" rows="2"></textarea></label></div><h4>กรรมการสอบ</h4><div data-co09="committee"></div><button data-co09="add" type="button">เพิ่มกรรมการ</button><div class="co09-actions"><button type="submit">บันทึกตารางสอบ</button><button data-co09="reloadDetail" type="button">โหลดรายละเอียดล่าสุด</button></div></fieldset></form><div data-co09="history"></div>` : `<form data-co09="upload"><fieldset><legend>CO-09 — ใบยื่นสอบหัวข้อโครงการสหกิจศึกษา</legend><label>เลือกไฟล์ PDF ขนาดไม่เกิน 10MB<input name="file" type="file" accept=".pdf,application/pdf" required></label><p>ไฟล์ใหม่บันทึกแยกจากไฟล์เดิม และเริ่มรอตรวจอีกครั้ง</p><button type="submit">อัปโหลด PDF</button></fieldset></form><form data-co09="url"><fieldset><legend>URL เอกสาร CO-09</legend><label>HTTPS URL<input name="document_url" type="url" maxlength="2000"></label><p>URL และ PDF บันทึกแยกกัน การบันทึก URL ไม่ถือว่าอัปโหลด PDF แล้ว</p><button type="submit">บันทึก URL</button></fieldset></form>`}</section>`;
+    <form data-co09="schedule"><fieldset><legend>จัดตารางสอบหัวข้อโครงการ CO-09</legend><p>วันเวลา Asia/Bangkok · จำนวนกรรมการยังไม่มีข้อกำหนดยืนยันในระบบ</p><div class="co09-grid"><label>สถานะสอบ<select name="status"></select></label><label>วันสอบ<input name="day" type="date"></label><label>เวลาเริ่ม<input name="start" type="time"></label><label>เวลาสิ้นสุด<input name="end" type="time"></label><label>รูปแบบสอบ<select name="mode"><option value="onsite">On-site</option><option value="online">Online</option></select></label><label>ห้องสอบ / สถานที่<input name="location" maxlength="500"></label><label>Meeting URL (HTTPS)<input name="meeting_url" type="url" maxlength="2000"></label><label>เหตุผลเลื่อน / ยกเลิก<textarea name="reason" maxlength="2000" rows="2"></textarea></label><label class="co09-wide">หมายเหตุ<textarea name="notes" maxlength="5000" rows="2"></textarea></label></div><h4>กรรมการสอบ</h4><div data-co09="committee"></div><button data-co09="add" type="button">เพิ่มกรรมการ</button><div class="co09-actions"><button type="submit">บันทึกตารางสอบ</button><button data-co09="reloadDetail" type="button" hidden>โหลดรายละเอียดล่าสุด</button></div></fieldset></form><div data-co09="history"></div>` : `<form data-co09="upload"><fieldset><legend>CO-09 — ใบยื่นสอบหัวข้อโครงการสหกิจศึกษา</legend><label>เลือกไฟล์ PDF ขนาดไม่เกิน 10MB<input name="file" type="file" accept=".pdf,application/pdf" required></label><p>ไฟล์ใหม่บันทึกแยกจากไฟล์เดิม และเริ่มรอตรวจอีกครั้ง</p><button type="submit">อัปโหลด PDF</button></fieldset></form><form data-co09="url"><fieldset><legend>URL เอกสาร CO-09</legend><label>HTTPS URL<input name="document_url" type="url" maxlength="2000"></label><p>URL และ PDF บันทึกแยกกัน การบันทึก URL ไม่ถือว่าอัปโหลด PDF แล้ว</p><button type="submit">บันทึก URL</button></fieldset></form>`}</section>`;
   let detailDialog = null;
   const get = key => container.querySelector(`[data-co09="${key}"]`) || detailDialog?.body.querySelector(`[data-co09="${key}"]`), input = (form, key) => get(form).elements.namedItem(key);
   const documentControls = { files: get('fileActions'), upload: get('upload'), url: get('url') };
@@ -87,7 +87,7 @@ export function mountTopicExams({ document, container, role = 'student', client 
       catch (error) { urlError(error.message); }
     });
   }
-  let current = null, teachers = [], page = 1, hasNext = false, busy = false, dirty = false, conflict = false, readFailed = false, serial = 0, session = client.getToken(), revoked = false;
+  let current = null, teachers = [], page = 1, hasNext = false, busy = false, dirty = false, conflict = false, serial = 0, session = client.getToken(), revoked = false;
   let previewUrl = null;
   const dirtyForms = new Set();
   let retake = null, resultView = null;
@@ -109,8 +109,9 @@ export function mountTopicExams({ document, container, role = 'student', client 
     container.setAttribute('aria-busy', String(busy));
     for (const control of new Set([...container.querySelectorAll('button,input,select,textarea'), ...get('workspace').querySelectorAll('button,input,select,textarea')])) control.disabled = busy || !live();
     if (!current) for (const control of get('workspace').querySelectorAll('button,input,select,textarea')) control.disabled = true;
-    if (detailDialog) { detailDialog.busy = busy; detailDialog.dirty = dirty; get('refresh').hidden = !readFailed; }
-    if (!manager && view) get('refresh').hidden = !readFailed && !conflict;
+    if (detailDialog) { detailDialog.busy = busy; detailDialog.dirty = dirty; }
+    if (manager) get('reloadDetail').hidden = !conflict || !current;
+    else get('refresh').hidden = !conflict || !current;
     if (manager) {
       get('prev').disabled ||= page === 1; get('next').disabled ||= !hasNext;
       get('schedule').querySelector('fieldset').disabled = busy || !current || !live() || (current.exam.status === 'completed' && !retake);
@@ -127,7 +128,6 @@ export function mountTopicExams({ document, container, role = 'student', client 
     }
   }
   function failure(error) {
-    if (role === 'staff') readFailed = ![401, 403].includes(error.status);
     if (!live() || error.data?.code === 'CO09_SESSION_CHANGED') { wipe(); return; }
     if (!manager && error.data?.code === 'CO09_URL_INVALID') urlError(error.message || 'กรุณาระบุลิงก์ HTTPS จาก overleaf.com หรือ www.overleaf.com');
     if (error.status === 409 || error.data?.code === 'CO09_COMMIT_UNCERTAIN') conflict = true;
@@ -136,7 +136,6 @@ export function mountTopicExams({ document, container, role = 'student', client 
   }
   async function run(action) {
     if (busy || !live()) return;
-    busy = true; if (role === 'staff') readFailed = false; view?.setBusy?.(container, true); controls(); say('กำลังดำเนินการ...');
     try { await action(); } catch (error) { failure(error); } finally { busy = false; view?.setBusy?.(container, false); controls(); }
   }
   const detailPath = () => manager ? `/manage/students/${current.student.id}` : '/me';
@@ -187,6 +186,7 @@ export function mountTopicExams({ document, container, role = 'student', client 
   function beginRetake(result, kind) {
     if (!live() || busy || retake || !current) return;
     if (conflict || result.schedule_version !== current.exam.version) {
+      conflict = true; controls();
       say('ตารางสอบเปลี่ยนแล้ว กรุณาโหลดรายละเอียดล่าสุดก่อนจัดสอบใหม่', true);
       return;
     }
@@ -204,13 +204,7 @@ export function mountTopicExams({ document, container, role = 'student', client 
     const root = get('history'), exam = current.exam, history = exam.history || [];
     root.replaceChildren(el('h4', 'ประวัติกำหนดการ'));
     if (exam.version > 0 && !history.some(entry => entry.version === exam.version)) {
-      const retry = el('button', 'โหลดประวัติอีกครั้ง');
-      retry.type = 'button'; retry.disabled = busy || !live();
-      retry.addEventListener('click', () => run(async () => {
-        const loaded = await refreshHistory();
-        if (live()) say(loaded ? 'โหลดประวัติล่าสุดแล้ว' : 'ยังยืนยันประวัติล่าสุดไม่ได้ กรุณาลองใหม่', !loaded);
-      }));
-      root.append(el('p', 'ยังโหลดประวัติของเวอร์ชันปัจจุบันไม่ได้'), retry);
+      root.append(el('p', 'ยังโหลดประวัติของเวอร์ชันปัจจุบันไม่ได้'));
     } else if (!history.length) root.append(el('p', 'ยังไม่มีประวัติกำหนดการ'));
     const list = el('ol');
     history.forEach((entry, index) => {
@@ -253,15 +247,15 @@ export function mountTopicExams({ document, container, role = 'student', client 
     for (const [key,label] of Object.entries(roleLabels)) { const option = el('option',label); option.value = key; roles.append(option); } roles.value = member.role || 'member'; roleLabel.append(roles);
     const remove = el('button','ลบกรรมการ'); remove.type = 'button'; remove.addEventListener('click', () => { row.remove(); dirty = true; dirtyForms.add('schedule'); controls(); }); row.append(teacherLabel,roleLabel,remove); get('committee').append(row);
   }
-  async function readDetail(path) { const response = await client.call(path); if (!live()) return wipe(); current = response.data; retake = null; readFailed = false; conflict = false; dirty = false; dirtyForms.clear(); render(); say(manager ? 'โหลดข้อมูลล่าสุดแล้ว' : ''); }
+  async function readDetail(path) { const response = await client.call(path); if (!live()) return wipe(); current = response.data; retake = null; conflict = false; dirty = false; dirtyForms.clear(); render(); say(manager ? 'โหลดข้อมูลล่าสุดแล้ว' : ''); }
   async function mayReload(action) {
     if (!dirty && !conflict) return run(action);
-    confirm({ parentModal: detailDialog?.parent, title: 'โหลดข้อมูลล่าสุด', message: 'ร่างที่ยังไม่บันทึกจะถูกแทนที่ กรุณาตรวจสอบข้อมูลล่าสุดก่อนแก้ไขหรือบันทึกอีกครั้ง', confirmLabel: 'โหลดข้อมูลล่าสุด', onConfirm: () => run(action) });
+    confirm({ parentModal: detailDialog?.parent, title: 'ทิ้งร่างเพื่อแก้ข้อมูลขัดแย้ง?', message: 'ร่างที่ยังไม่บันทึกจะถูกแทนที่ กรุณาตรวจสอบข้อมูลก่อนแก้ไขหรือบันทึกอีกครั้ง', confirmLabel: 'ทิ้งร่างและใช้ข้อมูลที่บันทึกไว้', onConfirm: () => run(action) });
   }
   async function refresh() {
     if (!manager) {
       try { return await readDetail('/me'); }
-      catch (error) { readFailed = true; if (!current) view?.loadError?.(document); throw error; }
+      catch (error) { if (!current) view?.loadError?.(document); throw error; }
     }
     if (role === 'staff') get('paging').hidden = true; if (role === 'staff') get('list').replaceChildren(el('p', 'กำลังโหลดรายการ CO-09...', 'staff-list-state'));
     const sequence = ++serial, result = await client.call(`/manage/students?page=${page}&search=${encodeURIComponent(input('search','search').value.trim())}`);
@@ -285,10 +279,10 @@ export function mountTopicExams({ document, container, role = 'student', client 
       if (!live()) return;
       const message = historyLoaded ? 'บันทึกสำเร็จ' : 'บันทึกสำเร็จ แต่ยังโหลดประวัติล่าสุดไม่ได้';
       try { await refresh(); if (live()) say(message, !historyLoaded); }
-      catch { if (!live()) wipe(); else { readFailed = true; say(`${message} · โหลดรายการล่าสุดไม่สำเร็จ กรุณาลองใหม่`, true); } }
+      catch { if (!live()) wipe(); else { say(`${message} · โหลดรายการล่าสุดไม่สำเร็จ กรุณาลองใหม่`, true); } }
     }
   }
-  get('refresh').addEventListener('click', () => manager ? run(refresh) : mayReload(refresh));
+  if (!manager) get('refresh').addEventListener('click', () => mayReload(refresh));
   const markDirty = event => { dirty = true; if (detailDialog) detailDialog.dirty = true; const form = event.target.closest('form'); if (form) dirtyForms.add(form.dataset.co09); };
   get('workspace').addEventListener('input', markDirty); get('workspace').addEventListener('change', markDirty);
   for (const action of ['preview','download']) get(action).addEventListener('click', () => run(async () => {

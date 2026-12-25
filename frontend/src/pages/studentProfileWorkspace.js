@@ -650,7 +650,6 @@ export function mountStudentProfileWorkspace({ document, onCommit, reload, exter
       entry.list.setAttribute("aria-busy", String(documentsLoading || !snapshot && !documentsError));
       const state = node("p", documentsLoading || !snapshot && !documentsError ? "กำลังโหลดเอกสาร…" : documentsError ? "โหลดเอกสารไม่สำเร็จ ข้อมูลที่แสดงอาจยังไม่ใช่ฉบับล่าสุด" : rows.length ? "อัปโหลดแล้ว" : "ยังไม่มีเอกสาร", "profile-document-state");
       state.setAttribute("role", "status"); entry.list.append(state);
-      if (documentsError && !documentsLoading) entry.list.append(button("ลองโหลดเอกสารอีกครั้ง", refreshDocuments));
       entry.replace.hidden = !rows.length || entry.type === "supporting_other";
       for (const file of rows) {
         const row = node("article", undefined, "profile-document-row");
@@ -977,16 +976,6 @@ export function mountStudentProfileWorkspace({ document, onCommit, reload, exter
       syncIdentity(); syncCurrentAddress(); rebaseLegacy(); syncLegacyProfile(); status(globalStatus, "โหลดฉบับล่าสุดแล้ว ตรวจความต่างทุกหมวดและรายการรอลบก่อนบันทึก", "info"); notifyProfileChange(document, "ready");
     } });
   });
-  async function reloadPreservingDraft() {
-    if (busy || externalBusy()) return;
-    const revision = snapshot?.profile_revision;
-    status(globalStatus, "กำลังโหลดข้อมูลล่าสุด", "loading");
-    const result = await reload();
-    const committedDuringReload = !!revision && snapshot?.profile_revision !== revision;
-    status(globalStatus, result ? "โหลดข้อมูลล่าสุดแล้ว Draft ที่ยังไม่บันทึกยังอยู่" : committedDuringReload ? "ใช้ฉบับที่บันทึกล่าสุดแล้ว Draft ที่ยังไม่บันทึกยังอยู่" : "โหลดข้อมูลไม่สำเร็จ Draft ยังอยู่", result || committedDuringReload ? "success" : "error");
-    if (result || committedDuringReload) notifyProfileChange(document, "ready");
-  }
-  document.getElementById("profileRetryLoad")?.addEventListener("click", reloadPreservingDraft);
   renderDocuments();
   mounted.set(root, controller); return controller;
 }

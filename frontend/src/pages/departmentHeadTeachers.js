@@ -70,10 +70,7 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
     for (const id of ['headTeachersQuery', 'headTeachersMajor', 'headTeachersStatus', 'headTeachersClear', 'headTeachersClearQuery'])
       get(id).disabled = blocked || editing;
     get('headTeachersClearQuery').hidden = !get('headTeachersQuery').value;
-    get('headTeachersCatalogRetry').disabled = blocked || editing || filterCatalogLoading;
-    get('headTeachersSummaryRetry').disabled = blocked || editing || summaryLoading;
     // Search remains available during a list read; a later search supersedes it.
-    get('headTeachersRetry').disabled = saving || modalOpen || listLoading || !tokenNow();
     get('headTeachersPageSize').disabled = blocked || editing || listLoading;
     get('headTeachersPrevious').disabled = blocked || editing || listLoading || !loaded || pageNumber <= 1;
     get('headTeachersNext').disabled = blocked || editing || listLoading || !loaded || pageNumber >= totalPages;
@@ -91,13 +88,12 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
     detail.setAttribute('aria-labelledby', editing ? 'headTeacherEditorHeading' : 'headTeacherDetailHeading');
     get('headTeacherFields').disabled = blocked || listLoading || !recordAvailable || needsRead;
     get('headTeacherMajorValue').disabled = catalogLoading || !catalogReady;
-    get('headTeacherCatalogRetry').disabled = blocked || listLoading || catalogLoading || !editing;
     get('headTeacherSave').disabled = blocked || listLoading || catalogLoading || !recordAvailable || needsRead || !dirty();
     get('headTeacherCancel').disabled = saving || modalOpen || listLoading;
     get('headTeacherClose').disabled = saving || modalOpen || listLoading;
     get('headTeacherDismiss').disabled = get('headTeacherClose').disabled;
     get('headTeacherEditorClose').disabled = saving || modalOpen || listLoading;
-    get('headTeacherReload').hidden = detail.hidden || !needsRead;
+    get('headTeacherReload').hidden = detail.hidden || !editing || !needsRead;
     get('headTeacherReload').disabled = saving || modalOpen || listLoading || !tokenNow();
     get('headTeacherDraft').textContent = editing ? dirty() ? 'มีการเปลี่ยนแปลงที่ยังไม่บันทึก' : 'ยังไม่มีการเปลี่ยนแปลง' : '';
     container.setAttribute('aria-busy', String(listLoading));
@@ -122,8 +118,7 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
     detail.hidden = true; get('headTeacherInfo').replaceChildren(); get('headTeacherIdentity').replaceChildren(); images.prune(); form.reset(); clearErrors();
     for (const id of ['headTeacherAccessInfo', 'headTeacherEditorSummary', 'headTeacherEditorAccess', 'headTeacherCurrentInfo']) get(id).replaceChildren();
     for (const id of ['headTeacherSaveMessage', 'headTeacherMessage', 'headTeacherProtection']) get(id).textContent = '';
-    get('headTeacherRetry').hidden = true;
-    say('headTeacherCatalogNote', ''); get('headTeacherCatalogRetry').hidden = true;
+    say('headTeacherCatalogNote', '');
     say('headTeacherMessage', ''); controls(); if (restoreFocus) focusList();
   }
   function clearView() {
@@ -133,7 +128,6 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
     resetSummary(); get('headTeachersSummary').setAttribute('aria-busy', 'false');
     get('headTeachersMajor').replaceChildren(newOption('ทุกสาขาวิชา', ''), newOption('ยังไม่กำหนดสาขา', 'unassigned'));
     say('headTeachersCatalogMessage', ''); say('headTeachersSummaryMessage', '');
-    get('headTeachersCatalogRetry').hidden = get('headTeachersSummaryRetry').hidden = true;
     ++sequence; ++saveSequence; active = authorized = listLoading = saving = loaded = false;
     closeConfirmation?.(); closeConfirmation = null; modalOpen = false;
     rows = []; profile = boundToken = null; pageNumber = 1; pageSize = 10; totalItems = totalPages = 0; applied = {}; filterForm.reset();
@@ -141,7 +135,7 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
     setButtonLoading(get('headTeacherSave'), false, 'กำลังบันทึก...', 'บันทึกข้อมูล');
     container.replaceChildren(); closeDetail(false);
     get('headTeachersScope').textContent = 'ยังไม่ได้ยืนยันสิทธิ์ภาควิชา';
-    get('headTeachersPage').textContent = ''; get('headTeachersRetry').hidden = true;
+    get('headTeachersPage').textContent = '';
     say('headTeachersMessage', 'สถานะเข้าสู่ระบบเปลี่ยนแล้ว กรุณาเข้าสู่ระบบใหม่', 'error'); controls();
   }
   function current(ticket, token) {
@@ -211,7 +205,7 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
     const token = tokenNow(), department = profile.department, ticket = ++summarySequence;
     const isCurrent = () => auxiliaryCurrent(ticket, summarySequence, token, department);
     summaryLoading = true; resetSummary(); get('headTeachersSummary').setAttribute('aria-busy', 'true');
-    get('headTeachersSummaryRetry').hidden = true; say('headTeachersSummaryMessage', 'กำลังโหลดจำนวนอาจารย์ทั้งภาควิชา...'); controls();
+    say('headTeachersSummaryMessage', 'กำลังโหลดจำนวนอาจารย์ทั้งภาควิชา...'); controls();
     try {
       const response = await summary(); if (!isCurrent()) return;
       const data = response?.data;
@@ -224,7 +218,6 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
     } catch (error) {
       if (!isCurrent() || await accessError(error, sequence, token) || !isCurrent()) return;
       resetSummary(); say('headTeachersSummaryMessage', 'โหลดจำนวนอาจารย์ไม่สำเร็จ กรุณาลองอีกครั้ง', 'error');
-      get('headTeachersSummaryRetry').hidden = false;
     } finally {
       if (isCurrent()) { summaryLoading = false; get('headTeachersSummary').setAttribute('aria-busy', 'false'); controls(); }
     }
@@ -233,7 +226,7 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
     if (!active || !authorized || filterCatalogLoading) return;
     const token = tokenNow(), department = profile.department, ticket = ++filterSequence;
     const isCurrent = () => auxiliaryCurrent(ticket, filterSequence, token, department);
-    filterCatalogLoading = true; get('headTeachersCatalogRetry').hidden = true;
+    filterCatalogLoading = true;
     say('headTeachersCatalogMessage', 'กำลังโหลดสาขาวิชา...'); controls();
     try {
       const response = await options(); if (!isCurrent()) return;
@@ -248,11 +241,9 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
       get('headTeachersMajor').value = selected;
       filterCatalogReady = true;
       say('headTeachersCatalogMessage', values.length ? '' : 'ยังไม่มีสาขาใน Catalog ใช้การค้นหา สถานะ หรือยังไม่กำหนดสาขาได้');
-      get('headTeachersCatalogRetry').hidden = true;
     } catch (error) {
       if (!isCurrent() || await accessError(error, sequence, token) || !isCurrent()) return;
       say('headTeachersCatalogMessage', 'โหลดสาขาไม่สำเร็จ ใช้การค้นหาและสถานะได้ หรือลองโหลดสาขาอีกครั้ง', 'error');
-      get('headTeachersCatalogRetry').hidden = false;
     } finally { if (isCurrent()) { filterCatalogLoading = false; controls(); } }
   }
   function fullName(row) { return [row.academic_title, row.first_name, row.last_name].filter(Boolean).join(' '); }
@@ -290,8 +281,7 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
     if (!editing || saving || modalOpen || catalogLoading) return;
     const token = tokenNow(), ticket = sequence, editorTicket = editorSequence;
     const isCurrent = () => current(ticket, token) && editorTicket === editorSequence && editing;
-    let failed = false;
-    catalogLoading = true; get('headTeacherCatalogRetry').hidden = true;
+    catalogLoading = true;
     say('headTeacherCatalogNote', teacherCatalogLoading); controls();
     try {
       const response = await options(); if (!isCurrent()) return;
@@ -302,12 +292,11 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
       say('headTeacherCatalogNote', catalogReady ? '' : teacherCatalogEmpty);
     } catch (error) {
       if (!isCurrent() || await accessError(error, ticket, token) || !isCurrent()) return;
-      failed = true;
       catalogReady = false;
       say('headTeacherCatalogNote', 'โหลดสาขาไม่สำเร็จ ยังแก้ชื่อโดยคงสาขาเดิมได้ หรือลองโหลดสาขาอีกครั้ง', 'error');
     } finally {
       if (editorTicket === editorSequence) {
-        catalogLoading = false; get('headTeacherCatalogRetry').hidden = !failed; controls();
+        catalogLoading = false; controls();
       }
     }
   }
@@ -315,7 +304,7 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
     if (!record || saving || modalOpen || detailLoading) return false;
     const id = record.id, token = tokenNow(), ticket = sequence, readTicket = ++detailSequence;
     const isCurrent = () => readTicket === detailSequence && current(ticket, token) && record?.id === id;
-    detailLoading = true; get('headTeacherRetry').hidden = true; say('headTeacherMessage', 'กำลังโหลดรายละเอียดล่าสุด...'); controls();
+    detailLoading = true; say('headTeacherMessage', 'กำลังโหลดรายละเอียดล่าสุด...'); controls();
     try {
       const response = await read(id); if (!isCurrent()) return false;
       if (response?.success !== true || !scopedTeacher(response.data) || response.data.id !== id || !/^"[a-f0-9]{64}"$/.test(response.data.version) || typeof response.data.can_edit !== 'boolean') throw Error('Invalid teacher detail');
@@ -328,7 +317,7 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
       if (!isCurrent() || await accessError(error, ticket, token) || !isCurrent()) return false;
       needsRead = true; if (!editing) recordAvailable = false;
       say('headTeacherMessage', `${errorText(error)}${editing ? ' ร่างยังอยู่' : ''}`, 'error');
-      get('headTeacherRetry').hidden = editing; return false;
+ return false;
     } finally { if (readTicket === detailSequence) { detailLoading = false; controls(); } }
   }
   async function openDetail(row, edit = false) {
@@ -404,7 +393,7 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
     listLoading = true; loaded = false; totalItems = totalPages = 0; rows = []; renderPagination();
     container.replaceChildren(node('p', 'กำลังโหลดรายชื่ออาจารย์...', 'head-empty'));
     if (record) { recordAvailable = false; renderInfo(); }
-    get('headTeachersRetry').hidden = true; get('headTeachersSignIn').hidden = true;
+    get('headTeachersSignIn').hidden = true;
     get('headTeachersPage').textContent = `กำลังโหลดหน้า ${pageNumber}`;
     say('headTeachersMessage', ''); controls();
     let profileRequest = true;
@@ -452,7 +441,7 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
       images.reset(); rows = []; loaded = false; totalItems = totalPages = 0; renderPagination();
       container.replaceChildren();
       get('headTeachersPage').textContent = `หน้า ${pageNumber} · โหลดไม่สำเร็จ`;
-      get('headTeachersRetry').hidden = false; say('headTeachersMessage', errorText(error), 'error');
+      say('headTeachersMessage', errorText(error), 'error');
       if (record) {
         needsRead = true;
         say('headTeacherMessage', editing ? 'โหลดข้อมูลล่าสุดไม่ได้ ร่างเดิมยังอยู่ กรุณาลองโหลดอีกครั้งก่อนบันทึก'
@@ -495,11 +484,10 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
       } });
   }
   for (const id of ['headTeacherClose', 'headTeacherDismiss', 'headTeacherEditorClose']) get(id).addEventListener('click', () => discard(() => closeDetail()));
-  get('headTeacherRetry').addEventListener('click', () => readRecord());
   get('headTeacherCancel').addEventListener('click', () => discard(() => {
     ++editorSequence; catalogLoading = catalogReady = false; majors = [];
     editing = false; baseline = null; form.reset(); clearErrors(); say('headTeacherMessage', 'ยกเลิกการแก้ไขแล้ว'); controls();
-    say('headTeacherCatalogNote', ''); get('headTeacherCatalogRetry').hidden = true;
+    say('headTeacherCatalogNote', '');
     (recordAvailable ? get('headTeacherEdit') : get('headTeacherClose')).focus();
   }));
   get('headTeacherEdit').addEventListener('click', beginEdit);
@@ -530,7 +518,7 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
       record = { ...result.data }; editing = false; baseline = null; form.reset(); saving = false;
       toast('บันทึกข้อมูลอาจารย์แล้ว', 'success');
       ++editorSequence; catalogLoading = catalogReady = false; majors = [];
-      say('headTeacherMessage', ''); say('headTeacherCatalogNote', ''); get('headTeacherCatalogRetry').hidden = true;
+      say('headTeacherMessage', ''); say('headTeacherCatalogNote', '');
       const refresh = loadPage(pageNumber, applied, true), refreshTicket = sequence;
       const refreshed = await refresh;
       if (!current(refreshTicket, token)) return;
@@ -553,7 +541,6 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
           if (!Object.hasOwn(body, key) || !(error.data?.field === key || error.message?.includes(key) || key === 'major' && /สาขา|Catalog/.test(error.message || ''))) continue;
           const message = error.data?.field === key ? error.message : key === 'major' ? 'กรุณาเลือกสาขาจาก Catalog ปัจจุบัน แล้วลองบันทึกอีกครั้ง' : `กรุณาตรวจสอบ${label}`;
           get(id).setCustomValidity(message); get(id).setAttribute('aria-invalid', 'true'); get(errorId).textContent = message;
-          if (key === 'major') get('headTeacherCatalogRetry').hidden = false;
         }
       }
       const message = !error.status || error.status >= 500
@@ -576,7 +563,7 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
     ++sequence; images.reset(); listLoading = loaded = false; rows = []; pageNumber = 1; totalItems = totalPages = 0; applied = selectedFilters();
     renderPagination();
     closeDetail(false); container.replaceChildren(node('p', 'กำลังรอคำค้นหาล่าสุด...', 'head-empty'));
-    get('headTeachersRetry').hidden = true; get('headTeachersPage').textContent = '';
+    get('headTeachersPage').textContent = '';
     say('headTeachersMessage', ''); controls();
     searchTimer = target.setTimeout(applyFilters, 350);
   }
@@ -588,12 +575,8 @@ export function mountDepartmentHeadTeachers({ document, storage, location,
     if (editing || saving || modalOpen) return;
     get('headTeachersQuery').value = ''; applyFilters(); get('headTeachersQuery').focus();
   });
-  get('headTeacherCatalogRetry').addEventListener('click', loadOptions);
-  get('headTeachersCatalogRetry').addEventListener('click', loadFilterOptions);
-  get('headTeachersSummaryRetry').addEventListener('click', loadSummary);
   for (const id of ['headTeachersMajor', 'headTeachersStatus']) get(id).addEventListener('change', applyFilters);
   get('headTeachersClear').addEventListener('click', () => { if (editing || saving || modalOpen) return; filterForm.reset(); applyFilters(); });
-  get('headTeachersRetry').addEventListener('click', () => loadPage(pageNumber, applied, true));
   get('headTeacherReload').addEventListener('click', () => readRecord(true));
   get('headTeachersPageSize').addEventListener('change', () => {
     const value = Number(get('headTeachersPageSize').value);

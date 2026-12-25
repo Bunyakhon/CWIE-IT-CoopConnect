@@ -12,6 +12,28 @@
 }
 :is(#panel-job-matching, .student-job-modal) .job-matching-modes button[aria-busy="true"] { background: var(--surface); color: var(--primary); }
 :is(#panel-job-matching, .student-job-modal) .job-matching-modes button:disabled { opacity: .55; cursor: not-allowed; }
+#panel-job-matching #studentRecommendationModes { gap: 8px; padding: 6px; }
+#panel-job-matching #studentRecommendationModes [data-mode="skills"] { --match-accent: var(--primary); }
+#panel-job-matching #studentRecommendationModes [data-mode="resume"] { --match-accent: var(--color-success); }
+#panel-job-matching #studentRecommendationModes [data-mode="combined"] { --match-accent: #633e89; }
+#panel-job-matching #studentRecommendationModes button {
+  display: inline-flex; justify-content: center; align-items: center; gap: 8px; flex: 1 1 9rem;
+  min-width: 0; min-height: 44px; white-space: normal; overflow-wrap: anywhere;
+  color: var(--match-accent); background: var(--surface); border-color: var(--border);
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+#panel-job-matching #studentRecommendationModes button:hover:not(:disabled):not([aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--match-accent) 8%, var(--surface)); border-color: var(--match-accent);
+}
+#panel-job-matching #studentRecommendationModes button[aria-pressed="true"] {
+  background: var(--match-accent); border-color: var(--match-accent); color: var(--white); font-weight: 700;
+}
+#panel-job-matching #studentRecommendationModes button:focus-visible { outline: 3px solid var(--focus-ring, var(--primary)); outline-offset: 2px; }
+#panel-job-matching #studentRecommendationModes button[aria-busy="true"] { border-style: dashed; border-color: currentColor; opacity: 1; cursor: progress; }
+@media (prefers-reduced-motion: reduce) {
+  #panel-job-matching #studentRecommendationModes button { transition: none; }
+  #panel-job-matching #studentRecommendationModes .fa-spin { animation: none; }
+}
 :is(#panel-job-matching, .student-job-modal) :is(button, summary, a):focus-visible,
 #resumeWorkspace .resume-file-picker:focus-within { outline: 3px solid var(--primary); outline-offset: 3px; }
 :is(#panel-job-matching, .student-job-modal) .job-matching-method { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; }
@@ -82,7 +104,7 @@
 #resumeWorkspace .resume-saved-file:not([data-status="ready"]):not([data-status="failed"]) #resumeSavedStatus { color: var(--muted); }
 #resumeWorkspace .resume-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; }
 #resumeWorkspace .resume-actions button { flex: 1 0 auto; min-height: 44px; padding: 10px 14px; font-size: .875rem; }
-#resumeWorkspace :is(.resume-actions button, #uploadResumeBtn, #resumeCancelReplace, #resumeReload, .resume-file-label, .resume-clear-file) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; word-break: normal; }
+#resumeWorkspace :is(.resume-actions button, #uploadResumeBtn, #resumeCancelReplace, .resume-file-label, .resume-clear-file) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; word-break: normal; }
 #resumeWorkspace .resume-actions .resume-delete { color: var(--white); background: var(--color-danger); border-color: var(--color-danger); }
 #resumeWorkspace .resume-actions .resume-delete:hover:not(:disabled) { color: var(--white); background: var(--color-danger-hover); border-color: var(--color-danger-hover); }
 #resumeWorkspace button:disabled { opacity: .55; cursor: not-allowed; }
@@ -94,7 +116,7 @@
 #resumeWorkspace .resume-file-summary strong { font-size: .88rem; }
 #resumeWorkspace .resume-file-summary span { display: block; font-size: .78rem; }
 #resumeWorkspace .resume-clear-file { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); }
-#resumeWorkspace #uploadResumeBtn, #resumeWorkspace #resumeCancelReplace, #resumeWorkspace #resumeReload { margin: 0; min-height: 44px; font-size: .875rem; }
+#resumeWorkspace #uploadResumeBtn, #resumeWorkspace #resumeCancelReplace { margin: 0; min-height: 44px; font-size: .875rem; }
 #resumeWorkspace .resume-cleanup { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: .85rem; }
 #resumeWorkspace [hidden] { display: none !important; }
 .resume-preview-modal { width: min(960px, 96vw); }

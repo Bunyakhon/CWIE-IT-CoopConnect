@@ -107,7 +107,7 @@ export function mountStaffDocuments({ document, storage, location, me = getCurre
       if (!rows.length && offset > 0) { offset = Math.max(0, offset - PAGE_SIZE); fetching = false; return refresh(); }
       get('staffDocumentPagination').hidden = data.total <= PAGE_SIZE; hasNext = offset + PAGE_SIZE < data.total; renderRows(rows); get('staffPage').textContent = `หน้า ${offset / PAGE_SIZE + 1} · ${data.total} คำร้อง`;
       say(rows.length ? `พบ ${data.total} คำร้อง` : 'ยังไม่มีคำร้องตรงกับตัวกรอง'); return true;
-    } catch (error) { if (!handle(error) && live()) { say('โหลดคำร้องไม่สำเร็จ กรุณาลองใหม่', true); const state = node('div', undefined, 'staff-list-state'), retry = node('button', 'ลองโหลดคิวอีกครั้ง', 'teacher-button'); retry.type = 'button'; retry.addEventListener('click', refresh); state.append(node('p', 'ยังโหลดข้อมูลไม่ได้ ตัวกรองที่เลือกยังคงอยู่'), retry); get('staffDocumentList').replaceChildren(state); } return false; }
+    } catch (error) { if (!handle(error) && live()) { say('โหลดคำร้องไม่สำเร็จ กรุณาลองใหม่', true); const state = node('div', undefined, 'staff-list-state'); state.append(node('p', 'ยังโหลดข้อมูลไม่ได้ ตัวกรองที่เลือกยังคงอยู่')); get('staffDocumentList').replaceChildren(state); } return false; }
     finally { fetching = false; controls(); }
   }
   function renderDetail(data) {
@@ -199,7 +199,7 @@ export function mountStaffDocuments({ document, storage, location, me = getCurre
         document.dispatchEvent(new CustomEvent('staff:coop-document-changed', { detail: { id } }));
         toast('บันทึกเอกสารแล้ว', 'success'); clearPreview();
         const results = await Promise.all([refresh(), openDetail(id)]);
-        if (results.some(result => !result) && live()) toast('บันทึกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณารีเฟรช', 'warning');
+        if (results.some(result => !result) && live()) toast('บันทึกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณาเปิดรายละเอียดอีกครั้ง', 'warning');
         return true;
       } catch (error) {
         if (handle(error) || !live()) return true;
@@ -238,7 +238,7 @@ export function mountStaffDocuments({ document, storage, location, me = getCurre
         await responseSave(id, body, correcting); if (!live()) return true;
         toast('บันทึกผลตอบกลับแล้ว', 'success'); clearPreview();
         const results = await Promise.all([refresh(), openDetail(id)]);
-        if (results.some(result => !result) && live()) toast('บันทึกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณารีเฟรช', 'warning');
+        if (results.some(result => !result) && live()) toast('บันทึกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณาเปิดรายละเอียดอีกครั้ง', 'warning');
         return true;
       } catch (error) {
         if (handle(error) || !live()) return true;
@@ -255,7 +255,7 @@ export function mountStaffDocuments({ document, storage, location, me = getCurre
     confirm({ variant: 'warning', title: 'ยกเลิกหนังสือส่งตัวฉบับเดิม', message: `ยกเลิก v${version} เพื่อแก้ผลตอบรับ ฉบับนี้จะไม่ใช่ฉบับปัจจุบัน ประวัติและไฟล์เดิมยังอยู่ หลังยกเลิกให้บันทึกผลตอบรับจริงล่าสุดก่อนสร้างร่างใหม่`, reasonLabel: 'เหตุผลที่จำเป็น', reasonMaxLength: 2000, returnFocus: get('staffPlacementRecover'), fallbackFocus: get('staffDetailHeading'), onClose: () => { modalOpen = false; controls(); }, onConfirm: async reason => {
       if (!live() || submitting) return;
       submitting = true; controls();
-      try { await recover(id, { version, reason }); if (!live()) return; editorBaseline = null; document.dispatchEvent(new CustomEvent('staff:coop-document-changed', { detail: { id } })); const results = await Promise.all([refresh(), openDetail(id)]); toast(results.every(Boolean) ? 'ยกเลิกฉบับเดิมแล้ว กรุณาบันทึกผลตอบรับจริงล่าสุดพร้อมเหตุผล' : 'ยกเลิกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณารีเฟรช', results.every(Boolean) ? 'success' : 'warning'); }
+      try { await recover(id, { version, reason }); if (!live()) return; editorBaseline = null; document.dispatchEvent(new CustomEvent('staff:coop-document-changed', { detail: { id } })); const results = await Promise.all([refresh(), openDetail(id)]); toast(results.every(Boolean) ? 'ยกเลิกฉบับเดิมแล้ว กรุณาบันทึกผลตอบรับจริงล่าสุดพร้อมเหตุผล' : 'ยกเลิกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณาเปิดรายละเอียดอีกครั้ง', results.every(Boolean) ? 'success' : 'warning'); }
       catch (error) { if (handle(error) || !live()) return; if (error.status === 409) { editorBaseline = null; await openDetail(id); toast(errorMessage(error), 'warning'); return; } throw error; }
       finally { submitting = false; controls(); }
     } });
@@ -347,7 +347,6 @@ function mountStaffWorkspace({ document, target, sessionReady }) {
   }
   function controls() {
     get('staffOverviewQueues').setAttribute('aria-busy', String(overviewBusy));
-    for (const retry of get('staffOverview').querySelectorAll('[data-overview-retry]')) retry.disabled = !authorized || !live() || overviewBusy;
   }
   function navigate(focus = false) {
     let hash; try { hash = decodeURIComponent(target.location.hash.slice(1)); } catch { hash = ''; }
@@ -433,25 +432,23 @@ function mountStaffWorkspace({ document, target, sessionReady }) {
   function overviewError(root, key) {
     const error = node('div', undefined, 'staff-overview-error'), text = node('p', key === 'summary' ? 'ยังโหลดสรุปคำร้องและเอกสารไม่ได้' : 'ยังโหลดคิวงานนี้ไม่ได้'); text.setAttribute('role', 'alert');
     text.prepend(overviewIcon('circle-exclamation'));
-    const retry = node('button', 'ลองอีกครั้ง', 'teacher-button'); retry.type = 'button'; retry.dataset.overviewRetry = key;
-    retry.prepend(overviewIcon('arrow-rotate-right')); retry.addEventListener('click', () => refreshOverview(key));
-    error.append(text, retry); root.replaceChildren(error);
+    error.append(text); root.replaceChildren(error);
   }
-  async function refreshOverview(section = null) {
+  async function refreshOverview() {
     if (!authorized || !live() || overviewBusy) return;
     overviewBusy = true; const ticket = ++overviewSerial; controls();
-    prepareOverview(); say('staffOverviewMessage', section ? 'กำลังโหลดส่วนที่เลือก...' : 'กำลังโหลดภาพรวม...');
-    const selected = overviewSections.filter(item => section === null || item.key === section);
-    for (const item of selected) {
+    prepareOverview(); say('staffOverviewMessage', 'กำลังโหลดภาพรวม...');
+
+    for (const item of overviewSections) {
       const root = item.key === 'summary' ? get('staffOverviewDocumentsSummary') : queueCards.get(item.key).body;
       root.setAttribute('aria-busy', 'true'); root.replaceChildren(node('p', 'กำลังโหลดข้อมูล...', 'staff-overview-loading'));
     }
-    const results = await Promise.allSettled(selected.map(item => Promise.resolve().then(item.load)));
+    const results = await Promise.allSettled(overviewSections.map(item => Promise.resolve().then(item.load)));
     if (!live() || ticket !== overviewSerial) { overviewBusy = false; controls(); return; }
     const denied = results.find(result => result.status === 'rejected' && [401, 403].includes(result.reason.status));
     if (denied) { accessError(denied.reason); overviewBusy = false; say('staffOverviewMessage', 'ไม่มีสิทธิ์โหลดภาพรวม กรุณาเข้าสู่ระบบใหม่', true); controls(); return; }
     results.forEach((result, index) => {
-      const queue = selected[index], root = queue.key === 'summary' ? get('staffOverviewDocumentsSummary') : queueCards.get(queue.key).body;
+      const queue = overviewSections[index], root = queue.key === 'summary' ? get('staffOverviewDocumentsSummary') : queueCards.get(queue.key).body;
       root.removeAttribute('aria-busy');
       try {
         if (result.status !== 'fulfilled') throw result.reason;
@@ -469,7 +466,7 @@ function mountStaffWorkspace({ document, target, sessionReady }) {
       }
     });
     overviewBusy = false; overviewLoaded = true;
-    say('staffOverviewMessage', overviewFailures.size ? 'บางส่วนยังโหลดไม่สำเร็จ กรุณาลองอีกครั้งในส่วนนั้น' : `อัปเดตข้อมูลแล้ว · ${date(new Date().toISOString())}`, !!overviewFailures.size); controls();
+    say('staffOverviewMessage', overviewFailures.size ? 'บางส่วนยังโหลดไม่สำเร็จ กรุณาเปิดภาพรวมอีกครั้ง' : `อัปเดตข้อมูลแล้ว · ${date(new Date().toISOString())}`, !!overviewFailures.size); controls();
   }
   controls(); navigate();
   sessionReady.then(profile => {

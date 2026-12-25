@@ -2,6 +2,7 @@ import { revealNavigationItem } from '../ui/navigationScroll.js';
 import { getCurrentTeacher } from '../api/teacherProjectAdvisor.api.js';
 import { getRoleToken } from '../auth/roleAuthStorage.js';
 import { mountTeacherSidebar } from './teacherSidebar.js';
+import { showConfirmModal } from '../ui/feedback.js';
 
 // Navigation owns visibility only. Workflow modules keep their DOM, state and lifecycle.
 const mounted = new WeakMap();
@@ -36,7 +37,7 @@ const iconPaths = {
   [headPath]: 'M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4',
 };
 
-export function mountTeacherNavigation({ document, target = window, me = getCurrentTeacher, getToken = () => getRoleToken('teacher') } = {}) {
+export function mountTeacherNavigation({ document, target = window, me = getCurrentTeacher, getToken = () => getRoleToken('teacher'), confirm = showConfirmModal } = {}) {
   if (document.body.dataset.workflowRole !== 'teacher') return;
   if (mounted.has(document)) return mounted.get(document);
   const nav = document.querySelector('.sidebar-menu');
@@ -48,6 +49,7 @@ export function mountTeacherNavigation({ document, target = window, me = getCurr
   const header = document.querySelector('.navbar'), mobile = target.matchMedia('(max-width: 767px)');
   let drawerOpen = false;
   let active = null, pendingFocus = false;
+  let appointmentDeparture = null;
   let modalOpen = document.body.classList.contains('has-app-modal');
   const headMenu = document.getElementById('teacherHeadWorkspaceMenu');
   const headLink = headMenu?.querySelector('a');
@@ -123,17 +125,85 @@ export function mountTeacherNavigation({ document, target = window, me = getCurr
     if (link) revealLink(link);
   }
 
+  function viewForHash(hash) {
+    const view = hash.slice(1);
+    return views.includes(view) ? view : views[0];
+  }
+
+  function supervisionDeparture(destination) {
+    if (!['supervisionScheduling', 'supervisionResults'].includes(active) || destination === active || !getToken()) return null;
+    const detail = { resultDraft: false, busy: false };
+    const allowed = document.dispatchEvent(new target.CustomEvent('teacher:check-supervision-draft', { cancelable: true, detail }));
+    return allowed ? null : detail;
+  }
+
+  function restoreAppointmentHash() {
+    // Hashchange/Back/Forward has already moved the history cursor. Cancel in
+    // place: neither push another entry nor trigger a compensating hashchange.
+    if (['supervisionScheduling', 'supervisionResults'].includes(active) && target.location.hash !== `#${active}`) {
+      target.history.replaceState(target.history.state, '', `#${active}`);
+    }
+    pendingFocus = false;
+  }
+
+  function confirmAppointmentDeparture(proceed, opener, { resultDraft }) {
+    const token = getToken();
+    if (!token || appointmentDeparture) return;
+    const decision = { token, accepted: false };
+    appointmentDeparture = decision;
+    const desktopOpener = drawerOpen ? null : opener;
+    setDrawer(false);
+    decision.close = confirm({
+      title: resultDraft ? 'ออกจากหน้าที่มีร่างผลนิเทศ?' : 'ออกจากหน้านัดนิเทศโดยไม่บันทึก?',
+      message: resultDraft ? 'ร่างที่ยังไม่ได้บันทึกจะไม่ย้ายไปหน้าอื่น เลือกอยู่หน้าเดิมเพื่อเก็บร่าง หรือทิ้งร่างแล้วออก'
+        : 'ยังมีร่างนัดนิเทศที่ไม่ได้บันทึก เลือกอยู่หน้าเดิมเพื่อเก็บร่างไว้ หรือทิ้งร่างแล้วออกจากหน้านี้',
+      confirmLabel: 'ทิ้งร่างและออก', cancelLabel: 'อยู่หน้าเดิม',
+      returnFocus: () => !decision.accepted && token === getToken() ? desktopOpener : null,
+      fallbackFocus: () => token === getToken() ? document.getElementById(panels[active])?.querySelector('h1, h2') || main : null,
+      onConfirm: () => { decision.accepted = token === getToken(); },
+      onClose: () => {
+        if (appointmentDeparture !== decision) return;
+        appointmentDeparture = null;
+        // Security-driven exit is not a user-requested workspace transition.
+        if (token !== getToken()) return;
+        if (decision.accepted) proceed();
+        else restoreAppointmentHash();
+      },
+    });
+  }
+
+  function cancelAppointmentDeparture() {
+    const pending = appointmentDeparture;
+    appointmentDeparture = null;
+    pending?.close?.();
+  }
+
   function sync({ focus = false } = {}) {
+    pendingFocus ||= focus;
+    if (appointmentDeparture) return;
+    const requestedHash = target.location.hash;
+    const selected = viewForHash(requestedHash);
+    const guard = supervisionDeparture(selected);
+    if (guard?.busy) { restoreAppointmentHash(); return; }
+    if (document.body.classList.contains('has-app-modal')) return;
+    if (guard) {
+      confirmAppointmentDeparture(() => {
+        if (target.location.hash === requestedHash) renderView(selected);
+        else sync({ focus: true }); // A later history move needs its own decision.
+      }, null, guard);
+      return;
+    }
+    renderView(selected);
+  }
+
+  function renderView(selected) {
     for (const link of nav.querySelectorAll('a.sidebar-item')) {
       const href = link.getAttribute('href');
       // Keep the original capability-controlled element and its hidden property.
       if ((href === '#own-account' || href === adminPath) && link.parentElement !== accounts) accounts.append(link);
       decorate(link);
     }
-    const hash = target.location.hash.slice(1);
-    const selected = views.includes(hash) ? hash : views[0];
     const panel = document.getElementById(panels[selected]);
-    pendingFocus ||= focus;
     // Account content can arrive after navigation, and workflows can bind while hidden.
     if (!panel || document.body.classList.contains('has-app-modal')) return;
     const changed = active !== selected;
@@ -168,13 +238,39 @@ export function mountTeacherNavigation({ document, target = window, me = getCurr
     const link = event.target.closest('a.sidebar-item, a[data-teacher-view]');
     if (!link || (!nav.contains(link) && !main.contains(link)) || link.hidden) return;
     const href = link.getAttribute('href');
-    if (!views.some(id => href === `#${id}`)) return;
     if (event.type === 'click' && (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
+    const externalWorkspace = nav.contains(link) && (href === adminPath || href === headPath);
+    const selected = views.find(id => href === `#${id}`);
+    if (!selected && !externalWorkspace) return;
+    if (externalWorkspace) {
+      if (event.defaultPrevented) return;
+      const guard = supervisionDeparture(href);
+      if (!guard) return;
+      event.preventDefault();
+      if (guard.busy || document.body.classList.contains('has-app-modal')) return;
+      const originalHash = target.location.hash;
+      confirmAppointmentDeparture(() => {
+        if (target.location.hash !== originalHash) return sync({ focus: true });
+        if (!link.isConnected || link.closest('[hidden]') || link.getAttribute('href') !== href
+          || (href === headPath && verifiedHeadToken !== getToken())) return;
+        target.location.assign(href);
+      }, link, guard);
+      return;
+    }
     event.preventDefault();
     if (document.body.classList.contains('has-app-modal')) return;
-    setDrawer(false);
-    if (target.location.hash !== href) target.location.hash = href;
-    sync({ focus: true });
+    const originalHash = target.location.hash;
+    const commit = () => {
+      if (target.location.hash !== originalHash) return sync({ focus: true });
+      setDrawer(false);
+      if (target.location.hash !== href) target.location.hash = href;
+      pendingFocus = true;
+      renderView(selected);
+    };
+    const guard = supervisionDeparture(selected);
+    if (guard?.busy) return;
+    if (guard) confirmAppointmentDeparture(commit, link, guard);
+    else commit();
   }
   const onHash = () => { setDrawer(false); sync({ focus: true }); };
   const onFocus = event => {
@@ -236,11 +332,17 @@ export function mountTeacherNavigation({ document, target = window, me = getCurr
   observer.observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
   observer.observe(main, { childList: true });
   observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  target.addEventListener('storage', () => { if (verifiedHeadToken !== getToken()) hideHeadNavigation(); });
-  document.addEventListener('teacher:coop-session-invalid', hideHeadNavigation);
-  target.addEventListener('focus', loadHeadNavigation);
+  const checkDepartureSession = () => {
+    if (appointmentDeparture && appointmentDeparture.token !== getToken()) cancelAppointmentDeparture();
+  };
+  target.addEventListener('storage', () => {
+    checkDepartureSession();
+    if (verifiedHeadToken !== getToken()) hideHeadNavigation();
+  });
+  document.addEventListener('teacher:coop-session-invalid', () => { cancelAppointmentDeparture(); hideHeadNavigation(); });
+  target.addEventListener('focus', () => { checkDepartureSession(); loadHeadNavigation(); });
   target.addEventListener('pageshow', event => { if (event.persisted) loadHeadNavigation(); });
-  target.addEventListener('pagehide', () => { setDrawer(false); hideHeadNavigation(); });
+  target.addEventListener('pagehide', () => { cancelAppointmentDeparture(); setDrawer(false); hideHeadNavigation(); });
   const controller = { sync, ready: loadHeadNavigation() };
   mounted.set(document, controller);
   setDrawer(false); sync();

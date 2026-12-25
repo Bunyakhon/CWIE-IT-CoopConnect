@@ -1,4 +1,5 @@
 import { adminRequest } from '../api/superAdmin.api.js';
+import { readWithRecovery } from '../api/readWithRecovery.js';
 import { revealNavigationItem } from '../ui/navigationScroll.js';
 import { getRoleToken, getApplicationAdminToken, clearApplicationAdminSession } from '../auth/roleAuthStorage.js';
 import { showToast, showConfirmModal } from '../ui/feedback.js';
@@ -100,7 +101,9 @@ export function mountSuperAdmin({ document, target = window, request = adminRequ
     if (writing || active !== 'accounts') return;
     clearConsentDocuments();
     const ticket = ++detailSerial; selected = null; management.invalidate(); directory.detailLoading();
-    try { const result = await request(`/accounts/${type}/${id}`); if (ticket !== detailSerial || active !== 'accounts' || getToken() !== token) return; selected = result; directory.detailReady(result.data, fields(result.data), catalogue);
+    const session = token;
+    const currentDetail = () => ticket === detailSerial && active === 'accounts' && getToken() === session;
+    try { const result = await readWithRecovery(() => request(`/accounts/${type}/${id}`), currentDetail); if (!currentDetail()) return; selected = result; directory.detailReady(result.data, fields(result.data), catalogue);
       get('adminEditAccount').hidden = !has('accounts.write'); get('adminToggleAccount').hidden = !has('accounts.status'); get('adminToggleAccount').textContent = result.data.active ? 'ปิดใช้งานบัญชี' : 'เปิดใช้งานบัญชี';
       const teacherRecovery = type === 'teacher' && !result.data.active;
       get('adminRecoverTeacher').hidden = !teacherRecovery || !has('accounts.read') || !has('accounts.status');
@@ -121,7 +124,7 @@ export function mountSuperAdmin({ document, target = window, request = adminRequ
           isLive: () => getToken() === token && ticket === detailSerial && active === 'accounts' && has('student-consent-documents.read') }); consentDocuments.load();
       }
       management.controls(); get('adminAccountNotice').textContent = type === 'student' ? 'แก้ไขเฉพาะชื่อไทยของบัญชีพร้อมเพิ่ม Profile Revision; ข้อมูล Profile อื่นคงใช้ owner workflow / Draft / If-Match เดิม' : 'ใช้บัญชีเดิม แยก Head flag และ Super Admin membership; ไม่ย้ายตัวตนข้าม Actor'; get('adminAccountDetail').focus();
-    } catch (error) { if (ticket === detailSerial) { directory.detailError(error, () => openAccount(type, id)); failure(error); } }
+    } catch (error) { if (currentDetail()) { directory.detailError(error); failure(error); } }
   }
   async function load() {
     directory.close();
@@ -147,7 +150,7 @@ export function mountSuperAdmin({ document, target = window, request = adminRequ
         if (recent.status === 'rejected') { status('โหลดข้อมูลสรุปแล้ว แต่ประวัติยังไม่พร้อม กรุณาลองอีกครั้ง', true); return; }
       } else if (current === 'accounts') {
         const query = tabs.params(page);
-        const result = await request('/accounts?' + query); if (!live()) return;
+        const result = await readWithRecovery(() => request('/accounts?' + query), live); if (!live()) return;
         directory.rows(result); page = result.page; paging('adminPrevious', 'adminNext', 'adminPage', result);
       } else if (current === 'permissions') {
         if (!catalogue) throw Object.assign(Error('Permission catalogue unavailable'), { status: 503 });
@@ -346,7 +349,6 @@ export function mountSuperAdmin({ document, target = window, request = adminRequ
   get('adminChangePassword').addEventListener('click', () => { if (!me) return; const current = me; beginEdit('เปลี่ยนรหัสผ่านของฉัน', 'ใช้รหัสผ่านเฉพาะบัญชีอย่างน้อย 14 ตัวอักษร เปลี่ยนแล้วต้องเข้าสู่ระบบใหม่', [{ key: 'new_password', label: 'รหัสผ่านใหม่', type: 'password', required: true, max: 72 }, { key: 'confirm_password', label: 'ยืนยันรหัสผ่านใหม่', type: 'password', required: true, max: 72 }], (password, values) => request('/me/password', { method: 'POST', version: current.version, body: { password, confirmed: true, new_password: values.new_password } })); });
   get('adminSearch').addEventListener('submit', event => { event.preventDefault(); if (writing) return; page = 1; me && catalogue ? load() : boot(); });
   get('adminSearchReset').addEventListener('click', () => { if (writing) return; get('adminSearch').reset(); page = 1; me && catalogue ? load() : boot(); });
-  get('adminAccountsRetry').addEventListener('click', () => me && catalogue ? load() : boot());
   for (const id of ['adminRole', 'adminMajor', 'adminYear', 'adminDepartment', 'adminPosition', 'adminActive']) get(id).addEventListener('change', () => { if (writing || active !== 'accounts') return; page = 1; me && catalogue ? load() : boot(); });
   get('adminAuditSearch').addEventListener('submit', event => { event.preventDefault(); auditPage = 1; load(); });
   get('adminAuditReset').addEventListener('click', () => { get('adminAuditSearch').reset(); auditPage = 1; load(); });

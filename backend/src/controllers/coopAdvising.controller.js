@@ -1,3 +1,5 @@
+const { messages } = require('../services/coopAdvisorAssignmentPolicy');
+
 function createCoopAdvisingController(service, { admin = false } = {}) {
   const context = req => ({ role: admin ? 'super_admin' : req.user.role, claims: req.user });
   const handle = (action, created = false) => async (req, res) => {
@@ -9,8 +11,9 @@ function createCoopAdvisingController(service, { admin = false } = {}) {
       const status = missing ? 503 : ['23503', '23505', '40001', '40P01', '55P03'].includes(pg) ? 409
         : error.name === 'SequelizeUniqueConstraintError' ? 409 : ['23514', '22P02'].includes(pg) || error.name === 'SequelizeValidationError' ? 400
           : [400, 401, 403, 404, 409, 503].includes(error.status) ? error.status : 500;
-      res.status(status).json({ success: false, code: missing ? 'WEEK5_ACTIVATION_REQUIRED' : `WEEK5_${status}`,
-        message: missing ? 'Week 5 schema activation is required' : error.status ? error.message : status === 409 ? 'ข้อมูลเปลี่ยนหรือมีข้อมูลอ้างอิง กรุณาโหลดสถานะล่าสุด' : status === 400 ? 'ข้อมูลไม่ผ่านข้อกำหนด' : 'ไม่สามารถดำเนินการ Week 5 ได้' });
+      const advisorCode = Object.hasOwn(messages, error.code) || error.code === 'ADVISOR_CONFIRMED';
+      res.status(status).json({ success: false, code: missing ? 'WEEK5_ACTIVATION_REQUIRED' : advisorCode ? error.code : `WEEK5_${status}`,
+        message: missing ? 'บริการจัดสรรอาจารย์ยังไม่พร้อม กรุณาติดต่อผู้ดูแลระบบ' : error.status ? error.message : status === 409 ? 'ข้อมูลเปลี่ยนหรือมีข้อมูลอ้างอิง กรุณาโหลดสถานะล่าสุด' : status === 400 ? 'ข้อมูลไม่ผ่านข้อกำหนด' : 'ไม่สามารถดำเนินการ Week 5 ได้' });
     }
   };
   return {

@@ -1,5 +1,6 @@
 import { roleSessionStorage } from "../auth/roleAuthStorage.js";
-import { getCurrentTeacher, getTeacherAdvisorRequests, getTeacherAdvisorRequest, decideTeacherAdvisorRequest, TEACHER_TOKEN_KEY } from "../api/teacherProjectAdvisor.api.js";
+import { getCurrentTeacher, getTeacherAdvisorRequests, getTeacherAdvisorRequest, TEACHER_TOKEN_KEY } from "../api/teacherProjectAdvisor.api.js";
+import { submitTeacherAdvisorCompatibilityDecision } from '../api/coopAdvising.api.js';
 import { mountContentModal, showConfirmModal, showToast, setButtonLoading } from "../ui/feedback.js";
 import { createTeacherListPresentation } from "./teacherListPresentation.js";
 import { mountTeacherSearchToolbar } from './teacherSearchToolbar.js';
@@ -8,10 +9,13 @@ import { teacherStatusBadge } from './teacherStatus.js';
 import { workspaceUi } from './coopWorkspaceUi.js';
 import { mountStaffTeacherActions } from './staffTeacherActions.js';
 import { teacherIcon, decorateTeacherButton } from './teacherUi.js';
+import '../styles/coop_advising.css';
 
 const STATUS_LABELS = { pending: "รอการยืนยัน", confirmed: "ยืนยันรับเป็นที่ปรึกษาแล้ว", rejected: "ปฏิเสธแล้ว", superseded: 'ประวัติคำขอที่มีรายการใหม่แทน' };
+const decisionReady = row => row.status === 'pending' && Number.isSafeInteger(row.version) && row.version > 0;
+const missingVersion = 'ไม่พบรุ่นของคำขอที่แสดง กรุณาโหลดข้อมูลล่าสุดก่อนตัดสินใจ';
 
-export function mountTeacherCoop({ document, storage, location, me = getCurrentTeacher, list = getTeacherAdvisorRequests, detail = getTeacherAdvisorRequest, decide = decideTeacherAdvisorRequest, confirm = showConfirmModal, toast = showToast, loading = setButtonLoading }) {
+export function mountTeacherCoop({ document, storage, location, me = getCurrentTeacher, list = getTeacherAdvisorRequests, detail = getTeacherAdvisorRequest, decide = submitTeacherAdvisorCompatibilityDecision, confirm = showConfirmModal, toast = showToast, loading = setButtonLoading }) {
   const get = id => document.getElementById(id);
   const container = get("teacherRequestList"), message = get("teacherRequestMessage");
   const modern = document.body.dataset.workflowRole === 'teacher', ui = workspaceUi(document);
@@ -20,6 +24,7 @@ export function mountTeacherCoop({ document, storage, location, me = getCurrentT
   let status = "all", offset = 0, hasNext = false, rows = [];
   let listSequence = 0, listState = 'loading';
   let total = 0, summaryLoaded = false, summarySequence = 0;
+  const displayedSession = new WeakMap();
   const summary = modern ? ui.node('div', undefined, 'teacher-advisor-summary') : null, summaryValues = new Map();
   if (summary) {
     const heading = get('advisorRequests').querySelector('.teacher-heading'), symbol = ui.node('span', undefined, 'teacher-workspace-symbol');
@@ -42,31 +47,32 @@ export function mountTeacherCoop({ document, storage, location, me = getCurrentT
   const listView = mountTeacherListView({ document, summary: searchToolbar.summary, menu: 'advisorRequests', label: 'คำขอเป็นที่ปรึกษา', defaultView: modern ? 'table' : 'card', onChange: () => { render(); presentList(); },
     onSort: () => { offset = 0; refresh(); }, onPageSize: () => { offset = 0; refresh(); } });
   const pageNumbers = modern ? ui.node('nav', undefined, 'teacher-page-numbers') : null;
-  if (pageNumbers) { pageNumbers.setAttribute('aria-label', 'หน้าคำขอเป็นที่ปรึกษา'); get('teacherPageNumber').after(pageNumbers); }
+  if (pageNumbers) { pageNumbers.setAttribute('aria-label', 'หน้าคำขอเป็นที่ปรึกษา'); get('teacherPageNumber').tabIndex = -1; get('teacherPageNumber').after(pageNumbers); }
   const overlay = document.createElement('div'); overlay.className = 'app-confirm-overlay teacher-coop-detail-overlay'; overlay.hidden = true;
-  overlay.innerHTML = `<section class="app-confirm-modal teacher-coop-detail teacher-coop-detail-modal" role="dialog" aria-modal="true" aria-labelledby="teacherAdvisorDetailHeading" tabindex="-1" hidden><header class="teacher-coop-detail-header"><h2 id="teacherAdvisorDetailHeading">รายละเอียดคำขอเป็นที่ปรึกษา</h2><button type="button" class="teacher-button" aria-label="ปิดรายละเอียดคำขอ">ปิด ×</button></header><div class="teacher-coop-detail-scroll" tabindex="0" role="region" aria-label="ข้อมูลคำขอเป็นที่ปรึกษา"><p role="status" aria-live="polite"></p><button type="button" class="teacher-button" hidden>ลองโหลดอีกครั้ง</button><div class="teacher-advisor-detail-body"></div></div><footer class="teacher-coop-detail-footer"></footer></section>`;
-  const panel = overlay.firstElementChild, close = panel.querySelector('header button'), detailMessage = panel.querySelector('p'), detailRetry = panel.querySelector('.teacher-coop-detail-scroll button'), detailBody = panel.querySelector('.teacher-advisor-detail-body'), detailActions = panel.querySelector('footer');
+  overlay.innerHTML = `<section class="app-confirm-modal teacher-coop-detail teacher-coop-detail-modal" role="dialog" aria-modal="true" aria-labelledby="teacherAdvisorDetailHeading" tabindex="-1" hidden><header class="teacher-coop-detail-header"><h2 id="teacherAdvisorDetailHeading">รายละเอียดคำขอเป็นที่ปรึกษา</h2><button type="button" class="teacher-button" aria-label="ปิดรายละเอียดคำขอ">ปิด ×</button></header><div class="teacher-coop-detail-scroll" tabindex="0" role="region" aria-label="ข้อมูลคำขอเป็นที่ปรึกษา"><p role="status" aria-live="polite"></p><div class="teacher-advisor-detail-body"></div></div><footer class="teacher-coop-detail-footer"></footer></section>`;
+  const panel = overlay.firstElementChild, close = panel.querySelector('header button'), detailMessage = panel.querySelector('p'), detailBody = panel.querySelector('.teacher-advisor-detail-body'), detailActions = panel.querySelector('footer');
   const detailModal = mountContentModal({ document, overlay, panel, initialFocus: close, canClose: () => !submitting && !modalOpen,
     returnFocus: () => detailOpener, fallbackFocus: () => get('advisorRequestHeading'),
     onClose: () => { detailVersion++; detailBusy = false; detailId = null; detailBody.replaceChildren(); detailActions.replaceChildren(); controls(); } });
   close.addEventListener('click', () => detailModal.close());
-  detailRetry.addEventListener('click', () => { if (detailId) openDetail(detailId); });
   async function openDetail(id, opener) {
     if (!authorized || fetching || submitting || modalOpen || detailBusy || !storage.getItem(TEACHER_TOKEN_KEY)) return;
     detailOpener = opener || (detailId === id ? detailOpener : null); detailId = id; detailBusy = true; const ticket = ++detailVersion, token = storage.getItem(TEACHER_TOKEN_KEY);
-    detailBody.replaceChildren(); detailActions.replaceChildren(); detailRetry.hidden = true; detailMessage.textContent = 'กำลังโหลดคำขอ...'; detailMessage.setAttribute('role', 'status'); detailModal.open(); controls();
+    detailBody.replaceChildren(); detailActions.replaceChildren(); detailMessage.textContent = 'กำลังโหลดคำขอ...'; detailMessage.setAttribute('role', 'status'); detailModal.open(); controls();
     try {
       const row = await detail(id);
       if (ticket !== detailVersion || !detailModal.isOpen || token !== storage.getItem(TEACHER_TOKEN_KEY)) return;
       if (row?.id !== id || !row.student || !STATUS_LABELS[row.status]) throw Error('Invalid advisor detail');
+      displayedSession.set(row, token);
       const name = `${row.student.first_name} ${row.student.last_name}`, fields = element('dl', '');
       const entries = [['ชื่อ-นามสกุล', name], ['รหัสนักศึกษา', row.student.student_id], ['สาขา', row.student.major], ['ปี / ภาคเรียน', academicPeriodText(row)], ['หัวข้อโครงการ', row.topic], ['สถานะ', STATUS_LABELS[row.status]], ['ส่งคำขอ', date(row.requested_at)], ['ยืนยัน', date(row.confirmed_at)], ['ปฏิเสธ', date(row.rejected_at)], ['เหตุผลปฏิเสธ', row.rejection_reason]];
       if (row.status === 'superseded') entries.push(['มีรายการใหม่แทนเมื่อ', date(row.superseded_at)]);
       for (const [label, value] of entries) fields.append(element('dt', label), element('dd', value || '-'));
-      detailBody.append(fields); if (row.status === 'pending') detailActions.append(requestActions(row, name)); detailMessage.textContent = '';
+      detailBody.append(fields); if (decisionReady(row)) detailActions.append(requestActions(row, name));
+      detailMessage.textContent = row.status === 'pending' && !decisionReady(row) ? missingVersion : '';
     } catch (error) {
       if (ticket !== detailVersion || token !== storage.getItem(TEACHER_TOKEN_KEY)) return;
-      if (!authError(error)) { detailMessage.textContent = errorText(error); detailMessage.setAttribute('role', 'alert'); detailRetry.hidden = false; }
+      if (!authError(error)) { detailMessage.textContent = errorText(error); detailMessage.setAttribute('role', 'alert'); }
     } finally { if (ticket === detailVersion) { detailBusy = false; controls(); } }
   }
   function openTask() {
@@ -93,7 +99,7 @@ export function mountTeacherCoop({ document, storage, location, me = getCurrentT
     get("teacherNext").disabled = busy || !hasNext;
     pageNumbers?.querySelectorAll('button').forEach(button => { button.disabled = busy || button.hasAttribute('aria-current'); });
     container.querySelectorAll("button").forEach(button => { button.disabled = busy; });
-    detailActions.querySelectorAll('button').forEach(button => { button.disabled = busy; }); detailRetry.disabled = busy; close.disabled = submitting || modalOpen;
+    detailActions.querySelectorAll('button').forEach(button => { button.disabled = busy; }); close.disabled = submitting || modalOpen;
     panel.setAttribute('aria-busy', String(detailBusy));
     container.setAttribute("aria-busy", String(fetching || submitting));
   }
@@ -113,7 +119,7 @@ export function mountTeacherCoop({ document, storage, location, me = getCurrentT
     } else if (get("teacherCoopDetail")) get("teacherCoopDetail").hidden = true;
     for (const id of ["teacherCoopStatus", "teacherCoopPrevious", "teacherCoopNext"]) { const node = get(id); if (node) node.disabled = true; }
     rows = [];
-    detailVersion++; detailBusy = false; detailBody.replaceChildren(); detailActions.replaceChildren(); detailRetry.hidden = true;
+    detailVersion++; detailBusy = false; detailBody.replaceChildren(); detailActions.replaceChildren();
     if (detailModal.isOpen) { detailMessage.textContent = 'เซสชันหมดอายุหรือบัญชีไม่มีสิทธิ์ กรุณาเข้าสู่ระบบใหม่'; detailMessage.setAttribute('role', 'alert'); }
     container.replaceChildren();
     get("teacherPageNumber").textContent = "";
@@ -142,7 +148,7 @@ export function mountTeacherCoop({ document, storage, location, me = getCurrentT
     const parsed = new Date(value);
     return Number.isNaN(parsed.getTime()) ? "-" : new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(parsed);
   }
-  function render() {
+  function render({ loading = false } = {}) {
     rowMenu?.close();
     container.replaceChildren();
     const tableMode = listView.view === 'table'; container.classList.toggle('teacher-table-mode', tableMode);
@@ -173,13 +179,16 @@ export function mountTeacherCoop({ document, storage, location, me = getCurrentT
     }
     get("teacherPageNumber").textContent = rows.length ? `หน้า ${offset / listView.pageSize + 1}` : "";
     if (pageNumbers) {
+      const active = document.activeElement;
+      const pageHadFocus = pageNumbers.contains(active) || (loading && [get('teacherPrevious'), get('teacherNext')].includes(active));
       const scratch = ui.node('div'), page = offset / listView.pageSize + 1;
       ui.pager(scratch, { items: rows, pagination: { page, pageSize: listView.pageSize, totalItems: total, totalPages: Math.ceil(total / listView.pageSize) } }, next => {
         if (fetching || submitting || modalOpen || detailBusy) return;
         offset = (next - 1) * listView.pageSize; refresh();
       });
-      get('teacherPageNumber').textContent = scratch.firstElementChild.textContent;
+      get('teacherPageNumber').textContent = loading ? 'กำลังโหลดคำขอ…' : scratch.firstElementChild.textContent;
       pageNumbers.replaceChildren(...[...scratch.querySelector('nav').children].slice(1, -1));
+      if (pageHadFocus) get('teacherPageNumber').focus();
     }
     controls();
   }
@@ -187,7 +196,7 @@ export function mountTeacherCoop({ document, storage, location, me = getCurrentT
     if (table && rowMenu) {
       const more = ui.button('', () => rowMenu.open(more, () => [
         { label: 'ดูรายละเอียด', icon: 'eye', run: () => openDetail(row.id, more) },
-        ...(row.status === 'pending' ? [
+        ...(decisionReady(row) ? [
           { label: 'ยอมรับคำขอ', icon: 'userRoundCheck', tone: 'success', run: () => openDecision(row, 'accept', name, more) },
           { label: 'ปฏิเสธ', icon: 'userRoundX', tone: 'danger', run: () => openDecision(row, 'reject', name, more) },
         ] : []),
@@ -199,7 +208,7 @@ export function mountTeacherCoop({ document, storage, location, me = getCurrentT
     const actions = element('div', '', 'teacher-request-actions'), open = element('button', 'ดูรายละเอียด', 'teacher-button'); open.type = 'button';
     if (modern) { open.classList.add('teacher-button--detail'); decorateTeacherButton(document, open, 'eye'); }
     open.setAttribute('aria-label', `ดูรายละเอียดคำขอ ${name} รหัส ${row.student?.student_id || '-'}`); open.addEventListener('click', () => openDetail(row.id, open)); actions.append(open);
-    if (row.status === 'pending') actions.append(requestActions(row, name)); return actions;
+    if (decisionReady(row)) actions.append(requestActions(row, name)); return actions;
   }
   function requestActions(row, name) {
     const actions = element('div', '', 'teacher-request-actions');
@@ -222,7 +231,7 @@ export function mountTeacherCoop({ document, storage, location, me = getCurrentT
     if (modern && !summaryLoaded) { summaryLoaded = true; loadSummary(); }
     hasNext = false;
     rows = [];
-    render();
+    render({ loading: true });
     if (!preserveMessage) say("กำลังโหลดคำขอ...");
     presentation.setState("loading");
     try {
@@ -243,14 +252,19 @@ export function mountTeacherCoop({ document, storage, location, me = getCurrentT
       hasNext = offset + data.length < result.total;
       total = result.total;
       rows = data;
+      for (const row of rows) displayedSession.set(row, token);
       render();
       searchToolbar.update(result);
-      if (!preserveMessage) say(rows.length ? `แสดง ${rows.length} คำขอในหน้านี้` : 'ไม่มีคำขอตรงตามสถานะและเงื่อนไขที่เลือก');
+      if (!preserveMessage) {
+        if (rows.some(row => row.status === 'pending' && !decisionReady(row))) say(missingVersion, 'error');
+        else say(rows.length ? `แสดง ${rows.length} คำขอในหน้านี้` : 'ไม่มีคำขอตรงตามสถานะและเงื่อนไขที่เลือก');
+      }
       listState = 'ready'; presentList();
       return true;
     } catch (error) {
       if (!currentList()) return false;
       listState = 'error';
+      if (pageNumbers) get('teacherPageNumber').textContent = 'โหลดรายการคำขอไม่สำเร็จ';
       if (!authError(error)) say(errorText(error), "error");
       presentation.setState("error", { retry: authorized });
       return false;
@@ -276,7 +290,11 @@ export function mountTeacherCoop({ document, storage, location, me = getCurrentT
     });
   }
   function openDecision(row, action, name, button) {
-    if (!authorized || !storage.getItem(TEACHER_TOKEN_KEY) || fetching || submitting || modalOpen || row.status !== "pending") return;
+    const token = storage.getItem(TEACHER_TOKEN_KEY);
+    if (!authorized || !token || fetching || submitting || modalOpen || !decisionReady(row)) return;
+    if (displayedSession.get(row) !== token) { say('สถานะเข้าสู่ระบบเปลี่ยนแล้ว กรุณาโหลดข้อมูลล่าสุด', 'error'); return; }
+    const { id, version } = row;
+    let conflictNotice = '';
     modalOpen = true;
     controls();
     confirm({
@@ -289,28 +307,55 @@ export function mountTeacherCoop({ document, storage, location, me = getCurrentT
       parentModal: detailModal.isOpen ? detailModal : undefined,
       fallbackFocus: () => get('teacherRequestStatus'),
       reasonLabel: action === "reject" ? "เหตุผลที่ปฏิเสธ (จำเป็น)" : "",
-      onClose: () => { modalOpen = false; controls(); if (detailModal.isOpen && detailId) openDetail(detailId); },
+      onClose: () => {
+        modalOpen = false; controls();
+        if (!detailModal.isOpen) return;
+        if (storage.getItem(TEACHER_TOKEN_KEY) !== token) detailModal.close();
+        else if (detailId) openDetail(detailId);
+      },
       onConfirm: async reason => {
-        if (submitting || !authorized || !storage.getItem(TEACHER_TOKEN_KEY)) return;
+        if (submitting || !authorized || storage.getItem(TEACHER_TOKEN_KEY) !== token) return;
+        if (conflictNotice) throw new Error(conflictNotice);
         submitting = true;
         controls();
         loading(button, true, "กำลังบันทึก...");
         try {
-          await decide(row.id, action, reason);
+          await decide(id, action, reason, version);
+          if (storage.getItem(TEACHER_TOKEN_KEY) !== token) return;
           summaryLoaded = false;
           const success = action === "accept" ? "ยืนยันรับเป็นอาจารย์ที่ปรึกษาแล้ว" : "ปฏิเสธคำขอแล้ว";
           toast(success, "success");
           say(success, "success");
           const refreshed = await refresh({ preserveMessage: true });
-          if (!refreshed && authorized) say(`${success} แต่โหลดรายการล่าสุดไม่สำเร็จ กรุณากดลองโหลดอีกครั้ง`, "error");
+          if (!refreshed && authorized && storage.getItem(TEACHER_TOKEN_KEY) === token) say(`${success} แต่โหลดรายการล่าสุดไม่สำเร็จ กรุณาเปิดรายการอีกครั้ง`, "error");
         } catch (error) {
+          if (storage.getItem(TEACHER_TOKEN_KEY) !== token) return;
           if (!authError(error)) {
             const text = errorText(error);
+            // Validation leaves the current dialog and its reason available.
+            if (error.status === 400) throw new Error(text);
+            if (error.status === 409 || !error.status || error.status >= 500) {
+              let readback = 'ยังโหลดสถานะล่าสุดไม่ได้';
+              try {
+                const latest = await detail(id);
+                if (latest?.id === id && Number.isSafeInteger(latest.version)) {
+                  readback = `สถานะล่าสุด: ${STATUS_LABELS[latest.status] || latest.status} · ฉบับ ${latest.version}`;
+                }
+              } catch (readError) {
+                if (storage.getItem(TEACHER_TOKEN_KEY) !== token || (readError.status === 401 && authError(readError))) return;
+              }
+              if (!authorized || storage.getItem(TEACHER_TOKEN_KEY) !== token) return;
+              conflictNotice = `${text} · ${readback} · ปิดและเปิดคำขอฉบับล่าสุดก่อนตัดสินใจ ร่างในกล่องนี้จะไม่ถูกส่งซ้ำ`;
+              summaryLoaded = false;
+              await refresh({ preserveMessage: true });
+              if (!authorized || storage.getItem(TEACHER_TOKEN_KEY) !== token) return;
+              throw new Error(conflictNotice);
+            }
             toast(text, "error");
             summaryLoaded = false; await refresh();
-            if (authorized) say(text, "error");
+            if (authorized && storage.getItem(TEACHER_TOKEN_KEY) === token) { say(text, "error"); throw new Error(text); }
           }
-          // Close this decision modal after an error. A retry needs a fresh server row.
+          // A terminal session failure closes the dialog; no old draft carries over.
         } finally {
           submitting = false;
           loading(button, false, "กำลังบันทึก...");

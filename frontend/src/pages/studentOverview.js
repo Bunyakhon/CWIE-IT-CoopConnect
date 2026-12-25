@@ -15,7 +15,7 @@ export function selectOverviewRequest(rows) {
 
 export function mountStudentOverview({ document, list, getToken, statusLabel, formatDate, navigate }) {
   const get = id => document.getElementById(id), root = get("coopOverview"), count = get("requestCount"),
-    message = get("coopOverviewStatus"), empty = get("coopOverviewEmpty"), details = get("coopOverviewDetails"), retry = get("coopOverviewRetry"), primary = get("overviewPrimaryAction");
+    message = get("coopOverviewStatus"), empty = get("coopOverviewEmpty"), details = get("coopOverviewDetails"), primary = get("overviewPrimaryAction");
   let serial = 0, owner = null, boundToken = null, rows = [], supervision = null, logData = null, logKey = null;
   const node = (tag, text, cls) => { const el = document.createElement(tag); if (text != null) el.textContent = text; if (cls) el.className = cls; return el; };
   const badge = (label, status) => teacherStatusBadge(document, label, status, "coop-status-badge");
@@ -35,11 +35,14 @@ export function mountStudentOverview({ document, list, getToken, statusLabel, fo
     get("overviewProgressHint").textContent = text;
     get("overviewProgress").replaceChildren(); get("overviewRecentActivity").replaceChildren(); get("overviewRecentSection").hidden = true;
     empty.hidden = true; details.hidden = true; details.replaceChildren();
-    retry.hidden = kind !== "error"; retry.disabled = kind === "loading";
   }
   function clear() {
     ++serial; owner = null; boundToken = null; rows = []; supervision = logData = logKey = null;
     state("idle", "กำลังตรวจสอบบัญชีนักศึกษา");
+  }
+  function accountUnavailable() {
+    clear();
+    state("error", "ยังตรวจสอบบัญชีนักศึกษาไม่ได้ ระบบจะตรวจอีกครั้งเมื่อกลับมาเปิดหน้านี้");
   }
   function renderProgress(row) {
     // Display existing request states only. This never grants eligibility or advances the workflow.
@@ -129,7 +132,7 @@ export function mountStudentOverview({ document, list, getToken, statusLabel, fo
       if (!Number.isInteger(result?.total_logs) || result.total_logs < 0) throw new Error("Invalid log overview");
       if (live(token) && logKey === key) acceptLogs(result, token);
     } catch {
-      if (live(token) && logKey === key) { logKey = null; get("dailyCount").textContent = "—"; get("overviewLogHint").textContent = "โหลดไม่สำเร็จ · ลองอีกครั้งที่หน้าบันทึก"; }
+      if (live(token) && logKey === key) { logKey = null; get("dailyCount").textContent = "—"; get("overviewLogHint").textContent = "โหลดไม่สำเร็จ · เปิดหน้าบันทึกเพื่อตรวจสอบ"; }
     }
   }
   function render(data) {
@@ -169,7 +172,6 @@ export function mountStudentOverview({ document, list, getToken, statusLabel, fo
       render(result?.data); return true;
     } catch { if (ticket === serial && live(token)) fail(token); return false; }
   }
-  retry.addEventListener("click", () => { if (live(boundToken)) return load(owner); clear(); });
   clear();
-  return { load, clear, accept, fail, acceptLogs, acceptSupervision };
+  return { load, clear, accountUnavailable, accept, fail, acceptLogs, acceptSupervision };
 }

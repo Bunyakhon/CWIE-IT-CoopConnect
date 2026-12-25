@@ -560,7 +560,7 @@ module.exports = {
       "table_name": "supervision_appointments",
       "name": "supervision_appointments_integrity_76",
       "type": "c",
-      "definition": "CHECK (((status)::text = ANY ((ARRAY['pending_confirmation'::character varying, 'confirmed'::character varying])::text[])))"
+      "definition": "CHECK (status IN ('pending_confirmation', 'confirmed', 'cancelled'))"
     },
     {
       "table_name": "supervision_appointments",
@@ -578,7 +578,7 @@ module.exports = {
       "table_name": "supervision_appointments",
       "name": "supervision_appointments_integrity_79",
       "type": "c",
-      "definition": "CHECK ((((status)::text = 'confirmed'::text) = (confirmed_at IS NOT NULL)))"
+      "definition": "CHECK (status = 'cancelled' OR ((status = 'confirmed') = (confirmed_at IS NOT NULL)))"
     },
     {
       "table_name": "supervision_events",
@@ -590,7 +590,13 @@ module.exports = {
       "table_name": "supervision_events",
       "name": "supervision_events_integrity_81",
       "type": "c",
-      "definition": "CHECK (((action)::text = ANY ((ARRAY['scheduled'::character varying, 'rescheduled'::character varying, 'confirmed'::character varying])::text[])))"
+      "definition": "CHECK (action IN ('scheduled', 'rescheduled', 'confirmed', 'cancelled'))"
+    },
+    {
+      "table_name": "supervision_events",
+      "name": "supervision_event_cancellation_actor",
+      "type": "c",
+      "definition": "CHECK (action <> 'cancelled' OR (teacher_id IS NOT NULL AND actor_role IS NOT NULL AND actor_role IN ('teacher', 'department_head') AND length(btrim(reason)) BETWEEN 1 AND 2000))"
     },
     {
       "table_name": "supervision_tokens",
@@ -782,7 +788,7 @@ module.exports = {
     },
     {
       "name": "supervision_appointment_guard",
-      "definition": "CREATE OR REPLACE FUNCTION public.supervision_appointment_guard()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        IF TG_OP='DELETE' THEN RAISE EXCEPTION 'Supervision appointment history is protected'; END IF;\n        IF (NEW.id,NEW.student_id,NEW.request_id,NEW.teacher_id,NEW.mentor_id,NEW.visit_number,NEW.created_at) IS DISTINCT FROM (OLD.id,OLD.student_id,OLD.request_id,OLD.teacher_id,OLD.mentor_id,OLD.visit_number,OLD.created_at) OR NEW.version<>OLD.version+1 THEN RAISE EXCEPTION 'Invalid supervision identity/version'; END IF;\n        IF NEW.status='confirmed' AND (OLD.status<>'pending_confirmation' OR NEW.scheduled_at<>OLD.scheduled_at OR NEW.snapshot<>OLD.snapshot OR NEW.notes<>OLD.notes) THEN RAISE EXCEPTION 'Invalid supervision confirmation'; END IF;\n        RETURN NEW;\n      END $function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.supervision_appointment_guard()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        IF TG_OP='DELETE' THEN RAISE EXCEPTION 'Supervision appointment history is protected'; END IF;\n        IF (NEW.id,NEW.student_id,NEW.request_id,NEW.teacher_id,NEW.mentor_id,NEW.visit_number,NEW.created_at) IS DISTINCT FROM (OLD.id,OLD.student_id,OLD.request_id,OLD.teacher_id,OLD.mentor_id,OLD.visit_number,OLD.created_at) OR NEW.version<>OLD.version+1 THEN RAISE EXCEPTION 'Invalid supervision identity/version'; END IF;\n        IF OLD.status='cancelled' THEN RAISE EXCEPTION 'Cancelled supervision appointment is immutable'; END IF;\n        IF NEW.status='cancelled' AND (OLD.status NOT IN ('pending_confirmation','confirmed') OR (NEW.scheduled_at,NEW.timezone,NEW.snapshot,NEW.notes,NEW.confirmed_at) IS DISTINCT FROM (OLD.scheduled_at,OLD.timezone,OLD.snapshot,OLD.notes,OLD.confirmed_at)) THEN RAISE EXCEPTION 'Invalid supervision cancellation'; END IF;\n        IF NEW.status='confirmed' AND (OLD.status<>'pending_confirmation' OR NEW.scheduled_at<>OLD.scheduled_at OR NEW.snapshot<>OLD.snapshot OR NEW.notes<>OLD.notes) THEN RAISE EXCEPTION 'Invalid supervision confirmation'; END IF;\n        RETURN NEW;\n      END $function$\n"
     },
     {
       "name": "supervision_result_guard",
@@ -878,6 +884,7 @@ for (const [name, expression] of Object.entries(require('../models/studentProfil
 }
 for (const key of ['constraints', 'functions', 'triggers']) module.exports[key].push(...require('./superAdminIntegrity')[key]);
 for (const key of ['constraints', 'functions', 'triggers']) module.exports[key].push(...require('./coopTopicExamIntegrity')[key]);
+for (const key of ['constraints', 'functions', 'triggers']) module.exports[key].push(...require('./coopProjectPartnerIntegrity')[key]);
 for (const key of ['constraints', 'functions', 'triggers']) module.exports[key].push(...require('./coopProjectLinksIntegrity')[key]);
 for (const key of ['constraints', 'functions', 'triggers']) module.exports[key].push(...require('./coopAcademicIntegrity')[key]);
 for (const key of ['constraints', 'functions', 'triggers']) module.exports[key].push(...require('./coopEligibilityReviewIntegrity')[key]);

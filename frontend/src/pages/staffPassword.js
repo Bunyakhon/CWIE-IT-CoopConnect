@@ -20,26 +20,25 @@ export function mountStaffPassword({ document, target, root, request, getToken, 
     inputs[key] = input; errors[key] = error; wrap.append(input, toggle); group.append(label, wrap, error); grid.append(group);
   }
   const save = el('button', 'บันทึกรหัสผ่านใหม่', 'teacher-button teacher-button--primary'); save.type = 'submit';
-  const retry = el('button', 'ลองโหลดสถานะอีกครั้ง', 'teacher-button'); retry.type = 'button'; retry.hidden = true;
   const logout = el('button', 'เข้าสู่ระบบใหม่', 'teacher-button'); logout.type = 'button'; logout.hidden = true;
   const message = el('p'); message.setAttribute('aria-live', 'polite');
-  fields.append(grid, hint); form.append(fields, save); root.append(el('h2', 'ความปลอดภัยบัญชี'), form, message, retry, logout);
+  fields.append(grid, hint); form.append(fields, save); root.append(el('h2', 'ความปลอดภัยบัญชี'), form, message, logout);
   let busy = false, blocked = false, ready = false, uncertain = false, serial = 0, boundToken = getToken();
   const current = (ticket, token) => ticket === serial && !!token && token === getToken();
-  function controls() { fields.disabled = save.disabled = busy || blocked || !ready || uncertain; retry.disabled = busy || blocked; root.setAttribute('aria-busy', String(busy)); onBusyChange(); }
+  function controls() { fields.disabled = save.disabled = busy || blocked || !ready || uncertain; root.setAttribute('aria-busy', String(busy)); onBusyChange(); }
   function say(text, error = false) { message.textContent = text; message.setAttribute('role', error ? 'alert' : 'status'); }
   function clear() { ++serial; busy = ready = uncertain = false; boundToken = getToken(); form.reset(); for (const input of Object.values(inputs)) { input.type = 'password'; input.removeAttribute('aria-invalid'); } for (const error of Object.values(errors)) error.textContent = ''; for (const button of grid.querySelectorAll('button')) { button.setAttribute('aria-pressed', 'false'); const key = Object.keys(inputs).find(key => inputs[key].parentElement.contains(button)); button.setAttribute('aria-label', `แสดง${labels[key]}`); } say(''); controls(); }
   function signOut(token) { if (token !== getToken()) return; clearRoleSession('department_staff', { expectedToken: token }); clear(); target.location.replace('/login.html'); }
   async function load() {
     if (busy) return;
-    const token = getToken(), ticket = ++serial; boundToken = token; busy = true; ready = false; retry.hidden = true; controls();
+    const token = getToken(), ticket = ++serial; boundToken = token; busy = true; ready = false; controls();
     try {
       if (!token) return;
       const response = await request('/api/staff/account-security', { auth: false, headers: { Authorization: `Bearer ${token}` } });
       if (!current(ticket, token)) return;
       if (!response.success || response.data?.can_change_password !== true) throw Error('ยังไม่พร้อมเปลี่ยนรหัสผ่าน');
       ready = true; say('ยืนยันรหัสผ่านปัจจุบันก่อนเปลี่ยนรหัสผ่าน');
-    } catch (error) { if (current(ticket, token)) { say(error.message || 'โหลดสถานะไม่สำเร็จ', true); retry.hidden = false; } }
+    } catch (error) { if (current(ticket, token)) { say(error.message || 'โหลดสถานะไม่สำเร็จ', true); } }
     finally { if (ticket === serial) { busy = false; controls(); } }
   }
   form.addEventListener('submit', async event => {
@@ -62,7 +61,7 @@ export function mountStaffPassword({ document, target, root, request, getToken, 
       say(uncertain ? 'ยังยืนยันผลไม่ได้ กรุณาเข้าสู่ระบบใหม่ก่อนลองอีกครั้ง' : error.message || 'เปลี่ยนรหัสผ่านไม่สำเร็จ', true);
     } finally { for (const key of Object.keys(body)) delete body[key]; if (ticket === serial) { busy = false; controls(); } }
   });
-  logout.addEventListener('click', () => signOut(getToken())); retry.addEventListener('click', load);
+  logout.addEventListener('click', () => signOut(getToken()));
   target.addEventListener('storage', () => { if (boundToken !== getToken()) clear(); }); target.addEventListener('pagehide', clear);
-  return { load, clear, isBusy: () => busy, setBlocked: value => { blocked = !!value; fields.disabled = save.disabled = busy || blocked || !ready || uncertain; retry.disabled = busy || blocked; } };
+  return { load, clear, isBusy: () => busy, setBlocked: value => { blocked = !!value; fields.disabled = save.disabled = busy || blocked || !ready || uncertain; } };
 }

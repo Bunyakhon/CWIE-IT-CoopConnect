@@ -62,7 +62,7 @@ export function mountFinalExams({ document, root, role, client = finalExamClient
     </section>`;
   const get = key => root.querySelector(`[data-final="${key}"]`);
   const search = get('search'), form = get('schedule'), fields = form.elements;
-  const retry = action('โหลดรายละเอียดอีกครั้ง', () => loadDetail());
+  const retry = action('โหลดข้อมูลล่าสุดโดยเก็บร่าง', () => loadDetail());
   const checked = action('ตรวจข้อมูลล่าสุดแล้ว ใช้ร่างต่อ', () => {
     if (!authorizedDetail() || !draft) return;
     draft.version = detail.version; reconcile = false;
@@ -139,7 +139,7 @@ export function mountFinalExams({ document, root, role, client = finalExamClient
     const allowedWrites = hasDetail ? mutable(detail.schedule).filter(value => Object.hasOwn(actions, value)) : [];
     get('directory').disabled = busy || !!closeConfirm;
     get('detail').hidden = !selected;
-    retry.hidden = !selected || !!controller || hasDetail;
+    retry.hidden = !selected || !!controller || hasDetail || !drafts.has(selected);
     checked.hidden = !reconcile || !editable() || !allowedWrites.length;
     checked.disabled = busy;
     cancel.hidden = !hasDetail || !detail.schedule || !mutable(detail.schedule).includes('cancelled');

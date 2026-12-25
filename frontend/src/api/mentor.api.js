@@ -15,15 +15,23 @@ export function createMentor(data) {
   });
 }
 
-export function updateMyMentor(data) {
+export function updateMyMentor(data, { id, profile_version }) {
   return apiRequest("/api/mentors/me", {
     method: "PUT",
-    body: data,
+    body: { ...data, mentor_id: id, expected_version: profile_version },
   });
 }
 
-export function deleteMyMentor() {
+export function resendMyMentorVerification({ id, profile_version }) {
+  return apiRequest("/api/mentors/me/verification-link", {
+    method: "POST",
+    body: { mentor_id: id, expected_version: profile_version },
+  });
+}
+
+export function deleteMyMentor({ id, profile_version }) {
   return apiRequest("/api/mentors/me", {
     method: "DELETE",
+    body: { mentor_id: id, expected_version: profile_version },
   });
 }

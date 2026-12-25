@@ -81,7 +81,7 @@ export function mountResumeBuilder({ root, getToken, onUnauthorized }) {
     const search = node('input'); search.type = 'search'; search.value = query; search.placeholder = 'ค้นหาชื่อ Resume'; search.setAttribute('aria-label', 'ค้นหาชื่อ Resume'); search.maxLength = 120;
     const searchForm = node('form'); const submit = btn('ค้นหา', () => {}); submit.type = 'submit';
     searchForm.append(search, submit); searchForm.addEventListener('submit', event => { event.preventDefault(); query = search.value.trim(); page = 1; load(); });
-    toolbar.append(searchForm, btn('รีเฟรช', load), btn('สร้าง Resume', () => openNew(), true));
+    toolbar.append(searchForm, btn('สร้าง Resume', () => openNew(), true));
     message = node('p', '', 'message'); message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite');
     list = node('div', undefined, 'rb-list'); editor = node('div', undefined, 'rb-editor'); editor.hidden = true; root.append(toolbar, message, list, editor);
   }

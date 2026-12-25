@@ -75,10 +75,9 @@ cards.addEventListener('keydown', event => {
   event.preventDefault(); moveCarousel(event.key === 'Home' ? 0 : event.key === 'End' ? stops.length - 1 : activeStop + (event.key === 'ArrowRight' ? 1 : -1));
 });
 new ResizeObserver(layoutCarousel).observe(cards);
-const status = byId('jobsStatus'), retry = byId('retryJobs');
+const status = byId('jobsStatus');
 function jobState(text, error = false) {
   status.textContent = text; status.setAttribute('role', error ? 'alert' : 'status');
-  retry.hidden = !error;
 }
 async function loadJobs() {
   const sequence = ++jobSequence; jobController?.abort(); jobController = new AbortController();
@@ -96,7 +95,6 @@ async function loadJobs() {
     if (sequence === jobSequence) jobState('โหลดตำแหน่งงานไม่สำเร็จ กรุณาลองใหม่', true);
   } finally { if (sequence === jobSequence) byId('jobListings').setAttribute('aria-busy', 'false'); }
 }
-retry.onclick = () => loadJobs();
 function search() { window.location.assign(publicSearchUrl({ ...activeFilters, q: byId('searchInput').value.trim() })); }
 byId('btnSearch').onclick = search;
 byId('searchInput').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); search(); } });
@@ -121,7 +119,6 @@ byId('btnApplyFilter').onclick = () => {
   filterModal.close(); window.location.assign(publicSearchUrl(activeFilters));
 };
 async function loadOptions() {
-  byId('retryOptions').hidden = true;
   try {
     const result = await getPublicJobOptions();
     for (const [id, values] of [['filterProvince', result.provinces], ['filterCategory', result.categories], ['filterWorkType', result.modes]]) {
@@ -132,10 +129,8 @@ async function loadOptions() {
     byId('filterOptionsStatus').textContent = '';
   } catch {
     byId('filterOptionsStatus').textContent = 'โหลดตัวเลือกไม่สำเร็จ ยังค้นหาด้วยข้อความได้';
-    byId('retryOptions').hidden = false;
   }
 }
-byId('retryOptions').onclick = loadOptions;
 publicSession.bindActions(cards);
 checkAuth(); loadJobs(); loadOptions();
 window.addEventListener('pagehide', () => { jobController?.abort(); filterModal.close(); });

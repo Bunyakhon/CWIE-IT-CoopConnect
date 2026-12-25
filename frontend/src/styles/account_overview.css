@@ -3,7 +3,6 @@
 .account-overview h2, .account-overview h3 { margin-right: auto; font-size: 1.2rem; }
 .account-overview button { min-height: 44px; padding: 8px 14px; border-radius: 9px; font: inherit; }
 #studentAccountProfileOverview .account-overview-heading > * { min-width:0; }
-#studentAccountProfileReload[hidden] { display:none!important; }
 .account-overview :is(button, summary):focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .account-overview [role="status"], .account-overview [role="alert"] { margin-block: 10px 16px; line-height: 1.7; }
 .account-overview [role="alert"] { color: var(--danger, #a52f2f); }

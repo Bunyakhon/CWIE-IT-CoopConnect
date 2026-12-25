@@ -7,6 +7,10 @@ const {
 } = require("../controllers/mentorVerification.controller");
 
 const router = express.Router();
+router.use((req, res, next) => {
+  res.set({ "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" });
+  next();
+});
 
 /**
  * Public Routes

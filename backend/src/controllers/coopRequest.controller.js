@@ -251,7 +251,8 @@ exports.getMyCoopRequests = async (req, res) => {
         include: [DELIVERY_METHOD_INCLUDE, PREREQUISITE_INCLUDE, documentRead.documentInclude(registry)],
         order: [["submitted_at", "DESC"], ["created_at", "DESC"]], transaction,
       });
-      return academic.attach(requests, { transaction });
+      const rows = await academic.attach(requests, { transaction });
+      return rows.map(row => ({ ...row, document_tracking: documentRead.studentDocumentTracking(row) }));
     });
 
     return res.status(200).json({
@@ -275,6 +276,7 @@ exports.getCoopRequestById = async (req, res) => {
       const row = (await academic.attach([request], { history: true, transaction }))[0];
       row.department_head = await readDepartmentHead(registry, request.student, { transaction });
       row.document_revisions = await documentRead.documentRevisions(registry, request.documents || [], transaction);
+      row.document_tracking = documentRead.studentDocumentTracking(row);
       return row;
     });
     return res.status(200).json({

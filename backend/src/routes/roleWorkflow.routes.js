@@ -73,6 +73,10 @@ function createRoleWorkflowRouter(role, registry = models) {
     router.post("/project-advisor-requests/:id/reject", advisor.reject);
   }
   router.get("/coop-requests", controller.listRequests(role));
+  if (role === 'department_head') {
+    router.get('/coop-requests/bulk-approval', controller.previewHeadBulkApproval);
+    router.post('/coop-requests/bulk-approval', controller.approveHeadBulk);
+  }
   router.get("/coop-requests/:id", controller.requestDetail(role));
   if (role !== 'department_staff') router.post(
     "/coop-requests/:id/approve",

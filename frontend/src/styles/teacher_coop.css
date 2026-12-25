@@ -165,7 +165,6 @@
   .teacher-page .nav-container { padding-inline: 20px; }
   .teacher-page .teacher-user-icon { display: none; }
   .teacher-page .teacher-request-list > .teacher-request-card > dl { grid-template-columns: minmax(100px, .5fr) minmax(0, 1fr); }
-  .teacher-page .supervision-form { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 1100px) {
   .teacher-page .teacher-request-list > .teacher-request-card { grid-template-columns: minmax(0, 1fr); }
@@ -215,7 +214,7 @@
   .teacher-page .teacher-list-state p { font-size: 1.1875rem; }
   .teacher-page .teacher-student-summary { padding: 16px; }
   .teacher-page .supervision-card { padding: 18px 16px; }
-  .teacher-page .supervision-form { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px 12px; }
+  .teacher-page .supervision-form { gap: 16px; padding: 16px 12px; }
   .teacher-page .supervision-actions, .teacher-page .teacher-form-actions { justify-content: stretch; }
   .teacher-page .supervision-actions .teacher-button, .teacher-page .teacher-form-actions .teacher-button { flex: 1 1 160px; }
   .teacher-page .teacher-account-workspace dl { grid-template-columns: minmax(0, 1fr); }
@@ -304,7 +303,6 @@
     .teacher-page .dashboard-layout { grid-template-columns: 224px minmax(0, 1fr); }
     .teacher-page .dashboard-content { padding: 24px 18px; }
     .teacher-page .teacher-workspace-card { padding: 20px; }
-    .teacher-page .supervision-form { grid-template-columns: minmax(0, 1fr); }
     .teacher-page .teacher-request-list > .teacher-request-card > dl { grid-template-columns: minmax(100px, .5fr) minmax(0, 1fr); }
   }
   @media (max-width: 767px) {
@@ -326,10 +324,14 @@
     .teacher-page .teacher-toolbar select { width: 100%; }
     .teacher-page .teacher-request-list > .teacher-request-card { padding: 16px; }
     .teacher-page .teacher-request-list > .teacher-request-card > dl,
-    .teacher-page .teacher-coop-detail dl, .teacher-page .teacher-account-workspace dl,
-    .teacher-page .supervision-form { grid-template-columns: minmax(0, 1fr); }
+    .teacher-page .teacher-coop-detail dl, .teacher-page .teacher-account-workspace dl { grid-template-columns: minmax(0, 1fr); }
     .teacher-page .teacher-request-list > .teacher-request-card > dl dd { margin-bottom: 10px; }
     .teacher-page .teacher-request-actions { width: 100%; }
     .teacher-page .teacher-request-actions .teacher-button { flex: 1 1 160px; }
   }
+}
+
+/* Keep the existing non-screen ranges and their 700–701px boundary. */
+@media screen and (max-width: 1023px), (max-width: 700px), (min-width: 701px) and (max-width: 1000px) {
+  .teacher-page :where(#supervisionScheduling) .supervision-form { grid-template-columns: minmax(0, 1fr); }
 }

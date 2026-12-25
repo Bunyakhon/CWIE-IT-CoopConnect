@@ -68,12 +68,11 @@ export function pagedList(document, { fetchPage, render, live, denied, empty }) 
   const label = el(document, 'span');
   const prev = button(document, 'ก่อนหน้า', () => load(page - 1));
   const next = button(document, 'ถัดไป', () => load(page + 1));
-  const retry = button(document, 'ลองอีกครั้ง', () => load(wanted));
-  paging.append(prev, label, next); root.append(message, retry, list, paging);
+  paging.append(prev, label, next); root.append(message, list, paging);
   function clear() {
     request?.abort(); request = null;
     list.replaceChildren(); list.setAttribute('aria-busy', 'false');
-    notice(message, ''); paging.hidden = retry.hidden = true;
+    notice(message, ''); paging.hidden = true;
   }
   async function load(requested = 1) {
     if (!live()) return;
@@ -92,7 +91,7 @@ export function pagedList(document, { fetchPage, render, live, denied, empty }) 
     } catch (error) {
       if (!valid()) return;
       if ([401, 403].includes(error.status) && denied) return denied(error);
-      notice(message, errorMessage(error), true); retry.hidden = false;
+      notice(message, errorMessage(error), true);
     } finally {
       if (valid()) { request = null; list.setAttribute('aria-busy', 'false'); }
     }

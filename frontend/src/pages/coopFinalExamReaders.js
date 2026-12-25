@@ -4,14 +4,12 @@ import { button, el, errorMessage, notice, pagedList, scheduleCard } from './coo
 export function mountStudentFinalExam({ document, root, isLive, client = finalExamClient('student') }) {
   if (!root) return;
   const message = el(document, 'p'), card = el(document, 'div');
-  const retry = button(document, 'โหลดตารางสอบอีกครั้ง', () => load());
   let request;
   root.classList.add('final-exam', 'final-exam-card');
-  root.append(message, retry, card);
-  retry.hidden = true;
+  root.append(message, card);
   function clear() {
     request?.abort(); request = null;
-    card.replaceChildren(); root.setAttribute('aria-busy', 'false'); root.hidden = true; retry.hidden = true; notice(message, '');
+    card.replaceChildren(); root.setAttribute('aria-busy', 'false'); root.hidden = true; notice(message, '');
   }
   async function load() {
     if (!isLive()) return;
@@ -25,11 +23,9 @@ export function mountStudentFinalExam({ document, root, isLive, client = finalEx
       if (!valid()) return;
       if (data.schedule) { card.replaceChildren(scheduleCard(document, data)); notice(message, ''); }
       else notice(message, data.eligibility?.current?.reason === 'SCHEMA_NOT_READY' ? 'ยังไม่พร้อมตรวจสอบสิทธิ์สอบจบจาก CO-09' : 'ยังไม่มีตารางสอบจบโครงการ');
-      retry.hidden = false;
     } catch (error) {
       if (!valid()) return;
       notice(message, error.status === 403 ? 'บัญชีนี้ไม่มีสิทธิ์ดูตารางสอบจบ' : errorMessage(error), true);
-      retry.hidden = [401, 403].includes(error.status);
     } finally {
       if (request === current) { request = null; root.setAttribute('aria-busy', 'false'); }
     }

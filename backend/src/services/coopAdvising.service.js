@@ -1,12 +1,17 @@
-const { Op, QueryTypes } = require('sequelize');
+const { Op, QueryTypes, Transaction } = require('sequelize');
 const v = require('../validators/coopAdvising.validator');
 const { assertAccountAccess, accountControl } = require('./adminAccountAccess.service');
 const { resolveAdminPrincipal } = require('./teacherAdminGrant.service');
 const policy = require('./superAdmin.policy');
 const { createAuditService } = require('./audit.service');
 const { authorizeActor } = require('./unifiedAuth.service');
+const { ADMIN_LOCK } = require('./superAdmin.service');
+const assignment = require('./coopAdvisorAssignmentPolicy');
 const STUDENT_FIELDS = ['id', 'student_id', 'first_name', 'last_name', 'track', 'status', 'major', 'advisor_teacher_id', 'coop_advisor_teacher_id', 'supervisor_teacher_id'];
 const TEACHER_FIELDS = ['id', 'academic_title', 'first_name', 'last_name', 'department', 'major', 'status', 'is_department_head'];
+const STUDENT_CONFIRMATION_READ_FIELDS = ['id', 'student_id', 'assignment_type', 'requested_advisor_teacher_id',
+  'status', 'version', 'program', 'academic_period_id', 'requested_at', 'confirmed_at', 'confirmed_by_teacher_id',
+  'confirmed_by_admin_id', 'student_confirmed_at', 'student_confirmed_by_admin_id'];
 const ACTIVE = ['pending', 'confirmed'];
 const pointer = type => type === 'supervisor' ? 'supervisor_teacher_id' : 'coop_advisor_teacher_id';
 
@@ -14,6 +19,12 @@ function createCoopAdvisingService(m) {
   const R = m.CoopProjectAdvisorRequest, H = m.CoopAdvisingHistory, C = m.CoopChairmanAssignment;
   const audit = createAuditService(m);
   const select = (sql, bind, transaction) => m.sequelize.query(sql, { bind, transaction, type: QueryTypes.SELECT });
+  const assignmentTransaction = work => m.sequelize.transaction({ isolationLevel: Transaction.ISOLATION_LEVELS.READ_COMMITTED }, async transaction => {
+    // Account-control writers also use this lock. Never acquire it after Student.
+    await m.sequelize.query("SET LOCAL lock_timeout = '5s'", { transaction });
+    await m.sequelize.query(ADMIN_LOCK, { transaction });
+    return work(transaction);
+  });
   async function actor(context, permission, transaction, write = false) {
     const { claims, role } = context;
     if (!claims || !Number.isFinite(claims.exp) || claims.exp <= Date.now() / 1000 || !Number.isFinite(claims.iat)) v.fail('Session expired', 401);
@@ -23,6 +34,7 @@ function createCoopAdvisingService(m) {
       const principal = await resolveAdminPrincipal(m, claims, { transaction, lock });
       if (!principal) v.fail('Admin session revoked', 401);
       policy.requirePermission(principal, permission);
+      if (claims.exp <= Date.now() / 1000) v.fail('Session expired', 401);
       return { role, id: principal.id, principal };
     }
     const type = role === 'student' ? 'student' : ['teacher', 'department_head'].includes(role) ? 'teacher' : null;
@@ -32,6 +44,7 @@ function createCoopAdvisingService(m) {
     if (!record || (type === 'student' ? record.track !== 'co_op' : record.status !== 'active') || (role === 'department_head' && (!record.is_department_head || !record.department?.trim()))) v.fail('Account is unavailable', 403);
     if (authorizeActor(record, type) !== role) v.fail('Actor role has changed', 403);
     await assertAccountAccess(m, type, record.id, { transaction, issuedAt: claims.iat });
+    if (claims.exp <= Date.now() / 1000) v.fail('Session expired', 401);
     return { role, id: record.id, record };
   }
   async function student(id, transaction, write = false) {
@@ -48,6 +61,15 @@ function createCoopAdvisingService(m) {
     const dept = await department(owner, transaction);
     if (!dept || dept !== a.record.department) return null;
     return C.findOne({ where: { teacher_id: a.id, academic_period_id: period, department: dept, program: owner.major, status: 'active' }, transaction, ...(write ? { lock: transaction.LOCK.SHARE } : {}) });
+  }
+  async function allocationActor(a, owner, academicPeriod, transaction) {
+    if (a.role === 'super_admin' || a.role === 'department_head') {
+      await scope(a, owner, transaction);
+      return { ...a, authority: a.role };
+    }
+    const grant = await chairman(a, owner, academicPeriod, transaction, true);
+    if (!grant) v.fail('ต้องเป็นประธานสหกิจศึกษาในภาคเรียน หลักสูตร และภาควิชาของนักศึกษา', 403);
+    return { ...a, authority: 'chairman', chairmanAssignmentId: grant.id };
   }
   async function scope(a, owner, transaction, { candidate = false, period = null } = {}) {
     if (a.role === 'super_admin' || (a.role === 'student' && a.id === owner.id)) return;
@@ -79,7 +101,8 @@ function createCoopAdvisingService(m) {
   }
   async function history(a, action, row, owner, reason, transaction, extra = {}) {
     const isChair = row instanceof C;
-    const snapshot = { ...row.toJSON(), ...extra };
+    const snapshot = { ...row.toJSON(), ...extra, authorized_role: a.authority || a.role,
+      ...(a.chairmanAssignmentId && { authorized_chairman_assignment_id: a.chairmanAssignmentId }) };
     await H.create({ student_id: owner?.id || null, request_id: !isChair && row instanceof R && action !== 'delete' ? row.id : null,
       chairman_assignment_id: isChair && action !== 'delete' ? row.id : null, ...actorColumns(a), action, reason, snapshot }, { transaction });
     if (a.role === 'super_admin') await audit.write('admin', { actor: { role: 'super_admin', id: a.id }, action: `week5.${action}`,
@@ -101,20 +124,27 @@ function createCoopAdvisingService(m) {
     const own = a.role === 'student' && row.student_id === a.id;
     const selected = ['teacher', 'department_head'].includes(a.role) && row.requested_advisor_teacher_id === a.id;
     const manages = admin || a.role === 'department_head' || own || (a.role === 'teacher' && (selected || row.actor_teacher_id === a.id));
-    const pending = row.status === 'pending', active = ACTIVE.includes(row.status);
+    const pending = row.status === 'pending';
+    const canonical = row.assignment_type === 'project_advisor';
+    const replacement = !!row.replacement_teacher_id;
+    const allocator = (admin && has('week5.requests.manage')) || a.role === 'department_head' || a.scopedChairman === true;
     const programMatches = !row.program || row.program === owner.major;
     const current = owner[pointer(row.assignment_type)];
     const confirmation = has('week5.confirmations.manage');
     studentEnabled = studentEnabled && studentMayReceive(owner);
+    const canAccept = canonical && pending && (selected || (admin && !replacement)) && confirmation && studentEnabled && targetAvailable
+      && programMatches && (owner.coop_advisor_teacher_id ?? null) === (owner.supervisor_teacher_id ?? null)
+      && (current ?? null) === (row.replacement_teacher_id ?? null);
     return {
-      accept: pending && (admin || selected) && confirmation && studentEnabled && targetAvailable && programMatches && (!current || current === row.requested_advisor_teacher_id),
-      confirm: pending && (admin || selected) && confirmation && studentEnabled && targetAvailable && programMatches && (!current || current === row.requested_advisor_teacher_id),
-      reject: pending && (admin || selected) && confirmation,
+      accept: canAccept,
+      confirm: canAccept,
+      reject: canonical && pending && (admin || selected) && confirmation,
       'student-confirm': row.assignment_type === 'project_advisor' && row.status === 'confirmed' && (admin || own) && confirmation && programMatches && !row.student_confirmed_at && current === row.requested_advisor_teacher_id,
-      update: pending && manages && has('week5.assignments.manage'), reassign: active && manages && has('week5.assignments.manage'),
-      cancel: active && manages && has('week5.assignments.manage'),
-      withdraw: pending && manages && has('week5.assignments.manage') && (admin || row.actor_student_id === a.id || row.actor_teacher_id === a.id || (row.origin === 'legacy' && own)),
-      delete: manages && has('week5.delete'),
+      update: canonical && pending && (replacement ? allocator : manages) && has('week5.assignments.manage'),
+      reassign: canonical && (pending && !replacement ? manages : ACTIVE.includes(row.status) && allocator) && has('week5.assignments.manage'),
+      cancel: canonical && pending && manages && has('week5.assignments.manage'),
+      withdraw: canonical && pending && manages && has('week5.assignments.manage') && (admin || row.actor_student_id === a.id || row.actor_teacher_id === a.id || (row.origin === 'legacy' && own)),
+      delete: canonical && row.status !== 'confirmed' && manages && has('week5.delete'),
     };
   }
   async function options(context) {
@@ -164,7 +194,9 @@ function createCoopAdvisingService(m) {
       return { rows, total, page: f.page, limit: f.limit };
     });
   }
-  async function createInTransaction(a, owner, values, transaction, legacy = false) {
+  async function createInTransaction(a, owner, values, transaction, legacy = false, incumbent = null) {
+    assignment.requireProjectAdvisor(values.assignment_type);
+    assignment.assertPair(owner);
     await scope(a, owner, transaction, { candidate: true, period: values.academic_period_id });
     authorizeActor(owner, 'student');
     await assertAccountAccess(m, 'student', owner.id, { transaction });
@@ -173,52 +205,178 @@ function createCoopAdvisingService(m) {
     const academicPeriod = await period(values.academic_period_id, transaction);
     if (!['IT', 'INE'].includes(owner.major) || !await m.CoopPrerequisiteCatalogProgram.findByPk(owner.major, { transaction })) v.fail('Student program requires configuration', 409);
     let origin = a.role === 'department_head' ? 'head' : a.role === 'super_admin' ? 'admin' : a.role;
-    if (a.role === 'teacher' && values.teacher_id !== a.id) {
-      if (kind !== 'project_advisor' || !await chairman(a, owner, academicPeriod, transaction, true)) v.fail('An active Chairman assignment is required', 403);
-      origin = 'chairman';
+    if (a.role === 'teacher') {
+      if (incumbent || values.teacher_id !== a.id) a = await allocationActor(a, owner, academicPeriod, transaction);
+      else {
+        const grant = await chairman(a, owner, academicPeriod, transaction, true);
+        if (grant) a = { ...a, authority: 'chairman', chairmanAssignmentId: grant.id };
+      }
+      if (a.authority === 'chairman') origin = 'chairman';
     }
-    if (owner[pointer(kind)] || await R.findOne({ where: { student_id: owner.id, assignment_type: kind, status: { [Op.in]: ACTIVE } }, transaction })) v.fail('An active assignment or request already exists', 409);
+    if ((owner.coop_advisor_teacher_id ?? null) !== incumbent) assignment.fail('ADVISOR_ASSIGNMENT_STALE');
+    if (await R.findOne({ where: { student_id: owner.id, assignment_type: kind, status: { [Op.in]: incumbent ? ['pending'] : ACTIVE } }, transaction })) v.fail('มีคำขอจัดสรรที่ยังมีผลอยู่แล้ว', 409);
+    if (incumbent && values.teacher_id === incumbent) v.fail('กรุณาเลือกอาจารย์คนใหม่', 409);
     await target(values.teacher_id, owner, transaction, a);
     const row = await R.create({ student_id: owner.id, requested_advisor_teacher_id: values.teacher_id, assignment_type: kind,
-      academic_period_id: academicPeriod, program: owner.major, origin, ...actorColumns(a), supersedes_request_id: values.supersedes_request_id || null, requested_at: new Date() }, { transaction });
+      academic_period_id: academicPeriod, program: owner.major, origin, ...actorColumns(a), supersedes_request_id: values.supersedes_request_id || null,
+      replacement_teacher_id: incumbent, requested_at: new Date() }, { transaction });
     await history(a, 'create', row, owner, values.reason || null, transaction);
     return row;
   }
   async function create(context, body, { legacy = false } = {}) {
     const values = v.request(body);
-    return m.sequelize.transaction(async transaction => {
-      const owner = await student(values.student_id, transaction, true);
+    try {
+      return await assignmentTransaction(async transaction => {
+        const owner = await student(values.student_id, transaction, true);
+        const a = await actor(context, 'week5.requests.manage', transaction, true);
+        const row = await createInTransaction(a, owner, values, transaction, legacy);
+        await actor(context, 'week5.requests.manage', transaction, true);
+        return row;
+      });
+    } catch (error) {
+      // The Head compatibility controller uses WorkflowError status. Keep the
+      // driver cause so the Week 5 controller still emits its activation code.
+      if (context.role === 'department_head' && ['42P01', '42703'].includes(error.original?.code || error.parent?.code)) {
+        throw Object.assign(new v.WorkflowError('บริการจัดสรรอาจารย์ยังไม่พร้อม กรุณาติดต่อผู้ดูแลระบบ', 503),
+          { original: error.original, parent: error.parent });
+      }
+      throw error;
+    }
+  }
+  async function replaceRequest(a, owner, row, { teacher_id, academic_period_id, reason }, values, before, transaction, legacy) {
+    const pending = row.status === 'pending';
+    const incumbent = pending ? row.replacement_teacher_id ?? null : row.requested_advisor_teacher_id;
+    if (incumbent) {
+      a = await allocationActor(a, owner, academic_period_id || row.academic_period_id, transaction);
+      await assertReplacementProposal(a, owner, incumbent, transaction);
+    }
+    if (pending) {
+      await row.update(values, { transaction });
+      await history(a, 'reassign', row, owner, reason, transaction, { before });
+    }
+    return createInTransaction(a, owner, { teacher_id, assignment_type: row.assignment_type,
+      academic_period_id: academic_period_id || row.academic_period_id, supersedes_request_id: pending ? row.id : null, reason }, transaction, legacy, incumbent);
+  }
+  async function assertReplacementProposal(a, owner, incumbent, transaction) {
+    if (a.role === 'super_admin') policy.requirePermission(a.principal, 'week5.requests.manage');
+    if (owner.coop_advisor_teacher_id !== incumbent) assignment.fail('ADVISOR_ASSIGNMENT_STALE');
+    await assignment.assertAssignmentChange(m, owner, transaction);
+  }
+  async function assertReplacementAuthority(row, owner, transaction) {
+    // The accepting Teacher confirms the proposal, not the allocator's authority.
+    if (row.origin === 'admin') {
+      policy.developmentOnly();
+      const grant = await m.SuperAdmin.findByPk(row.actor_admin_id, { transaction, lock: transaction.LOCK.SHARE });
+      if (!grant?.is_active) assignment.fail('ADVISOR_ALLOCATION_SCOPE_CHANGED');
+      await assertAccountAccess(m, 'super_admin', grant.id, { transaction });
+      policy.requirePermission(grant, 'week5.requests.manage');
+      policy.requirePermission(grant, 'week5.assignments.manage');
+      if (grant.teacher_id) {
+        const teacher = await m.Teacher.findByPk(grant.teacher_id, { attributes: TEACHER_FIELDS, transaction, lock: transaction.LOCK.SHARE });
+        if (!teacher || teacher.status !== 'active' || teacher.is_department_head) assignment.fail('ADVISOR_ALLOCATION_SCOPE_CHANGED');
+        await assertAccountAccess(m, 'teacher', teacher.id, { transaction });
+      }
+      return;
+    }
+    const record = await m.Teacher.findByPk(row.actor_teacher_id, { attributes: TEACHER_FIELDS, transaction, lock: transaction.LOCK.SHARE });
+    if (!record || record.status !== 'active') assignment.fail('ADVISOR_ALLOCATION_SCOPE_CHANGED');
+    await assertAccountAccess(m, 'teacher', record.id, { transaction });
+    const role = authorizeActor(record, 'teacher');
+    const a = { id: record.id, role, record };
+    if (row.origin === 'head' && role === 'department_head') await scope(a, owner, transaction);
+    else if (row.origin === 'chairman' && role === 'teacher') {
+      const grant = await chairman(a, owner, row.academic_period_id, transaction, true);
+      const proposal = await H.findOne({ where: { request_id: row.id, action: 'create' }, attributes: ['snapshot'], transaction });
+      if (!grant || grant.id !== proposal?.snapshot?.authorized_chairman_assignment_id) assignment.fail('ADVISOR_ALLOCATION_SCOPE_CHANGED');
+    } else assignment.fail('ADVISOR_ALLOCATION_SCOPE_CHANGED');
+    await target(row.requested_advisor_teacher_id, owner, transaction, a);
+  }
+  async function selectStudentProjectAdvisor(context, studentId, body, readSelection) {
+    if (context.role !== 'student' || context.claims?.id !== studentId) v.fail('Student session is required', 403);
+    const { teacher_id, expected_pending } = v.studentAdvisorSelection(body);
+    return assignmentTransaction(async transaction => {
+      // All assignment writers serialize on Student, even if no request exists.
+      const owner = await student(studentId, transaction, true);
       const a = await actor(context, 'week5.requests.manage', transaction, true);
-      return createInTransaction(a, owner, values, transaction, legacy);
+      if (a.id !== owner.id) v.fail('Student ownership is required', 403);
+      const current = await R.findOne({ where: { student_id: owner.id, assignment_type: 'project_advisor',
+        status: { [Op.in]: ACTIVE } }, transaction, lock: transaction.LOCK.UPDATE });
+      if (owner.coop_advisor_teacher_id || owner.supervisor_teacher_id || current?.status === 'confirmed') {
+        throw Object.assign(new v.WorkflowError('ไม่สามารถเปลี่ยนอาจารย์ที่ยืนยันแล้วได้', 409), { code: 'ADVISOR_CONFIRMED' });
+      }
+      let selected;
+      if (expected_pending === null) {
+        if (current) v.fail('Request changed; reload the current assignment', 409);
+        selected = await createInTransaction(a, owner, { teacher_id, assignment_type: 'project_advisor' }, transaction, true);
+      } else {
+        if (!current || current.status !== 'pending' || current.id !== expected_pending.id) v.fail('Request changed; reload the current assignment', 409);
+        checkVersion(current, expected_pending.version);
+        const reason = 'Student selected a different project advisor';
+        selected = current.requested_advisor_teacher_id === teacher_id ? current : await replaceRequest(a, owner, current, { teacher_id, reason }, {
+          version: current.version + 1, status: 'superseded', superseded_at: new Date(), cancellation_reason: reason,
+        }, current.toJSON(), transaction, true);
+      }
+      // Return the selection that this POST committed, not a second request's state
+      // read after releasing the Student lock. A failed readback rolls back writes.
+      const snapshot = await readSelection(transaction);
+      const row = snapshot.advisor_request;
+      if (row?.id !== selected.id || row.version !== selected.version || row.status !== 'pending' || row.teacher?.id !== teacher_id) {
+        v.fail('Request changed; reload the current assignment', 409);
+      }
+      await actor(context, 'week5.requests.manage', transaction, true);
+      return snapshot;
     });
   }
-  async function mutate(context, id, action, body, { legacy = false } = {}) {
+  async function mutate(context, id, action, body, { legacy = false, compatibilityTeacherId = null } = {}) {
     v.uuid(id);
     const reassign = ['update', 'reassign'].includes(action);
     const reason = reassign ? v.request(body, true).reason : v.decision(body, ['reject', 'cancel', 'withdraw', 'delete'].includes(action));
-    const discovery = await R.findByPk(id, { attributes: ['student_id'] });
+    const discovery = compatibilityTeacherId
+      ? await R.findOne({ where: { id, assignment_type: 'project_advisor', requested_advisor_teacher_id: compatibilityTeacherId }, attributes: ['student_id'] })
+      : await R.findByPk(id, { attributes: ['student_id'] });
     if (!discovery) v.fail('Request not found', 404);
-    return m.sequelize.transaction(async transaction => {
+    return assignmentTransaction(async transaction => {
       const owner = await student(discovery.student_id, transaction, true);
-      const permission = ['accept', 'confirm', 'student-confirm', 'reject'].includes(action) ? 'week5.confirmations.manage' : action === 'delete' ? 'week5.delete' : reassign ? 'week5.assignments.manage' : 'week5.assignments.manage';
+      const permission = ['accept', 'confirm', 'student-confirm', 'reject'].includes(action) ? 'week5.confirmations.manage' : action === 'delete' ? 'week5.delete' : 'week5.assignments.manage';
       const a = await actor(context, permission, transaction, true);
       const row = await R.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
       if (!row || row.student_id !== owner.id) v.fail('Request not found', 404);
-      await scope(a, owner, transaction, { period: row.academic_period_id });
-      mayManage(a, row);
+      if (compatibilityTeacherId && (a.id !== compatibilityTeacherId || row.assignment_type !== 'project_advisor'
+        || row.requested_advisor_teacher_id !== a.id)) v.fail('Request not found', 404);
+      const replacing = reassign && (row.status === 'confirmed' || !!row.replacement_teacher_id);
+      await scope(a, owner, transaction, { period: (replacing && body.academic_period_id) || row.academic_period_id });
+      if (!replacing) mayManage(a, row);
       checkVersion(row, body.expected_version);
+      assignment.requireProjectAdvisor(row.assignment_type);
+      if (compatibilityTeacherId && row.status !== 'pending') {
+        v.fail('Request or assignment changed; reload the current assignment', 409);
+      }
       if (['accept', 'confirm', 'student-confirm'].includes(action) && row.program && row.program !== owner.major) v.fail('Student program changed; review and reassign the request', 409);
       const before = row.toJSON(), field = pointer(row.assignment_type), now = new Date();
       const values = { version: row.version + 1 };
+      if (a.role === 'student' && (reassign || ['cancel', 'withdraw', 'delete'].includes(action)) && row.status === 'confirmed') {
+        throw Object.assign(new v.WorkflowError('ไม่สามารถเปลี่ยนอาจารย์ที่ยืนยันแล้วได้', 409), { code: 'ADVISOR_CONFIRMED' });
+      }
       if (['accept', 'confirm'].includes(action)) {
         authorizeActor(owner, 'student');
         await assertAccountAccess(m, 'student', owner.id, { transaction });
         if (a.role !== 'super_admin' && !(a.role === 'teacher' && row.requested_advisor_teacher_id === a.id) && !(a.role === 'department_head' && row.requested_advisor_teacher_id === a.id)) v.fail('Only the selected Teacher or an authorized Admin may confirm', 403);
         if (row.status !== 'pending') v.fail('Request is no longer pending', 409);
-        if (owner[field] && owner[field] !== row.requested_advisor_teacher_id) v.fail('Student already has another assignment', 409);
+        const incumbent = row.replacement_teacher_id ?? null;
+        if ((owner[field] ?? null) !== incumbent) assignment.fail('ADVISOR_ASSIGNMENT_STALE');
+        if (incumbent && a.role === 'super_admin') assignment.fail('ADVISOR_REPLACEMENT_REQUIRED');
         await target(row.requested_advisor_teacher_id, owner, transaction, a);
         Object.assign(values, { status: 'confirmed', confirmed_at: now, confirmed_by_teacher_id: a.role === 'super_admin' ? null : a.id, confirmed_by_admin_id: a.role === 'super_admin' ? a.id : null });
-        await owner.update({ [field]: row.requested_advisor_teacher_id }, { fields: [field], transaction });
+        const previous = await R.findOne({ where: { student_id: owner.id, assignment_type: 'project_advisor', status: 'confirmed' }, transaction, lock: transaction.LOCK.UPDATE });
+        if (previous && (!incumbent || previous.requested_advisor_teacher_id !== incumbent)) assignment.fail('ADVISOR_ASSIGNMENT_INCONSISTENT');
+        if (incumbent) await assertReplacementAuthority(row, owner, transaction);
+        await actor(context, permission, transaction, true);
+        await assignment.writePair(m, owner, row.requested_advisor_teacher_id, transaction);
+        if (previous) {
+          const snapshot = previous.toJSON();
+          await previous.update({ status: 'superseded', superseded_at: now, version: previous.version + 1 }, { transaction });
+          await history(a, 'reassign', previous, owner, null, transaction, { before: snapshot, successor_request_id: row.id });
+        }
       } else if (action === 'student-confirm') {
         if (a.role !== 'super_admin' && !(a.role === 'student' && owner.id === a.id)) v.fail('Student confirmation requires its owner', 403);
         if (row.assignment_type !== 'project_advisor' || row.status !== 'confirmed' || owner[field] !== row.requested_advisor_teacher_id || row.student_confirmed_at) v.fail('Project advisor is not awaiting student confirmation', 409);
@@ -230,18 +388,17 @@ function createCoopAdvisingService(m) {
       } else if (reassign) {
         if (action === 'update' && row.status !== 'pending') v.fail('Only pending requests can be edited', 409);
         if (!ACTIVE.includes(row.status)) v.fail('Only active requests can be reassigned', 409);
-        if (a.role === 'teacher' && row.origin !== 'chairman' && body.teacher_id !== a.id) v.fail('Teacher cannot assign another Teacher', 403);
-        await target(body.teacher_id, owner, transaction, a);
         Object.assign(values, { status: 'superseded', superseded_at: now, cancellation_reason: reason });
-        if (owner[field] === row.requested_advisor_teacher_id) await owner.update({ [field]: null }, { fields: [field], transaction });
-        await row.update(values, { transaction });
-        await history(a, 'reassign', row, owner, reason, transaction, { before });
-        return createInTransaction(a, owner, { teacher_id: body.teacher_id, assignment_type: row.assignment_type, academic_period_id: body.academic_period_id || row.academic_period_id, supersedes_request_id: row.id, reason }, transaction, legacy);
+        const next = await replaceRequest(a, owner, row, { teacher_id: body.teacher_id, academic_period_id: body.academic_period_id, reason }, values, before, transaction, legacy);
+        await actor(context, permission, transaction, true);
+        return next;
       } else if (['cancel', 'withdraw', 'delete'].includes(action)) {
+        if (row.status === 'confirmed') assignment.fail('ADVISOR_REPLACEMENT_REQUIRED');
         if (action === 'withdraw' && (row.status !== 'pending' || !(a.role === 'super_admin' || row.actor_student_id === a.id || row.actor_teacher_id === a.id || (row.origin === 'legacy' && owner.id === a.id)))) v.fail('Only the requester may withdraw a pending request', 409);
         if (action === 'delete' && row.status !== 'confirmed' && !row.confirmed_at && owner[field] !== row.requested_advisor_teacher_id && !await H.count({ where: { request_id: row.id }, transaction })) {
           await history(a, 'delete', row, owner, reason, transaction, { before });
           await row.destroy({ transaction });
+          await actor(context, permission, transaction, true);
           return { id, deleted: true, retained: false };
         }
         if (!ACTIVE.includes(row.status)) {
@@ -249,10 +406,11 @@ function createCoopAdvisingService(m) {
           v.fail('Request is no longer active', 409);
         }
         Object.assign(values, { status: 'cancelled', cancelled_at: now, cancellation_reason: reason });
-        if (owner[field] === row.requested_advisor_teacher_id) await owner.update({ [field]: null }, { fields: [field], transaction });
       } else v.fail('Unsupported action');
       await row.update(values, { transaction });
-      await history(a, action, row, owner, reason, transaction, { before });
+      await history(a, action, row, owner, reason, transaction, { before,
+        ...(['accept', 'confirm'].includes(action) && { assignment_before: row.replacement_teacher_id ?? null, assignment_after: row.requested_advisor_teacher_id }) });
+      await actor(context, permission, transaction, true);
       return action === 'delete' ? { id, deleted: false, retained: true, request: row } : row;
     });
   }
@@ -265,6 +423,9 @@ function createCoopAdvisingService(m) {
     if (a.role === 'department_head') return dept;
     return `(${alias}.advisor_teacher_id=$actor OR ${alias}.coop_advisor_teacher_id=$actor OR ${alias}.supervisor_teacher_id=$actor OR EXISTS(SELECT 1 FROM coop_project_advisor_requests ar WHERE ar.student_id=${alias}.id AND ar.requested_advisor_teacher_id=$actor) OR EXISTS(SELECT 1 FROM coop_chairman_assignments c WHERE c.teacher_id=$actor AND c.status='active' AND c.program=${alias}.major AND c.department=$department AND ${dept} AND ($period::uuid IS NULL OR c.academic_period_id=$period::uuid)))`;
   }
+  const requestChairmanScope = `EXISTS(SELECT 1 FROM coop_chairman_assignments c JOIN teachers ca ON ca.id=s.advisor_teacher_id
+    WHERE c.teacher_id=$actor AND c.department=$department AND ca.department=c.department AND c.program=s.major
+      AND c.status='active' AND c.academic_period_id=COALESCE($period::uuid,r.academic_period_id))`;
   function listScope(a, f, kind) {
     const bind = { period: f.academic_period_id || null, limit: f.limit, offset: f.offset };
     const where = ["s.track='co_op'", sqlScope(a, bind)];
@@ -301,19 +462,27 @@ function createCoopAdvisingService(m) {
   async function list(context, query = {}, kind = 'students') {
     const f = v.query(query);
     if (kind === 'requests' && f.unassigned !== undefined) v.fail('unassigned is a Student filter');
-    return m.sequelize.transaction(async transaction => {
+    // H02 derives department scope, total and rows from one snapshot.
+    const options = context.role === 'department_head' && kind === 'students'
+      ? { isolationLevel: Transaction.ISOLATION_LEVELS.REPEATABLE_READ, readOnly: true }
+      : {};
+    return m.sequelize.transaction(options, async transaction => {
       const a = await actor(context, 'week5.read', transaction);
       const { bind, from, condition, requests } = listScope(a, f, kind);
       const [{ count }] = await select(`SELECT count(*)::int AS count FROM ${from} WHERE ${condition}`, bind, transaction);
       const teacherName = field => `(SELECT concat_ws(' ',x.academic_title,x.first_name,x.last_name) FROM teachers x WHERE x.id=s.${field})`;
       const columns = requests ? `r.*,s.student_id AS student_code,concat_ws(' ',s.first_name,s.last_name) AS student_name,s.major AS student_program,s.status AS student_status,
         s.coop_advisor_teacher_id AS current_project_advisor_id,s.supervisor_teacher_id AS current_supervisor_id,concat_ws(' ',t.academic_title,t.first_name,t.last_name) AS teacher_name,
+        ${a.role === 'teacher' ? requestChairmanScope : 'FALSE'} AS scoped_chairman,
         (t.status='active' AND NOT EXISTS(SELECT 1 FROM admin_account_controls ac WHERE ac.actor_type='teacher' AND ac.actor_id=t.id AND NOT ac.enabled)) AS target_available,
         NOT EXISTS(SELECT 1 FROM admin_account_controls ac WHERE ac.actor_type='student' AND ac.actor_id=s.id AND NOT ac.enabled) AS student_enabled`
         : `s.id,s.student_id,s.first_name,s.last_name,s.major,s.status,s.advisor_teacher_id,s.coop_advisor_teacher_id,s.supervisor_teacher_id,
         ${teacherName('advisor_teacher_id')} AS class_advisor_name,${teacherName('coop_advisor_teacher_id')} AS project_advisor_name,${teacherName('supervisor_teacher_id')} AS supervisor_name`;
       const rows = await select(`SELECT ${columns} FROM ${from} WHERE ${condition} ORDER BY ${requests ? 'r.created_at DESC,r.id' : 's.student_id,s.id'} LIMIT $limit OFFSET $offset`, bind, transaction);
-      if (requests) for (const row of rows) row.actions = requestActions(a, row, { id: row.student_id, track: 'co_op', status: row.student_status, major: row.student_program, coop_advisor_teacher_id: row.current_project_advisor_id, supervisor_teacher_id: row.current_supervisor_id }, row.student_enabled, row.target_available);
+      if (requests) for (const row of rows) {
+        row.actions = requestActions({ ...a, scopedChairman: row.scoped_chairman }, row, { id: row.student_id, track: 'co_op', status: row.student_status, major: row.student_program, coop_advisor_teacher_id: row.current_project_advisor_id, supervisor_teacher_id: row.current_supervisor_id }, row.student_enabled, row.target_available);
+        delete row.scoped_chairman;
+      }
       return { rows, total: count, page: f.page, limit: f.limit };
     });
   }
@@ -322,7 +491,13 @@ function createCoopAdvisingService(m) {
     const f = v.query(query);
     return m.sequelize.transaction(async transaction => {
       const a = await actor(context, 'week5.read', transaction);
-      const row = kind === 'requests' ? await R.findByPk(id, { transaction }) : null;
+      // S08-confirmed read never needs replacement lineage to calculate the Student action.
+      // Keep the full request contract for pending rows and all other actors.
+      const confirmation = kind === 'requests' && a.role === 'student' ? await R.findOne({
+        where: { id, student_id: a.id, assignment_type: 'project_advisor', status: 'confirmed' },
+        attributes: STUDENT_CONFIRMATION_READ_FIELDS, transaction,
+      }) : null;
+      const row = kind === 'requests' ? confirmation || await R.findByPk(id, { transaction }) : null;
       if (kind === 'requests' && !row) v.fail('Request not found', 404);
       const owner = await student(row?.student_id || id, transaction);
       const available = f.unassigned === 'true' && !owner[pointer(f.assignment_type || 'project_advisor')]
@@ -333,7 +508,8 @@ function createCoopAdvisingService(m) {
       if (row) {
         const targetTeacher = await m.Teacher.findByPk(row.requested_advisor_teacher_id, { attributes: TEACHER_FIELDS, transaction });
         const targetAvailable = targetTeacher?.status === 'active' && (await accountControl(m, 'teacher', targetTeacher.id, transaction))?.enabled !== false;
-        return { ...row.toJSON(), teacher: targetTeacher, actions: requestActions(a, row, owner, studentEnabled, targetAvailable) };
+        const scopedChairman = !!await chairman(a, owner, f.academic_period_id || row.academic_period_id, transaction);
+        return { ...row.toJSON(), teacher: targetTeacher, actions: requestActions({ ...a, scopedChairman }, row, owner, studentEnabled, targetAvailable) };
       }
       const requests = await R.findAll({ where: { student_id: owner.id, status: { [Op.in]: ACTIVE } }, transaction });
       const ids = [...new Set([owner.advisor_teacher_id, owner.coop_advisor_teacher_id, owner.supervisor_teacher_id, ...requests.map(r => r.requested_advisor_teacher_id)].filter(Boolean))];
@@ -343,11 +519,15 @@ function createCoopAdvisingService(m) {
       const manage = a.role === 'super_admin' ? policy.allowed(a.principal, 'week5.assignments.manage') : ['student', 'department_head'].includes(a.role);
       const canCreate = a.role === 'super_admin' ? policy.allowed(a.principal, 'week5.requests.manage') : true;
       const programConfigured = !!await m.CoopPrerequisiteCatalogProgram.findByPk(owner.major, { attributes: ['program'], transaction });
-      const legacy = Object.fromEntries(v.TYPES.map(type => [type, !!owner[pointer(type)] && !requests.some(r => r.assignment_type === type) && (manage || (a.role === 'teacher' && owner[pointer(type)] === a.id))]));
+      const chair = a.role === 'teacher' ? await C.findAll({ where: { teacher_id: a.id, department: a.record.department, program: owner.major, status: 'active' }, attributes: ['academic_period_id'], transaction }) : [];
+      const chairPeriods = new Set(chair.length && await department(owner, transaction) === a.record.department ? chair.map(item => item.academic_period_id) : []);
+      const legacy = { supervisor: false, project_advisor: !!owner.coop_advisor_teacher_id && !requests.some(r => r.assignment_type === 'project_advisor')
+        && (a.role === 'department_head' || (a.role === 'super_admin' && manage && canCreate) || chairPeriods.has(f.academic_period_id)) };
       return { student: owner, teachers, project: await m.CoopProject.findOne({ where: { student_id: owner.id }, attributes: ['id', 'student_id', 'topic'], transaction }),
-        requests: requests.map(r => ({ ...r.toJSON(), actions: requestActions(a, r, owner, studentEnabled, teachers.some(t => t.id === r.requested_advisor_teacher_id && t.status === 'active') && !disabled.some(d => d.actor_id === r.requested_advisor_teacher_id)) })),
+        requests: requests.map(r => ({ ...r.toJSON(), actions: requestActions({ ...a, scopedChairman: chairPeriods.has(f.academic_period_id || r.academic_period_id) }, r, owner, studentEnabled, teachers.some(t => t.id === r.requested_advisor_teacher_id && t.status === 'active') && !disabled.some(d => d.actor_id === r.requested_advisor_teacher_id)) })),
         capabilities: { class_advisor: manage && !classInUse, class_advisor_reason: classInUse ? 'มีคำร้องหรือการมอบหมายที่ต้องรักษา Class Advisor เดิม' : null,
-          create: Object.fromEntries(v.TYPES.map(type => [type, canCreate && studentEnabled && studentMayReceive(owner) && programConfigured && !owner[pointer(type)] && !requests.some(r => r.assignment_type === type)])), legacy } };
+          create: { supervisor: false, project_advisor: canCreate && studentEnabled && studentMayReceive(owner) && programConfigured && !owner.coop_advisor_teacher_id && !owner.supervisor_teacher_id
+            && !requests.some(r => r.assignment_type === 'project_advisor') }, legacy } };
     });
   }
   async function historyList(context, studentId, query = {}) {
@@ -398,17 +578,18 @@ function createCoopAdvisingService(m) {
     v.object(body, ['expected_teacher_id', 'reason', ...(action === 'reassign' ? ['teacher_id', 'academic_period_id'] : [])]);
     v.uuid(body.expected_teacher_id, 'expected_teacher_id');
     const reason = v.text(body.reason, 'reason', 2000);
-    return m.sequelize.transaction(async transaction => {
+    return assignmentTransaction(async transaction => {
       const owner = await student(id, transaction, true), a = await actor(context, 'week5.assignments.manage', transaction, true);
-      await scope(a, owner, transaction);
-      const field = pointer(type), previous = owner[field];
+      const authority = await allocationActor(a, owner, body.academic_period_id, transaction);
+      assignment.requireProjectAdvisor(type);
+      const previous = owner.coop_advisor_teacher_id;
       if (!previous || previous !== body.expected_teacher_id) v.fail('Assignment changed; reload the current Teacher', 409);
-      if (a.role === 'teacher' && a.id !== previous) v.fail('Only the assigned Teacher may manage this legacy assignment', 403);
       if (await R.count({ where: { student_id: owner.id, assignment_type: type, status: { [Op.in]: ACTIVE } }, transaction })) v.fail('Use the active request lifecycle for this assignment', 409);
-      await owner.update({ [field]: null }, { fields: [field], transaction });
-      await history(a, 'legacy-cancel', owner, owner, reason, transaction, { assignment_type: type, before_teacher_id: previous, evidence: 'legacy_pointer_only' });
-      if (action === 'cancel') return { student: owner, retained_history: true };
-      return createInTransaction(a, owner, { teacher_id: v.uuid(body.teacher_id, 'teacher_id'), academic_period_id: body.academic_period_id, assignment_type: type, reason }, transaction);
+      if (action === 'cancel') assignment.fail('ADVISOR_REPLACEMENT_REQUIRED');
+      await assertReplacementProposal(authority, owner, previous, transaction);
+      const row = await createInTransaction(authority, owner, { teacher_id: v.uuid(body.teacher_id, 'teacher_id'), academic_period_id: body.academic_period_id, assignment_type: type, reason }, transaction, false, previous);
+      await actor(context, 'week5.assignments.manage', transaction, true);
+      return row;
     });
   }
   async function chairmen(context, query = {}) {
@@ -476,6 +657,6 @@ function createCoopAdvisingService(m) {
       return row;
     });
   }
-  return { create, mutate, list, detail, historyList, requestHistory, classAdvisor, legacyAssignment, chairmen, manageChairman, chairmanHistory, chairmanDetail, options, summary, teacherDirectory };
+  return { create, mutate, selectStudentProjectAdvisor, list, detail, historyList, requestHistory, classAdvisor, legacyAssignment, chairmen, manageChairman, chairmanHistory, chairmanDetail, options, summary, teacherDirectory };
 }
 module.exports = { createCoopAdvisingService };

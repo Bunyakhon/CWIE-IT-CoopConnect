@@ -56,6 +56,8 @@ function createRoleWorkflowController(service = createRoleWorkflowService(), reg
       roleHandler(role, (req, id) =>
         (role === 'department_staff' ? staffService(req) : service).reviewRequest(role, id, req.params.id, decision, req.body),
       ),
+    previewHeadBulkApproval: privateRead(req => service.previewHeadBulkApproval(req.user)),
+    approveHeadBulk: privateRead(req => service.approveHeadBulk(req.user, req.body)),
     listJobs: handler((req) => staffService(req).listJobs(req.user.id, req.query)),
     jobDetail: handler((req) => staffService(req).jobDetail(req.user.id, req.params.id)),
     reviewJob: (decision) =>

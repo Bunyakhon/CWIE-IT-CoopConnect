@@ -48,14 +48,6 @@ input {
   margin-bottom: 10px;
 }
 
-.eyebrow {
-  margin: 0 0 8px;
-  color: #1d5eb8;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
 .mentor-verification-header h1 {
   margin: 0;
   color: #172033;
@@ -247,11 +239,12 @@ legend {
 .form-actions {
   margin-top: 28px;
   padding-top: 22px;
-  display: flex;
   justify-content: flex-end;
   gap: 12px;
   border-top: 1px solid #e6ecf3;
 }
+
+.form-actions:where(#verificationActions:not([hidden])) { display: flex; }
 
 .button {
   min-height: 42px;
@@ -336,20 +329,16 @@ fieldset:disabled input {
   }
 
   .form-grid {
-    grid-template-columns: 1fr;
     gap: 16px;
   }
+}
 
-  .form-group-full {
-    grid-column: auto;
-  }
-
-  .form-actions {
-    flex-direction: column-reverse;
-  }
-
-  .button {
-    width: 100%;
+/* Screen uses the 767px layout below; preserve narrow print behavior. */
+@media not screen {
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group-full { grid-column: auto; }
+    .button { width: 100%; }
   }
 }
 
@@ -362,9 +351,15 @@ fieldset:disabled input {
 }
 
 /* Noto Sans Thai screen sizing. Document/print sizes above remain unchanged. */
-/* Verification-only treatment: review and supervision keep their shared shell. */
-.mentor-verification-page[data-workflow="verification"] { padding: 32px 16px; }
-[data-workflow="verification"] .mentor-verification-card { width: min(100%, 720px); padding: 30px; box-shadow: 0 16px 48px rgba(15, 23, 42, .08); }
+/* Week 6 public modes only; internship review keeps the shared shell. */
+.mentor-verification-page:is([data-workflow="verification"], [data-workflow="appointment"]) { padding: 32px 16px; }
+.mentor-verification-page:is([data-workflow="verification"], [data-workflow="appointment"]) .mentor-verification-card {
+  width: min(100%, 720px);
+  padding: clamp(16px, 4vw, 30px);
+  border-color: var(--border, #dce5f0);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm, 0 4px 12px rgba(15, 23, 42, .08));
+}
 [data-workflow="verification"] [hidden] { display: none !important; }
 [data-workflow="verification"] .mentor-verification-header { margin-bottom: 20px; }
 [data-workflow="verification"] .verification-state { margin-bottom: 20px; }
@@ -373,16 +368,28 @@ fieldset:disabled input {
 [data-workflow="verification"] .student-context-list dd { overflow-wrap: anywhere; }
 [data-workflow="verification"] #mentorVerificationForm { border: 1px solid #e6ecf3; border-radius: 12px; padding: 18px; }
 [data-workflow="verification"] .form-grid { gap: 16px; }
-[data-workflow="verification"] .form-actions { margin-top: 20px; padding-top: 18px; }
+[data-workflow="verification"] .form-actions { margin-top: 20px; padding-top: 18px; gap: var(--space-2, 8px); }
 [data-workflow="verification"] .mentor-summary { background: #ffffff; border-color: #b6e0cb; }
-[data-workflow="verification"] .verification-recovery:has(button:not([hidden])) { display: flex; justify-content: flex-end; margin-top: 18px; }
-[data-workflow="verification"] .button:focus-visible { outline: 3px solid #2771cb; outline-offset: 3px; }
+.mentor-verification-page:is([data-workflow="verification"], [data-workflow="appointment"]) .verification-recovery:has(button:not([hidden])) { display: flex; justify-content: flex-end; margin-top: var(--space-4, 16px); }
+.mentor-verification-page:is([data-workflow="verification"], [data-workflow="appointment"]) :is(.button, input, .brand):focus-visible,
+.week6-mentor-confirm button:focus-visible { outline: 3px solid var(--primary, #2771cb); outline-offset: 2px; }
+[data-workflow="verification"] .form-grid .form-group { min-width: 0; }
+[data-workflow="verification"] .form-group input { min-width: 0; border-color: #64748b; }
+[data-workflow="verification"] .form-group input[aria-invalid="true"] { border-color: #c7352b; }
+.verification-field-help { margin: 6px 0 0; color: var(--muted, #475569); font-size: var(--ui-text-label, .875rem); line-height: 1.6; }
+.verification-state.is-ready { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+#mentorAppointmentDetails:empty { display: none; }
+#mentorAppointmentActions:where(:not([hidden])) { display: grid; gap: var(--space-2, 8px); justify-items: start; }
+#mentorAppointmentActions .supervision-check { display: flex; align-items: center; gap: var(--space-2, 8px); }
+#mentorAppointmentActions .supervision-check input { flex: none; margin: 0; min-height: auto; inline-size: 1.125rem; block-size: 1.125rem; accent-color: var(--primary, #1d5eb8); }
+.week6-mentor-confirm .app-confirm-modal { max-block-size: 90vh; max-block-size: 90dvh; overflow: auto; overflow-wrap: anywhere; }
+.week6-mentor-confirm .app-confirm-modal__actions { flex-wrap: wrap; }
 @media (max-width: 767px) {
-  .mentor-verification-page[data-workflow="verification"] { padding: 16px 12px; }
-  [data-workflow="verification"] .mentor-verification-card { padding: 20px 16px; }
+  .mentor-verification-page:is([data-workflow="verification"], [data-workflow="appointment"]) { padding: 16px 12px; }
+  [data-workflow="verification"] #mentorVerificationForm { padding: 12px; }
+  [data-workflow="verification"] .form-actions { flex-direction: column; }
 }
 @media screen {
-  .eyebrow { font-size: var(--ui-text-sm); }
   .security-note { font-size: var(--ui-text-sm); }
 }
 /* Shared UI scale and responsive refinement; document/print layout is unchanged. */
@@ -399,7 +406,6 @@ fieldset:disabled input {
     .mentor-verification-card { padding: 26px 18px; }
     .form-grid { grid-template-columns: minmax(0, 1fr); }
     .form-group-full { grid-column: auto; }
-    .form-actions { flex-direction: column-reverse; }
     .button { width: 100%; }
   }
 }

@@ -224,7 +224,7 @@ export function mountCompanyDirectory({ root, request, getToken, role = 'departm
       const counts = await api('/summary'); if (!live() || !active || ticket !== summarySerial) return;
       if (summaryCells.some(cell => !Number.isInteger(counts[cell.key]) || counts[cell.key] < 0)) throw Error('Incomplete summary');
       summaryCells.forEach(cell => cell.count.textContent = counts[cell.key].toLocaleString('th-TH'));
-    } catch (error) { if (live() && active && ticket === summarySerial) { failure(error, summaryMessage); if (live()) summaryMessage.append(button('โหลดภาพรวมอีกครั้ง', loadSummary)); } }
+    } catch (error) { if (live() && active && ticket === summarySerial) { failure(error, summaryMessage); } }
     finally { if (ticket === summarySerial) summary.setAttribute('aria-busy', 'false'); }
   }
   async function load() {
@@ -253,7 +253,7 @@ export function mountCompanyDirectory({ root, request, getToken, role = 'departm
           actions:filtered ? [button('ล้างตัวกรอง', () => clear.click())] : tab === 'companies' && canManage() ? [button('เพิ่มสถานประกอบการ', () => editCompany(null, add), true)] : []});
       }
       pager(pagination, list, next => { page = next; load(); });
-    } catch (error) { if (ticket === serial && live()) { failure(error); if(live())state(results,{title:'โหลดข้อมูลไม่สำเร็จ',description:'กรุณาลองโหลดข้อมูลอีกครั้ง',kind:'error',name:'warning',actions:[button('ลองโหลดอีกครั้ง',load)]}); } }
+    } catch (error) { if (ticket === serial && live()) { failure(error); if(live())state(results,{title:'โหลดข้อมูลไม่สำเร็จ',description:'ตรวจสอบการเชื่อมต่อแล้วเปิดรายการอีกครั้ง',kind:'error',name:'warning'}); } }
     finally { if (ticket === serial) { listAbort = null; busy = false; controls(); } }
   }
   function draw(list) {
@@ -319,7 +319,7 @@ export function mountCompanyDirectory({ root, request, getToken, role = 'departm
             return [row.student_id, `${row.first_name} ${row.last_name}`, row.major, row.academic_year ? `${row.academic_year} / ${row.semester}` : 'ไม่ระบุ', row.job_title, coopStatuses[row.status], location];
           }), 'คำร้องนักศึกษาที่เชื่อมกับบริษัท');
           const pages = node('div', undefined, 'coop-workspace-pager'); body.append(pages); pager(pages, result, next => drawTab(which, next));
-        } catch (error) { if (ticket === detailSerial && sub === subSerial) { body.replaceChildren(); failure(error, body); body.append(button('ลองโหลดอีกครั้ง', () => drawTab(which, currentPage))); } }
+        } catch (error) { if (ticket === detailSerial && sub === subSerial) { body.replaceChildren(); failure(error, body); } }
       }
       for (const [key, label, image] of [['info', 'ข้อมูลทั่วไป','building'], ['jobs', 'ประกาศรับสมัคร','briefcase'], ['students', 'นักศึกษาสหกิจ','person'], ['recommendations','ความคิดเห็นที่เผยแพร่','documents']]) {
         const b = decorate(button(label, () => drawTab(key)),image); b.dataset.tab = key; b.id=`${prefix}-detail-${key}`; b.setAttribute('role','tab');b.setAttribute('aria-controls',body.id);nav.append(b);

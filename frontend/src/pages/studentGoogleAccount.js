@@ -12,7 +12,7 @@ export function mountStudentGoogleAccount({ document, target = window, status = 
   if (!root) return;
   const form = root.querySelector("#studentGoogleForm"), password = root.querySelector("#studentGooglePassword"),
     connect = root.querySelector("#studentGoogleConnect"), provider = root.querySelector("#studentGoogleProvider"),
-    cancel = root.querySelector("#studentGoogleCancel"), reload = root.querySelector("#studentGoogleReload"),
+    cancel = root.querySelector("#studentGoogleCancel"),
     message = root.querySelector("#studentGoogleStatus"), badge = root.querySelector("#studentGoogleBadge"), accountLabel = root.querySelector('#studentGoogleAccountLabel');
   let busy = false, exchanging = false, canLink = false, generation = 0, timer, expiryTimer, lastStatus = null, verifiedGoogleEmail = null;
   function state(value) {
@@ -26,12 +26,10 @@ export function mountStudentGoogleAccount({ document, target = window, status = 
     if (error) state("error");
   };
   function lock(value, checking = false) {
-    busy = value; form.inert = value; reload.disabled = value;
+    busy = value; form.inert = value;
     root.setAttribute("aria-busy", String(value));
     setButtonLoading(connect, value && !checking, "กำลังเตรียม Google...", "เชื่อมต่อ Google");
     connect.disabled = value;
-    setButtonLoading(reload, value && checking, "กำลังตรวจสอบ...", "ตรวจสอบสถานะอีกครั้ง");
-    reload.disabled = value;
   }
   function reset() {
     ++generation; target.clearTimeout(timer); target.clearTimeout(expiryTimer);
@@ -143,7 +141,6 @@ export function mountStudentGoogleAccount({ document, target = window, status = 
   });
   password.addEventListener("input", () => password.removeAttribute("aria-invalid"));
   cancel.addEventListener("click", () => { if (!exchanging) { reset(); say("ยกเลิกการเชื่อม Google แล้ว"); } });
-  reload.addEventListener("click", load);
   const unsubscribe = subscribe(() => { canLink = false; lastStatus = verifiedGoogleEmail = null; reset();
     if (accountLabel) { accountLabel.hidden = true; accountLabel.textContent = ''; }
     say("สถานะเข้าสู่ระบบเปลี่ยนแล้ว กรุณาเข้าสู่ระบบใหม่", true); }, target);

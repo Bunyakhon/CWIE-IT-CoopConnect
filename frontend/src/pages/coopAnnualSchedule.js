@@ -91,14 +91,14 @@ export function mountStudentAnnualCalendar({ root, loadPeriod, load, isLive, onU
   if (!root) return;
   root.activityController?.dispose();
   const document = root.ownerDocument;
-  const status = node(document,'p',undefined,'student-calendar-state'), retry = node(document,'button','ลองโหลดกำหนดการอีกครั้ง','btn-secondary');
+  const status = node(document,'p',undefined,'student-calendar-state');
   const body = node(document,'div'), details = node(document,'section',undefined,'student-calendar-detail');
   const close = node(document,'button','ปิดรายละเอียด','btn-secondary'), detailBody = node(document,'div');
   const footer = node(document,'footer','กำหนดการอาจเปลี่ยนแปลงตามประกาศของภาควิชา','student-calendar-footer');
   status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
-  retry.type = close.type = 'button'; retry.hidden = details.hidden = true;
+  close.type = 'button'; details.hidden = true;
   details.setAttribute('aria-label','รายละเอียดกิจกรรม'); details.tabIndex = -1;
-  details.append(close,detailBody); root.replaceChildren(status,retry,body,details,footer); root.classList.add('student-annual-calendar');
+  details.append(close,detailBody); root.replaceChildren(status,body,details,footer); root.classList.add('student-annual-calendar');
   let active = true, busy = false, sequence = 0, data = null, opener = null;
   const live = () => active && isLive();
   function closeDetail() { details.hidden = true; detailBody.replaceChildren(); if (opener?.isConnected) opener.focus(); opener = null; }
@@ -111,7 +111,7 @@ export function mountStudentAnnualCalendar({ root, loadPeriod, load, isLive, onU
     if (!live()) { dispose(); return false; }
     if (busy) return false;
     const request = ++sequence; busy = true; data = null; closeDetail(); body.replaceChildren();
-    root.setAttribute('aria-busy','true'); retry.hidden = true; retry.disabled = true; status.textContent = 'กำลังโหลดกำหนดการและปีการศึกษา…';
+    root.setAttribute('aria-busy','true'); status.textContent = 'กำลังโหลดกำหนดการและปีการศึกษา…';
     try {
       // Approved source: the explicitly configured coop.request_period, never dates/list order.
       const period = await loadPeriod();
@@ -134,13 +134,13 @@ export function mountStudentAnnualCalendar({ root, loadPeriod, load, isLive, onU
       if (live() && request === sequence) {
         body.replaceChildren(); data = null;
         if ([401,403].includes(error.status)) { dispose(); onUnauthorized?.(error); }
-        else { status.textContent = error.message || 'โหลดกำหนดการไม่สำเร็จ กรุณาลองอีกครั้ง'; retry.hidden = false; }
+        else { status.textContent = error.message || 'โหลดกำหนดการไม่สำเร็จ กรุณาลองอีกครั้ง'; }
       }
       return false;
     } finally {
       busy = false;
       if (active && !isLive()) dispose();
-      if (active) { root.removeAttribute('aria-busy'); retry.disabled = false; }
+      if (active) { root.removeAttribute('aria-busy'); }
     }
   }
   function sessionChanged() { if (!isLive()) dispose(); }
@@ -152,7 +152,7 @@ export function mountStudentAnnualCalendar({ root, loadPeriod, load, isLive, onU
   }
   close.addEventListener('click',closeDetail);
   details.addEventListener('keydown',event => { if (event.key === 'Escape') { event.preventDefault(); closeDetail(); } });
-  retry.addEventListener('click',refresh); document.defaultView?.addEventListener('storage',sessionChanged);
+  document.defaultView?.addEventListener('storage',sessionChanged);
   const controller = { refresh, dispose }; root.activityController = controller;
   controller.ready = refresh();
   return controller;
@@ -162,8 +162,8 @@ export function mountAnnualSchedule({ root, load, isLive = () => true, homepage 
   if (!root) return;
   const document = root.ownerDocument, toolbar = node(document,homepage ? 'p' : 'div',undefined,homepage ? 'annual-schedule-year' : 'annual-schedule-toolbar'), year = homepage ? null : node(document,'select');
   if (year) { const label = node(document,'label','ปีการศึกษา'); year.setAttribute('aria-label','ปีการศึกษาของกำหนดการ'); label.append(year); toolbar.append(label); }
-  const heading=node(document,'h2','ปฏิทินกิจกรรมสหกิจศึกษา'), status = node(document,'p'), retry = node(document,'button','ลองโหลดกำหนดการอีกครั้ง','btn-secondary'), body = node(document,'div'); retry.type = 'button'; retry.hidden = toolbar.hidden = true; status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
-  root.replaceChildren(heading,toolbar,status,retry,body); root.classList.add('annual-schedule-widget');
+  const heading=node(document,'h2','ปฏิทินกิจกรรมสหกิจศึกษา'), status = node(document,'p'), body = node(document,'div'); toolbar.hidden = true; status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
+  root.replaceChildren(heading,toolbar,status,body); root.classList.add('annual-schedule-widget');
   let active=true, busy=false, sequence=0;
   function valid(data) {
     if (!data || !Array.isArray(data.years) || !Array.isArray(data.groups) || !Array.isArray(data.activities)
@@ -174,7 +174,7 @@ export function mountAnnualSchedule({ root, load, isLive = () => true, homepage 
   }
   async function refresh() {
     if (!active || !isLive() || busy) return;
-    const request=++sequence, selected=year?.value; busy=true; if (year) year.disabled=true; retry.disabled=true; retry.hidden=toolbar.hidden=true; heading.hidden=status.hidden=false; root.dataset.state='loading'; root.setAttribute('aria-busy','true'); status.textContent='กำลังโหลดกำหนดการ…'; body.replaceChildren();
+    const request=++sequence, selected=year?.value; busy=true; if (year) year.disabled=true; toolbar.hidden=true; heading.hidden=status.hidden=false; root.dataset.state='loading'; root.setAttribute('aria-busy','true'); status.textContent='กำลังโหลดกำหนดการ…'; body.replaceChildren();
     try {
       let data=valid(await load(selected ? { academic_year:selected } : {}));
       if (!active || !isLive() || request!==sequence) return;
@@ -191,12 +191,12 @@ export function mountAnnualSchedule({ root, load, isLive = () => true, homepage 
     } catch (error) {
       if (active && isLive()) {
         root.dataset.state='error'; year?.replaceChildren(); body.replaceChildren();
-        status.textContent=error.status===503 ? 'ระบบปฏิทินยังไม่พร้อมใช้งาน กรุณาลองอีกครั้ง' : !error.status && error.code ? 'เชื่อมต่อระบบปฏิทินไม่ได้ กรุณาลองอีกครั้ง' : 'โหลดกำหนดการไม่สำเร็จ กรุณาลองอีกครั้ง'; retry.hidden=false;
+        status.textContent=error.status===503 ? 'ระบบปฏิทินยังไม่พร้อมใช้งาน กรุณาลองอีกครั้ง' : !error.status && error.code ? 'เชื่อมต่อระบบปฏิทินไม่ได้ กรุณาลองอีกครั้ง' : 'โหลดกำหนดการไม่สำเร็จ กรุณาลองอีกครั้ง';
       }
     }
-    finally { busy=false; if (active) { root.removeAttribute('aria-busy');if (year) year.disabled=!isLive() || !year.options.length; retry.disabled=!isLive(); } }
+    finally { busy=false; if (active) { root.removeAttribute('aria-busy');if (year) year.disabled=!isLive() || !year.options.length; } }
   }
-  year?.addEventListener('change',refresh); retry.addEventListener('click',refresh);
+  year?.addEventListener('change',refresh);
   const ready=refresh();
   return { ready, refresh, dispose() { active=false; sequence++; root.replaceChildren(); } };
 }

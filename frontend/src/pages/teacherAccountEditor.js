@@ -5,7 +5,7 @@ import { mountTeacherProfileImage } from './teacherProfileImage.js';
 import { mountTeacherPassword } from './teacherPassword.js';
 import '../styles/teacher_account.css';
 
-export function mountTeacherAccountEditor({ document, target, root, content, message, retry, request, getToken, toast }) {
+export function mountTeacherAccountEditor({ document, target, root, content, message, request, getToken, toast }) {
   const head = document.body.dataset.workflowRole === 'department_head';
   const path = head ? '/api/department-head/me' : '/api/teachers/me';
   const fields = [['first_name', 'ชื่อภาษาไทย'], ['last_name', 'นามสกุลภาษาไทย'], ['first_name_en', 'ชื่อภาษาอังกฤษ'], ['last_name_en', 'นามสกุลภาษาอังกฤษ'],
@@ -58,11 +58,10 @@ export function mountTeacherAccountEditor({ document, target, root, content, mes
   const copyId = el('button', 'คัดลอก ID', 'teacher-button'); copyId.type = 'button'; copyId.prepend(icon('M9 9h11v11H9zM5 15H4V4h11v1'));
   technicalBody.append(accountId, copyId); technical.append(technicalSummary, technicalBody); protectedRoot.append(technical);
   personalHeader.append(personalIntro, edit); message.classList.add('teacher-account-feedback');
-  const recovery = el('div', '', 'teacher-account-recovery'); recovery.append(retry);
   personal.append(personalHeader, message, view, form, departmentNote);
-  personal.append(recovery); layout.append(personal, protectedRoot);
+  layout.append(personal, protectedRoot);
   content.classList.add('teacher-account-content'); content.replaceChildren(summary, layout);
-  let row = null, editing = false, busy = false, loadFailed = false, serial = 0, loadedToken = getToken(), google, photo, security;
+  let row = null, editing = false, busy = false, serial = 0, loadedToken = getToken(), google, photo, security;
   const normalized = (key, value) => ['first_name', 'last_name'].includes(key) ? String(value ?? '').trim() : String(value ?? '').trim() || null;
   const changes = () => Object.fromEntries(fields.filter(([key]) => key !== 'department' && normalized(key, inputs[key].value) !== normalized(key, row?.[key])).map(([key]) => [key, normalized(key, inputs[key].value)]));
   function say(text, error = false) { message.textContent = text; message.dataset.type = error ? 'error' : 'info'; message.setAttribute('role', error ? 'alert' : 'status'); }
@@ -77,8 +76,6 @@ export function mountTeacherAccountEditor({ document, target, root, content, mes
     save.disabled = busy || googleBusy || !Object.keys(changes()).length;
     photo?.setBlocked(busy || editing || !!google?.isBusy() || !!security?.isBusy());
     security?.setBlocked(busy || editing || !!google?.isBusy() || !!photo?.isBusy());
-    retry.disabled = busy || editing || googleBusy; retry.hidden = !loadFailed || busy;
-    recovery.hidden = retry.hidden;
     root.dataset.accountMode = editing ? 'edit' : 'view';
     root.dataset.accountLoading = String(busy && !row); copyId.disabled = busy || !row;
     draft.textContent = editing && Object.keys(changes()).length ? 'มีการเปลี่ยนแปลงที่ยังไม่บันทึก' : 'ยังไม่มีการเปลี่ยนแปลง';
@@ -92,7 +89,7 @@ export function mountTeacherAccountEditor({ document, target, root, content, mes
     if (value) inputs.first_name.focus(); else edit.focus();
   }
   function render(data, token) {
-    loadFailed = false; row = data; loadedToken = token; view.replaceChildren(); protectedList.replaceChildren();
+    row = data; loadedToken = token; view.replaceChildren(); protectedList.replaceChildren();
     const item = (list, label, value) => { const part = el('div'); part.append(el('dt', label), el('dd', value || 'ยังไม่ระบุ')); list.append(part); return part; };
     for (const [key, label] of fields) item(view, label, row[key]);
     for (const [label, value] of [['อีเมลเข้าสู่ระบบ', row.email], ['ตำแหน่ง', row.position],
@@ -133,13 +130,13 @@ export function mountTeacherAccountEditor({ document, target, root, content, mes
   }
   async function load() {
     if (busy || editing || google?.isBusy() || photo?.isBusy()) return;
-    const ticket = ++serial, token = getToken(); loadFailed = false; busy = true; controls(); say('กำลังโหลดข้อมูลบัญชี...');
+    const ticket = ++serial, token = getToken(); busy = true; controls(); say('กำลังโหลดข้อมูลบัญชี...');
     try {
       if (!token) throw Error('กรุณาเข้าสู่ระบบใหม่');
       const data = await fetchProfile(token); if (!current(ticket, token)) return;
       render(data, token); if (!current(ticket, token)) return;
       say('แก้ไขชื่อและคำนำหน้าทางวิชาการของตนเองได้');
-    } catch (error) { if (ticket === serial) { loadFailed = true; say(error.message || 'โหลดข้อมูลบัญชีไม่สำเร็จ กรุณาลองใหม่', true); } }
+    } catch (error) { if (ticket === serial) { say(error.message || 'โหลดข้อมูลบัญชีไม่สำเร็จ กรุณาลองใหม่', true); } }
     finally { if (ticket === serial) { busy = false; controls(); } }
   }
   edit.addEventListener('click', () => { if (row && !busy && !google?.isBusy() && !photo?.isBusy()) setEditing(true); });
@@ -189,8 +186,7 @@ export function mountTeacherAccountEditor({ document, target, root, content, mes
       render(fresh, token); say('บันทึกการเปลี่ยนแปลงสำเร็จ'); message.dataset.type = 'success'; toast('บันทึกข้อมูลส่วนตัวสำเร็จ', 'success');
     } catch (error) {
       if (current(ticket, token)) {
-        loadFailed = saved;
-        say(saved ? 'บันทึกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณากดโหลดข้อมูลอีกครั้ง' : error.message || 'บันทึกไม่สำเร็จ ร่างข้อมูลยังอยู่', true);
+        say(saved ? 'บันทึกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณาเปิดข้อมูลบัญชีอีกครั้ง' : error.message || 'บันทึกไม่สำเร็จ ร่างข้อมูลยังอยู่', true);
         toast(message.textContent, 'error');
       }
     } finally { if (ticket === serial) { busy = false; setButtonLoading(save, false, 'กำลังบันทึก...', 'บันทึกการเปลี่ยนแปลง'); controls(); if (saved && !editing) edit.focus(); } }
@@ -198,9 +194,8 @@ export function mountTeacherAccountEditor({ document, target, root, content, mes
   google = mountTeacherGoogleAccount({ document, target, root: personal, getToken, toast, onBusyChange: controls });
   photo = mountTeacherProfileImage({ document, target, summary, avatar, path, request, getToken, toast,
     onBusyChange: value => { google?.setEditing(editing || value); controls(); } });
-  retry.textContent = 'ลองโหลดข้อมูลอีกครั้ง'; retry.addEventListener('click', load);
   function clear() {
-    ++serial; row = null; editing = false; busy = false; loadFailed = false; loadedToken = getToken(); view.replaceChildren(); protectedList.replaceChildren(); form.reset();
+    ++serial; row = null; editing = false; busy = false; loadedToken = getToken(); view.replaceChildren(); protectedList.replaceChildren(); form.reset();
     avatar.textContent = '—'; summaryName.textContent = 'ยังไม่ได้โหลดข้อมูลบัญชี'; summaryPosition.textContent = '—'; summaryDepartment.textContent = '—';
     summaryStatus.textContent = 'ยังไม่ได้ตรวจสอบ'; summaryStatus.dataset.tone = 'neutral'; accountId.textContent = '—'; technical.open = false;
     for (const [key] of fields) showFieldError(key);

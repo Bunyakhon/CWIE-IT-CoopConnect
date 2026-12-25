@@ -46,13 +46,7 @@ import { getTeachers } from "../api/teacher.api.js";
 import { getMyCompanyEvaluation, saveMyCompanyEvaluation } from "../api/studentCoop.api.js";
 import { initCompanyEvaluation } from "./studentCompanyEvaluation.js";
 import { getMyCoopProject, saveMyCoopProject, getMyProjectAdvisorRequest, getProjectAdvisorTeachers, requestMyProjectAdvisor, getMyCoopProjectFiles, uploadMyCoopProjectFile, previewMyCoopProjectFile } from "../api/studentCoop.api.js";
-import { getMyProjectAdvisorLifecycle, confirmMyProjectAdvisor } from "../api/studentCoop.api.js";
-import {
-  createMentor,
-  deleteMyMentor,
-  getMyMentor,
-  updateMyMentor,
-} from "../api/mentor.api.js";
+import { getMyProjectAdvisorLifecycle, confirmMyProjectAdvisor, projectAdvisorExpectedPending, getStudentMentorSnapshot, resendStudentMentorVerification, createStudentMentor, updateStudentMentor, deleteStudentMentor } from "../api/studentCoop.api.js";
 import {
   cancelCoopRequest,
   createCoopRequest,
@@ -67,7 +61,8 @@ import {
   getDepartmentHead,
 } from "../api/coopRequest.api.js";
 import { renderEligibility, ELIGIBILITY_LABELS } from './coopEligibilityView.js';
-import { setButtonLoading, showActionModal, showConfirmModal, showToast } from "../ui/feedback.js";
+import { mountContentModal, setButtonLoading, showActionModal, showConfirmModal, showToast } from "../ui/feedback.js";
+import { readWithRecovery } from "../api/readWithRecovery.js";
 import { academicSummaryNode, mountAcademicCourses } from './coopAcademicCourses.js';
 import '../styles/coop_academic.css';
 
@@ -266,14 +261,34 @@ let hasAdvisorSelectionChanged = false;
 let isProfileImageUploading = false;
 let isStudentProfileSaving = false;
 let studentGoogleAccount;
-let coopWidgetsInitialized = false;
 let dailyLogWorkspace = null, studentSupervisionWorkspace = null;
 
 // ==============================
 // Authentication
 // ==============================
 
-async function checkAuthentication() {
+let studentAuthenticationRead = null;
+let studentAuthenticationReadFailed = false;
+function loadStudentSection(label, token, load, statusElement) {
+  const live = () => Boolean(token) && token === getStudentToken() && !studentLogoutCompleted;
+  return Promise.resolve().then(() => live() && load()).catch(error => {
+    if (!live()) return;
+    console.error('Student section initialization failed:', label, error?.name, error?.status || '');
+    const message = `โหลด${label}ไม่สำเร็จ`;
+    if (statusElement) {
+      statusElement.setAttribute('aria-busy', 'false');
+      statusElement.textContent = message;
+    } else showToast(message, 'error');
+  });
+}
+function checkAuthentication() {
+  if (studentAuthenticationRead) return studentAuthenticationRead;
+  studentAuthenticationRead = readAuthentication().finally(() => { studentAuthenticationRead = null; });
+  return studentAuthenticationRead;
+}
+
+async function readAuthentication() {
+  studentAuthenticationReadFailed = false;
   if (studentLogoutCompleted) { redirectToLogin(); return; }
   const token = getStudentToken();
   studentOverview.clear();
@@ -286,7 +301,7 @@ async function checkAuthentication() {
   }
 
   try {
-    const result = await getCurrentStudent();
+    const result = await readWithRecovery(getCurrentStudent, () => token === getStudentToken() && !studentLogoutCompleted);
     if (getStudentToken() !== token) { handleStudentSessionChange(); return; }
 
     if (!result.data) {
@@ -314,25 +329,29 @@ async function checkAuthentication() {
     // แสดงข้อมูลจาก students
     renderStudent(student);
     applyStudentDashboardAccess(document, student);
-    studentOverview.load(student);
+    void loadStudentSection('ภาพรวมนักศึกษา', token, () => studentOverview.load(student), document.getElementById('coopOverviewStatus'));
     if (!canOpenStudentPanel(student, document.querySelector(".content-panel.active")?.id)) activateDashboardPanel("panel-overview");
-    studentGoogleAccount ||= mountStudentGoogleAccount({ document });
-    if (document.getElementById("panel-google-account")?.classList.contains("active")) studentGoogleAccount?.load();
-
-    // โหลดข้อมูลเพิ่มเติมจาก student_profiles
-    const studentProfile = await loadStudentProfile();
-    await loadTeachers(studentProfile?.advisor_teacher_id);
-    if (studentLogoutCompleted || getStudentToken() !== token) return;
+    void loadStudentSection('ข้อมูลบัญชี Google', token, () => {
+      studentGoogleAccount ||= mountStudentGoogleAccount({ document });
+      if (document.getElementById("panel-google-account")?.classList.contains("active")) return studentGoogleAccount?.load();
+    });
+    void loadStudentSection('ประวัตินักศึกษา', token, async () => {
+      const studentProfile = await loadStudentProfile();
+      if (token === getStudentToken() && !studentLogoutCompleted) await loadTeachers(studentProfile?.advisor_teacher_id);
+    }, profileLoadMessage);
     if (canUseCoopFeatures(student)) {
-      if (!startStudentProjectSession(token)) return;
-      if (!coopWidgetsInitialized) {
-        coopWidgetsInitialized = true;
-        dailyLogWorkspace = initStudentInternshipLog({ onOverview: (data, token) => studentOverview.acceptLogs(data, token) });
-        studentSupervisionWorkspace = initStudentSupervision({ onOverview: (data, token) => studentOverview.acceptSupervision(data, token) });
-      } else {
-        studentSupervisionWorkspace?.load({ force: true });
-      }
-      await loadStudentCoopProjectSections();
+      void loadStudentSection('บันทึกการปฏิบัติงาน', token, () => {
+        dailyLogWorkspace ||= initStudentInternshipLog({ onOverview: (data, ownerToken) => studentOverview.acceptLogs(data, ownerToken) });
+      }, document.getElementById('dailyStatus'));
+      void loadStudentSection('นัดนิเทศ', token, () => {
+        if (studentSupervisionWorkspace) return studentSupervisionWorkspace.load({ force: true });
+        studentSupervisionWorkspace = initStudentSupervision({ onOverview: (data, ownerToken) => studentOverview.acceptSupervision(data, ownerToken) });
+      }, document.getElementById('studentSupervisionStatus'));
+      void loadStudentSection('ข้อมูลโครงการสหกิจศึกษา', token, () => {
+        if (!startStudentProjectSession(token)) return;
+        if (document.getElementById('panel-coop')?.classList.contains('active')) return loadStudentCoopProjectSections();
+        return loadProjectAdvisorRequest();
+      }, projectMessage);
     }
     return !studentLogoutCompleted && getStudentToken() === token;
   } catch (error) {
@@ -345,7 +364,12 @@ async function checkAuthentication() {
     }
     // Offline/timeout/5xx cannot prove the session invalid. Keep credentials and
     // drafts; do not render the cached account before backend verification.
-    showActionModal({ title: authenticated ? "ยังโหลดข้อมูลไม่ครบ" : "ยังตรวจสอบการเข้าสู่ระบบไม่ได้", message: "การเชื่อมต่อขัดข้อง กรุณาลองอีกครั้ง", actionLabel: "ลองอีกครั้ง", onAction: () => checkAuthentication().then(openRequestedJobSearch) });
+    studentAuthenticationReadFailed = true;
+    if (!authenticated) {
+      studentOverview.accountUnavailable();
+      setText(userNameDisplay, 'ยังตรวจสอบบัญชีไม่ได้');
+    }
+    showToast(authenticated ? "ยังโหลดข้อมูลไม่ครบ ระบบจะตรวจเมื่อกลับมาเปิดหน้านี้" : "ยังตรวจสอบการเข้าสู่ระบบไม่ได้ ระบบจะตรวจเมื่อกลับมาเปิดหน้านี้", "error");
   }
 }
 
@@ -362,7 +386,7 @@ async function loadStudentProfile() {
   showMessage(profileLoadMessage, "กำลังโหลดข้อมูลประวัตินักศึกษา...", "loading");
 
   try {
-    const result = await getMyStudentProfile();
+    const result = await readWithRecovery(getMyStudentProfile, () => token === getStudentToken() && loadSequence === studentProfileLoadSequence);
     if (loadSequence !== null && loadSequence !== studentProfileLoadSequence) return null;
     if (!token || token !== getStudentToken()) return null;
 
@@ -534,8 +558,6 @@ function refreshProfileSaveState() {
   if (saveProfileBtn) saveProfileBtn.disabled = saving || !hasLoadedStudentProfile;
   const dirty = hasUnsavedStudentProfile();
   const loadFailed = profilePanel?.dataset.loadState === "error";
-  const retry = document.getElementById("profileRetryLoad");
-  if (retry) { retry.hidden = !loadFailed; retry.disabled = saving || profilePanel?.dataset.loadState === "loading"; }
   const review = document.getElementById("profileReviewAll");
   if (review) { review.hidden = !profileWorkspace?.hasConflict; review.disabled = saving; }
   for (const id of ["profileSaveAll", "profileSaveAllTop"]) {
@@ -770,8 +792,6 @@ async function loadTeachers(selectedTeacherId = currentStudent?.advisor_teacher_
   }
 
   isTeacherDirectoryLoaded = false;
-  const retry = document.getElementById("retryProfileTeachers");
-  if (retry) retry.hidden = true;
   hasAdvisorSelectionChanged = false;
   studentAdvisorInput.disabled = true;
   studentAdvisorInput.setAttribute("aria-busy", "true");
@@ -828,15 +848,8 @@ async function loadTeachers(selectedTeacherId = currentStudent?.advisor_teacher_
   } finally {
     studentAdvisorInput.disabled = !isTeacherDirectoryLoaded;
     studentAdvisorInput.setAttribute("aria-busy", "false");
-    if (retry) retry.hidden = isTeacherDirectoryLoaded;
   }
 }
-document.getElementById("retryProfileTeachers")?.addEventListener("click", async () => {
-  const draft = captureStudentInfoDraft();
-  await loadTeachers(draft?.advisor || currentStudent?.advisor_teacher_id);
-  restoreStudentInfoDraft(draft);
-  if (isTeacherDirectoryLoaded) { showMessage(studentInfoMessage, "โหลดรายชื่ออาจารย์แล้ว ข้อมูลที่กำลังแก้ไขยังอยู่", "info"); notifyProfileChange(document, "ready"); }
-});
 
 studentAdvisorInput?.addEventListener("change", () => {
   if (isTeacherDirectoryLoaded) {
@@ -2009,7 +2022,7 @@ function clearAuthentication(options) {
     } catch { return false; }
   } else if (!clearStudentSession(options)) return false;
   profileImageSessionToken = null;
-  for (const cleanup of [clearProfileImageObjectUrl, revokeStudentProjectSession, clearPlacementWorkspaces, () => mentorStatusSync.setActive(false), () => mentorLoadController?.abort(), () => studentOverview.clear()]) {
+  for (const cleanup of [clearProfileImageObjectUrl, revokeStudentProjectSession, clearPlacementWorkspaces, clearMentorWorkspace, () => studentOverview.clear()]) {
     try { cleanup(); } catch { /* Keep clearing the remaining Student UI state. */ }
   }
   return true;
@@ -2047,10 +2060,7 @@ function handleStudentSessionChange() {
   coopRequestsLoadError = false;
   coopAcademicDetail?.dispose();
   document.getElementById('coopAcademicDetail')?.replaceChildren();
-  mentorStatusSync.setActive(false);
-  mentorLoadController?.abort();
-  currentMentor = null;
-  renderMentor();
+  clearMentorWorkspace();
   studentOverview.clear();
   renderStudentAccountInfo(null);
   renderAccountProfile(document, null);
@@ -2059,7 +2069,6 @@ function handleStudentSessionChange() {
   } else redirectToLogin();
 }
 
-document.getElementById("studentAccountProfileReload")?.addEventListener("click", () => loadStudentProfile());
 document.addEventListener('student:google-profile-updated', () => {
   if (!studentLogoutCompleted && !studentLogoutInProgress && getStudentToken() && currentStudent?.id) {
     // Existing aggregate refresh retains unsaved profile/academic/image drafts.
@@ -2182,6 +2191,7 @@ function activateDashboardPanel(targetId, { recordHistory = true, preserveEvalua
 
 function navigateDashboardPanel(targetId, options = {}) {
   if (!currentStudent || studentLogoutCompleted || !getStudentToken()) return;
+  if (mentorModal?.classList.contains("open")) return;
   const activePlacement = Object.entries(placementWorkspaces).find(([id]) => placementTabs.isActive(id));
   const proceed = () => activateDashboardPanel(targetId, { preserveEvaluation: true, ...options });
   if (placementTabs.isActive('panel-daily') && targetId !== 'panel-daily' && dailyLogWorkspace?.hasChanges()) {
@@ -2907,7 +2917,6 @@ const coopCourseDrafts = new Map();
 let coopAcademicDetail;
 let coopCatalogLoading = false;
 let coopCatalogError = null;
-let coopCatalogLoadFailed = false, coopCatalogReloadRequired = false;
 let coopPendingSubmitConfirm = false, closeCoopPendingConfirm;
 let coopPreviewFailed = false;
 let coopCatalogRevision = null;
@@ -2947,9 +2956,6 @@ async function refreshCoopEligibilityPreview() {
       coopEligibilityPreview.textContent = error.status >= 400 && error.status < 500
         ? error.message || 'ยังประเมินไม่ได้ กรุณาตรวจสอบข้อมูลอีกครั้ง'
         : 'ไม่สามารถประเมินคุณสมบัติได้ กรุณาลองอีกครั้งหรือติดต่อเจ้าหน้าที่ ข้อมูลที่กรอกยังอยู่';
-      coopCatalogReloadRequired = ['COOP_ACADEMIC_PERIOD_CHANGED', 'COOP_PREREQUISITE_CATALOG_CHANGED', 'COOP_ACADEMIC_RESULTS_CHANGED'].includes(error.data?.code);
-      const retry = document.getElementById('coopCatalogRetry');
-      if (retry) { retry.hidden = [401, 403].includes(error.status); retry.textContent = coopCatalogReloadRequired ? 'ตรวจเกณฑ์ล่าสุด' : 'ลองประเมินอีกครั้ง'; retry.disabled = coopRequestSubmitting; }
     }
   }
 }
@@ -2975,10 +2981,6 @@ function renderCoopPreviewHead() {
   renderCoopHeadApproval({ department_head: coopHeadContext }, document.getElementById('coopPreviewHeadApproval'), {
     loading: coopHeadLoading, error: coopHeadError, preview: true,
   });
-  if (coopHeadError) {
-    const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'btn-secondary'; retry.textContent = 'ลองโหลดผู้รับผิดชอบอีกครั้ง';
-    retry.disabled = coopRequestSubmitting; retry.addEventListener('click', loadCoopDepartmentHead); document.getElementById('coopPreviewHeadApproval')?.append(retry);
-  }
   renderCoopClassAdvisor();
 }
 
@@ -2987,7 +2989,7 @@ async function loadCoopDepartmentHead() {
   coopHeadLoading = true; coopHeadError = null; coopHeadContext = null;
   renderCoopPreviewHead();
   try {
-    const result = await getDepartmentHead();
+    const result = await readWithRecovery(getDepartmentHead, () => sequence === coopHeadSequence && token === getStudentToken());
     if (sequence !== coopHeadSequence || token !== getStudentToken()) return;
     if (!result?.data || typeof result.data.resolution !== 'string') throw Error('ข้อมูลหัวหน้าภาควิชาไม่ถูกต้อง กรุณาลองอีกครั้ง');
     coopHeadContext = result.data;
@@ -3011,8 +3013,6 @@ function renderCoopClassAdvisor() {
   const status = document.getElementById('coopClassAdvisorStatus');
   setText(status, warning || '');
   if (status) status.hidden = !warning;
-  const retry = document.getElementById('coopClassAdvisorRetry');
-  if (retry) { retry.hidden = Boolean(coopClassAdvisor?.ready); retry.disabled = coopClassAdvisorLoading || coopRequestSubmitting; }
   const counts = document.getElementById('coopSubmissionCounts'), evaluation = coopEligibilityResult;
   if (counts) counts.textContent = evaluation?.counts
     ? `ผ่าน ${evaluation.counts.passed} วิชา · กำลังศึกษา ${evaluation.counts.studying_pending} วิชา · ไม่ผ่าน ${evaluation.counts.failed} วิชา · ยังไม่ระบุ / ไม่ถูกต้อง ${evaluation.counts.missing_invalid} วิชา`
@@ -3024,7 +3024,7 @@ async function loadCoopClassAdvisor() {
   const sequence = ++coopClassAdvisorSequence, token = getStudentToken();
   coopClassAdvisorLoading = true; coopClassAdvisor = null; renderCoopClassAdvisor();
   try {
-    const result = await getClassAdvisorReadiness();
+    const result = await readWithRecovery(getClassAdvisorReadiness, () => sequence === coopClassAdvisorSequence && token === getStudentToken());
     if (sequence !== coopClassAdvisorSequence || token !== getStudentToken()) return;
     if (typeof result?.data?.ready !== 'boolean') throw Error('ข้อมูลอาจารย์ที่ปรึกษาไม่ถูกต้อง กรุณาลองอีกครั้ง');
     coopClassAdvisor = result.data;
@@ -3036,7 +3036,6 @@ async function loadCoopClassAdvisor() {
   }
 }
 
-document.getElementById('coopClassAdvisorRetry')?.addEventListener('click', loadCoopClassAdvisor);
 document.addEventListener('coop-advising:changed', () => {
   if (!getStudentToken() || studentLogoutCompleted) return;
   loadCoopClassAdvisor(); loadProjectAdvisorRequest();
@@ -3046,7 +3045,6 @@ async function loadCoopPrerequisiteCatalog(academicYear = coopCriteriaYear) {
   ++coopPreviewSequence; clearTimeout(coopPreviewTimer); coopEligibilityResult = null;
   coopPreviewFailed = false;
   const selectedProgram = coopPrerequisiteProgram, sequence = ++coopCatalogSequence, session = getStudentToken();
-  coopCatalogLoadFailed = coopCatalogReloadRequired = false;
   coopCriteriaContext = null; coopPeriodId = ''; coopCatalogRevision = null; coopEligibilityPreview.replaceChildren();
   if (!selectedProgram) { coopCatalogLoading = false; coopCatalogRevision = null; coopCatalogError = "กรุณาตรวจสอบสาขา IT / INE ในประวัตินักศึกษา"; renderCoopPrerequisiteCourses(); return; }
   coopCatalogLoading = true; coopCatalogError = null; renderCoopPrerequisiteCourses();
@@ -3080,7 +3078,6 @@ async function loadCoopPrerequisiteCatalog(academicYear = coopCriteriaYear) {
     coopCatalogError = error.status >= 400 && error.status < 500
       ? error.message || 'ไม่สามารถโหลดเกณฑ์ได้ กรุณาตรวจสอบข้อมูลอีกครั้ง'
       : 'ไม่สามารถโหลดเกณฑ์ได้ กรุณาลองอีกครั้งหรือติดต่อเจ้าหน้าที่';
-    coopCatalogLoadFailed = ![401, 403].includes(error.status);
   } finally {
     if (sequence === coopCatalogSequence && session === getStudentToken()) { coopCatalogLoading = false; renderCoopPrerequisiteCourses(); scheduleCoopEligibilityPreview(); }
   }
@@ -3120,8 +3117,6 @@ function renderCoopPrerequisiteCourses() {
   if (!coopPrerequisiteCourses) return;
   coopPrerequisiteCourses.replaceChildren();
   const courses = COOP_PREREQUISITE_COURSES[coopPrerequisiteProgram] || [];
-  const retry = document.getElementById("coopCatalogRetry");
-  if (retry) { retry.hidden = !coopCatalogLoadFailed && !coopCatalogReloadRequired; retry.textContent = coopCatalogReloadRequired ? 'ตรวจเกณฑ์ล่าสุด' : 'ลองโหลดรายวิชาอีกครั้ง'; retry.disabled = coopCatalogLoading || coopRequestSubmitting; }
   renderCoopClassAdvisor();
   coopPrerequisiteCourses.setAttribute("aria-busy", String(coopCatalogLoading));
   const context = coopCriteriaContext, waiting = coopCatalogLoading ? 'กำลังโหลด...' : 'ยังไม่กำหนด';
@@ -3371,8 +3366,6 @@ function renderCoopRequests() {
   if (historyCount) historyCount.textContent = `${history.length} รายการ`;
   if (createRequestBtn) createRequestBtn.disabled = isBusy || unavailable;
   if (createAnotherCoopRequestBtn) createAnotherCoopRequestBtn.disabled = isBusy || unavailable;
-  const refresh = document.getElementById('coopRequestsRefresh');
-  if (refresh) { refresh.disabled = isBusy; refresh.hidden = !coopRequestsLoadError || coopRequestsLoading; }
 
   if (currentCoopRequest) {
     const status = getCoopRequestStatusMeta(currentCoopRequest.status);
@@ -3398,7 +3391,8 @@ function renderCoopRequests() {
     const trackingRoot = document.getElementById('coopCurrentDocuments'), trackingToken = getStudentToken();
     if (trackingRoot) currentDocumentTracking = mountCoopDocumentStatus({ root: trackingRoot, request: currentCoopRequest,
       content: getMyCoopDocumentContent, isLive: () => !!trackingToken && getStudentToken() === trackingToken,
-      onUnauthorized: handleStudentSessionChange, stepper: false, studentView: true });
+      onUnauthorized: handleStudentSessionChange, stepper: false, studentView: true,
+      studentMetadataState: coopRequestsLoading ? 'loading' : unavailable ? 'error' : 'ready' });
     if (cancelCoopRequestBtn) {
       cancelCoopRequestBtn.hidden = !COOP_CANCELLABLE_STATUSES.has(currentCoopRequest.status);
       cancelCoopRequestBtn.disabled = isBusy;
@@ -4013,27 +4007,23 @@ async function openCoopRequestDetail(id) {
   coopRequestDetailLoading = true;
   coopRequestDetailId = id;
   const sequence = ++coopRequestDetailSequence, token = getStudentToken();
-  const retry = document.getElementById('coopRequestDetailRetry');
-  if (retry) { retry.hidden = true; retry.disabled = true; }
   coopRequestDetailContent?.setAttribute("aria-busy", "true");
   coopRequestDetailData.hidden = true;
   showMessage(coopRequestDetailMessage, "กำลังโหลดรายละเอียดคำร้อง...", "loading");
   try {
-    const result = await getCoopRequestById(id);
+    const result = await readWithRecovery(() => getCoopRequestById(id), () => sequence === coopRequestDetailSequence && token === getStudentToken());
     if (sequence !== coopRequestDetailSequence || token !== getStudentToken()) return;
-    renderCoopRequestDetail(result?.data || {});
+    if (result?.success !== true || result.data?.id !== id) throw new Error('ตรวจสอบรายละเอียดคำร้องที่ได้รับไม่ได้');
+    renderCoopRequestDetail(result.data);
     clearMessage(coopRequestDetailMessage);
     coopRequestDetailData.hidden = false;
-    if (retry) { retry.textContent = 'รีเฟรชรายละเอียด'; retry.hidden = false; }
   } catch (error) {
     if (sequence !== coopRequestDetailSequence || token !== getStudentToken()) return;
     showMessage(coopRequestDetailMessage, getCoopRequestErrorMessage(error, "โหลดรายละเอียด"), "error");
-    if (retry) { retry.textContent = 'ลองโหลดรายละเอียดอีกครั้ง'; retry.hidden = false; }
   } finally {
     if (sequence === coopRequestDetailSequence) {
       coopRequestDetailLoading = false;
       coopRequestDetailContent?.setAttribute("aria-busy", "false");
-      if (retry) retry.disabled = false;
     }
   }
 }
@@ -4075,8 +4065,6 @@ function confirmCancelCoopRequest() {
 }
 
 createRequestBtn?.addEventListener("click", openCoopRequestModal);
-document.getElementById('coopRequestsRefresh')?.addEventListener('click', loadCoopRequests);
-document.getElementById("coopCatalogRetry")?.addEventListener("click", loadCoopPrerequisiteCatalog);
 createAnotherCoopRequestBtn?.addEventListener("click", openCoopRequestModal);
 coopCompanySearch?.addEventListener("input", () => {
   window.clearTimeout(companySearchTimer);
@@ -4175,7 +4163,6 @@ coopRequestHistoryBody?.addEventListener("click", (event) => {
 });
 closeCoopRequestDetailModalBtn?.addEventListener("click", closeCoopRequestDetailModal);
 closeCoopRequestDetailFooterBtn?.addEventListener("click", closeCoopRequestDetailModal);
-document.getElementById('coopRequestDetailRetry')?.addEventListener('click', () => openCoopRequestDetail(coopRequestDetailId));
 coopRequestDetailModal?.addEventListener("click", (event) => {
   if (event.target === coopRequestDetailModal) closeCoopRequestDetailModal();
 });
@@ -4212,6 +4199,7 @@ function formatDate(dateValue) {
 const projectTitle = document.getElementById("projectTitle");
 const projectAdvisor = document.getElementById("projectAdvisor");
 const projectAdvisorHelp = document.getElementById("projectAdvisorHelp");
+const projectAdvisorUnsent = document.getElementById("projectAdvisorUnsent");
 const projectAdvisorStatus = document.getElementById("projectAdvisorStatus");
 const projectAdvisorMessage = document.getElementById("projectAdvisorMessage");
 const saveProjectBtn = document.getElementById("saveProjectBtn");
@@ -4222,14 +4210,13 @@ const uploadProjectBtn = document.getElementById("uploadProjectBtn");
 const projectUploadMessage = document.getElementById("projectUploadMessage");
 const projectBookCurrent = document.getElementById("projectBookCurrent");
 const posterCurrent = document.getElementById("posterCurrent");
-const retryProjectBtn = document.getElementById("retryProjectBtn");
-const retryProjectAdvisorBtn = document.getElementById("retryProjectAdvisorBtn");
 const resendProjectAdvisorBtn = document.getElementById("resendProjectAdvisorBtn");
 const confirmProjectAdvisorBtn = document.getElementById("confirmProjectAdvisorBtn");
-const retryProjectFilesBtn = document.getElementById("retryProjectFilesBtn");
 let isProjectSaving = false;
 let isProjectUploading = false;
 let isProjectLoaded = false;
+let canEditProjectTopic = false;
+let priorSoloTopicDraft = '';
 let isAdvisorLoaded = false;
 let isAdvisorDirectoryLoaded = false;
 let isAdvisorRequestSaving = false;
@@ -4237,6 +4224,9 @@ let projectAdvisorTeachers = [];
 let projectAdvisorRequest = { status: "none", teacher: null };
 let confirmedProjectAdvisor = null;
 let unsentProjectAdvisorId = null;
+let unsentProjectAdvisorName = "";
+let supersededAdvisorDraftName = "";
+let advisorSelectionNeedsReload = false;
 let projectAdvisorLifecycle = null;
 let closeAdvisorConfirmation = null;
 const projectPreviewUrls = new Map();
@@ -4299,12 +4289,17 @@ function revokeStudentProjectSession() {
   projectLoadPromise = advisorLoadPromise = projectFilesLoadPromise = null;
   isProjectSaving = isProjectUploading = isAdvisorRequestSaving = false;
   isProjectLoaded = isAdvisorLoaded = isAdvisorDirectoryLoaded = false;
+  canEditProjectTopic = false;
+  priorSoloTopicDraft = '';
   savedProjectTopic = latestProjectTopic = null;
   projectNeedsReconcile = advisorMutationUncertain = projectFileWriteUncertain = false;
   projectAdvisorTeachers = [];
   projectAdvisorRequest = { status: "unknown", teacher: null };
   confirmedProjectAdvisor = null;
   unsentProjectAdvisorId = null;
+  unsentProjectAdvisorName = "";
+  supersededAdvisorDraftName = "";
+  advisorSelectionNeedsReload = false;
   projectAdvisorLifecycle = null;
   closeAdvisorConfirmation?.();
   closeAdvisorConfirmation = null;
@@ -4335,13 +4330,15 @@ function hasUnsavedProjectWork() {
 
 function syncProjectControls() {
   const live = projectSessionLive();
-  if (projectTitle) projectTitle.disabled = !live || isProjectSaving;
-  if (saveProjectBtn) saveProjectBtn.disabled = !live || !isProjectLoaded || isProjectSaving || Boolean(projectLoadPromise) || projectNeedsReconcile;
+  if (projectTitle) projectTitle.disabled = !live || !canEditProjectTopic || isProjectSaving;
+  if (saveProjectBtn) saveProjectBtn.disabled = !live || !isProjectLoaded || !canEditProjectTopic || isProjectSaving || Boolean(projectLoadPromise) || projectNeedsReconcile;
+  const notice = document.getElementById('projectSoloDraftNotice');
+  if (notice) {
+    notice.hidden = !priorSoloTopicDraft;
+    notice.textContent = priorSoloTopicDraft ? `ร่างเดิมก่อนเข้าร่วมโครงการ (ยังไม่บันทึก): ${priorSoloTopicDraft}` : '';
+  }
   if (uploadProjectBtn) uploadProjectBtn.disabled = !live || isProjectUploading || Boolean(projectFilesLoadPromise) || projectFileWriteUncertain;
   for (const input of [projectBookFile, posterFile]) if (input) input.disabled = !live || isProjectUploading;
-  if (retryProjectBtn) retryProjectBtn.disabled = !live || isProjectSaving || Boolean(projectLoadPromise);
-  if (retryProjectAdvisorBtn) retryProjectAdvisorBtn.disabled = !live || isAdvisorRequestSaving || Boolean(advisorLoadPromise);
-  if (retryProjectFilesBtn) retryProjectFilesBtn.disabled = !live || isProjectUploading || Boolean(projectFilesLoadPromise);
 }
 
 function projectSessionError(error, context) {
@@ -4359,9 +4356,11 @@ function projectErrorMessage(error) {
     TOPIC_BASELINE_REQUIRED: "กรุณาโหลดหัวข้อโครงการก่อนบันทึก",
     PROJECT_COMMIT_UNCERTAIN: "ยังยืนยันผลบันทึกไม่ได้ ร่างยังอยู่ กรุณาโหลดหัวข้อล่าสุดก่อนลองใหม่",
     ADVISOR_TARGET_UNAVAILABLE: "อาจารย์ที่เลือกไม่พร้อมรับคำขอ กรุณาโหลดรายชื่อใหม่",
-    ADVISOR_CONFIRMED: "ไม่สามารถเปลี่ยนอาจารย์ที่ยืนยันแล้วได้",
+    ADVISOR_CONFLICT: "สถานะคำขออาจารย์เปลี่ยนจากที่แสดงอยู่",
+    ADVISOR_CONFIRMED: "อาจารย์ที่ปรึกษาได้รับการยืนยันแล้ว จึงเปลี่ยนผู้รับคำขอไม่ได้",
     ADVISOR_COMMIT_UNCERTAIN: "ยังยืนยันผลส่งคำขอไม่ได้ กรุณาโหลดสถานะล่าสุดก่อนลองใหม่",
-    ADVISOR_SCHEMA_NOT_READY: "บริการคำขออาจารย์ยังไม่พร้อม กรุณาติดต่อผู้ดูแลระบบ",
+    ADVISOR_SCHEMA_NOT_READY: "ระบบคำขออาจารย์ยังไม่พร้อมใช้งาน กรุณาติดต่อผู้ดูแลระบบ",
+    ADVISOR_POLICY_SCHEMA_REQUIRED: "ระบบจัดสรรอาจารย์ยังไม่พร้อมใช้งาน กรุณาติดต่อผู้ดูแลระบบ",
     WEEK5_ACTIVATION_REQUIRED: "บริการยืนยันอาจารย์ยังไม่พร้อม กรุณาติดต่อผู้ดูแลระบบ",
   };
   const statuses = { 400: "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบแล้วลองใหม่", 401: "การเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่", 403: "ไม่สามารถดำเนินการนี้ได้ กรุณาโหลดข้อมูลล่าสุด", 404: "ไม่พบข้อมูลที่ต้องการ กรุณาโหลดข้อมูลล่าสุด", 409: "ข้อมูลเปลี่ยนแล้ว กรุณาโหลดข้อมูลล่าสุด", 500: "ระบบไม่สามารถดำเนินการได้ กรุณาลองใหม่", 503: "บริการยังไม่พร้อม กรุณาลองใหม่ภายหลัง" };
@@ -4376,6 +4375,8 @@ function renderProjectAdvisor() {
   renderProfileAdvisors(document, currentStudent, { loaded: isAdvisorLoaded, request: projectAdvisorRequest, confirmed: confirmedProjectAdvisor });
   if (!projectAdvisor) return;
   const advisor = confirmedProjectAdvisor || projectAdvisorRequest.teacher;
+  const replacement = confirmedProjectAdvisor && projectAdvisorRequest.status === "pending" && projectAdvisorRequest.teacher?.id !== confirmedProjectAdvisor.id
+    ? projectAdvisorRequest.teacher : null;
   const teachers = projectAdvisorTeachers;
   projectAdvisor.replaceChildren();
   const empty = document.createElement("option");
@@ -4397,27 +4398,35 @@ function renderProjectAdvisor() {
   }
   projectAdvisor.value = advisor?.id || "";
   const confirmed = Boolean(confirmedProjectAdvisor) || projectAdvisorRequest.status === "confirmed";
-  projectAdvisor.disabled = !projectSessionLive() || confirmed || !isAdvisorLoaded || !isAdvisorDirectoryLoaded || isAdvisorRequestSaving || advisorLoadState !== "loaded" || advisorMutationUncertain;
+  projectAdvisor.disabled = !projectSessionLive() || confirmed || !isAdvisorLoaded || !isAdvisorDirectoryLoaded || !teachers.length || isAdvisorRequestSaving || advisorLoadState !== "loaded" || advisorMutationUncertain
+    || advisorSelectionNeedsReload || projectAdvisorExpectedPending(projectAdvisorRequest) === undefined;
   if (resendProjectAdvisorBtn) {
     const unsentTeacher = teachers.find(teacher => teacher.id === unsentProjectAdvisorId);
-    resendProjectAdvisorBtn.hidden = !unsentTeacher || confirmed;
+    resendProjectAdvisorBtn.hidden = !unsentProjectAdvisorId || confirmed;
     resendProjectAdvisorBtn.disabled = projectAdvisor.disabled || !unsentTeacher;
-    resendProjectAdvisorBtn.textContent = unsentTeacher ? `ลองส่งคำขอถึง ${formatTeacherName(unsentTeacher)} อีกครั้ง` : "";
+    if (projectAdvisorUnsent) {
+      const currentDraft = resendProjectAdvisorBtn.hidden || isAdvisorRequestSaving ? "" : `ตัวเลือกที่เก็บไว้: ${unsentProjectAdvisorName}${unsentTeacher ? "" : " (ไม่อยู่ในรายชื่อปัจจุบัน)"}`;
+      const oldDraft = supersededAdvisorDraftName ? `ตัวเลือกของคำขอเดิม: ${supersededAdvisorDraftName} (อ่านอย่างเดียว ไม่ถูกนำไปใช้กับคำขอปัจจุบัน)` : "";
+      projectAdvisorUnsent.textContent = [currentDraft, oldDraft].filter(Boolean).join(" · ");
+      projectAdvisorUnsent.hidden = !projectAdvisorUnsent.textContent;
+    }
   }
   if (confirmProjectAdvisorBtn) {
     confirmProjectAdvisorBtn.hidden = !advisorCanConfirm();
     confirmProjectAdvisorBtn.disabled = confirmProjectAdvisorBtn.hidden || !projectSessionLive() || isAdvisorRequestSaving || Boolean(closeAdvisorConfirmation);
   }
+  const actions = projectAdvisor.closest(".project-advisor-field")?.querySelector(".project-advisor-actions");
+  if (actions) actions.hidden = ![confirmProjectAdvisorBtn, resendProjectAdvisorBtn].some(control => control && !control.hidden);
   if (projectAdvisorStatus) {
-    const labels = { loading: "กำลังโหลดสถานะอาจารย์...", none: "ยังไม่ได้เลือกอาจารย์", pending: "รออาจารย์ตอบรับ", confirmed: "อาจารย์ตอบรับแล้ว", recorded_acceptance: "ผู้ดูแลบันทึกการตอบรับ", student_confirmed: "นักศึกษายืนยันแล้ว", recorded_confirmation: "ผู้ดูแลบันทึกการยืนยัน", legacy: "มีข้อมูลอาจารย์เดิม · ไม่พบคำขอสำหรับยืนยัน", rejected: "อาจารย์ปฏิเสธคำขอ", error: "โหลดสถานะอาจารย์ไม่สำเร็จ", stale: "ข้อมูลอาจารย์ครั้งก่อน · ยังยืนยันสถานะล่าสุดไม่ได้", unknown: "ไม่รู้จักสถานะที่ได้รับ กรุณาลองโหลดใหม่" };
+    const labels = { loading: "กำลังโหลดสถานะอาจารย์...", none: "ยังไม่ได้เลือกอาจารย์", pending: "รออาจารย์ตอบรับ", replacement_pending: "รออาจารย์คนใหม่ตอบรับ · ที่ปรึกษาปัจจุบันยังไม่เปลี่ยน", confirmed: "อาจารย์ตอบรับแล้ว", recorded_acceptance: "ผู้ดูแลบันทึกการตอบรับ", student_confirmed: "นักศึกษายืนยันแล้ว", recorded_confirmation: "ผู้ดูแลบันทึกการยืนยัน", legacy: "มีข้อมูลอาจารย์เดิม · ไม่พบคำขอสำหรับยืนยัน", rejected: "อาจารย์ปฏิเสธคำขอ", error: "โหลดสถานะอาจารย์ไม่สำเร็จ", unavailable: "บริการสถานะอาจารย์ยังไม่พร้อม", stale: "ข้อมูลอาจารย์ครั้งก่อน · ยังยืนยันสถานะล่าสุดไม่ได้", unknown: "ตรวจสอบข้อมูลตอบกลับไม่ได้" };
     let status = advisorLoadState === "loaded" ? projectAdvisorRequest.status : advisorLoadState;
-    if (advisorLoadState === "loaded" && confirmedProjectAdvisor && status !== "confirmed") status = "legacy";
+    if (advisorLoadState === "loaded" && confirmedProjectAdvisor && status !== "confirmed") status = replacement ? "replacement_pending" : "legacy";
     if (status === "confirmed") {
       if (projectAdvisorLifecycle?.student_confirmed_at) status = projectAdvisorLifecycle.student_confirmed_by_admin_id ? "recorded_confirmation" : "student_confirmed";
       else if (projectAdvisorLifecycle?.confirmed_by_admin_id) status = "recorded_acceptance";
       else if (!projectAdvisorRequest.id) status = "legacy";
     }
-    const colors = { pending: "is-advisor_review", confirmed: "is-approved", student_confirmed: "is-approved", rejected: "is-rejected" };
+    const colors = { pending: "is-advisor_review", replacement_pending: "is-advisor_review", confirmed: "is-approved", student_confirmed: "is-approved", rejected: "is-rejected" };
     const badge = document.createElement("span");
     badge.className = `coop-status-badge project-advisor-badge ${colors[status] || ""}`;
     badge.textContent = labels[status] || labels.unknown;
@@ -4428,8 +4437,14 @@ function renderProjectAdvisor() {
     if (advisor && (advisorLoadState === "loaded" || advisorLoadState === "stale")) {
       const selected = document.createElement("span");
       selected.className = "project-advisor-selected";
-      selected.textContent = `${advisorLoadState === "stale" ? "ข้อมูลครั้งก่อน · " : ""}อาจารย์: ${advisor.name || formatTeacherName(advisor)}`;
+      selected.textContent = `${advisorLoadState === "stale" ? "ข้อมูลครั้งก่อน · " : ""}${replacement && status === "replacement_pending" ? "ที่ปรึกษาปัจจุบัน" : "อาจารย์"}: ${advisor.name || formatTeacherName(advisor)}`;
       projectAdvisorStatus.appendChild(selected);
+    }
+    if (status === "replacement_pending") {
+      const pending = document.createElement("span");
+      pending.className = "project-advisor-selected";
+      pending.textContent = `ผู้รับคำขอใหม่: ${replacement.name || formatTeacherName(replacement)}`;
+      projectAdvisorStatus.appendChild(pending);
     }
     if (status === "rejected" && projectAdvisorRequest.rejection_reason) {
       const reason = document.createElement("span");
@@ -4441,28 +4456,44 @@ function renderProjectAdvisor() {
 }
 
 async function loadStudentCoopProjectSections() {
-  if (!projectContext()) return;
-  await Promise.all([loadCoopProject(), loadCoopProjectFiles(), loadProjectAdvisorRequest(), projectLinks.load(), topicExams?.refresh(), finalExam?.load()]);
+  const context = projectContext();
+  if (!context) return;
+  await Promise.all([
+    loadStudentSection('หัวข้อโครงการ', context.token, loadCoopProject, projectMessage),
+    loadStudentSection('ไฟล์โครงการ', context.token, loadCoopProjectFiles, projectUploadMessage),
+    loadStudentSection('สถานะอาจารย์ที่ปรึกษา', context.token, loadProjectAdvisorRequest, projectAdvisorMessage),
+    loadStudentSection('ลิงก์เอกสารโครงการ', context.token, () => projectLinks.load()),
+    loadStudentSection('ข้อมูลสอบหัวข้อ', context.token, () => topicExams?.refresh()),
+    loadStudentSection('ข้อมูลสอบจบ', context.token, () => finalExam?.load()),
+  ]);
 }
 
-function loadCoopProject({ replaceDraft = false } = {}) {
+function loadCoopProject() {
   if (projectLoadPromise) return projectLoadPromise;
   const context = projectContext();
   if (!context || isProjectSaving) return Promise.resolve(false);
   const sequence = ++projectLoadSequence;
-  let loadFailed = false;
   const titleBeforeRead = projectTitle?.value || "";
   const dirtyBeforeRead = hasUnsavedProjectTopic() || projectNeedsReconcile;
-  if (retryProjectBtn) retryProjectBtn.hidden = true;
   showMessage(projectMessage, "กำลังโหลดหัวข้อโครงการ...", "loading");
   projectMessage?.setAttribute("aria-busy", "true");
   projectLoadPromise = (async () => {
     try {
-      const project = await getMyCoopProject({ sessionToken: context.token });
+      const project = await readWithRecovery(() => getMyCoopProject({ sessionToken: context.token }), () => acceptProjectResponse(context) && sequence === projectLoadSequence);
       if (!acceptProjectResponse(context) || sequence !== projectLoadSequence) return false;
       if (typeof project?.topic !== "string") throw new Error("Invalid project response");
       latestProjectTopic = project.topic;
-      const keepDraft = (!replaceDraft && dirtyBeforeRead) || projectTitle?.value !== titleBeforeRead;
+      canEditProjectTopic = project.can_edit_topic !== false;
+      const keepDraft = dirtyBeforeRead || projectTitle?.value !== titleBeforeRead;
+      if (!canEditProjectTopic) {
+        if (hasUnsavedProjectTopic()) priorSoloTopicDraft = projectTitle?.value || '';
+        if (projectTitle) projectTitle.value = project.topic;
+        savedProjectTopic = project.topic;
+        projectNeedsReconcile = false;
+        isProjectLoaded = true;
+        showMessage(projectMessage, 'แสดงหัวข้อร่วมที่บันทึกไว้ การแก้หัวข้อในโครงการคู่ยังไม่เปิดใช้งาน', 'info');
+        return true;
+      }
       if (!keepDraft) {
         if (projectTitle) projectTitle.value = project.topic;
         savedProjectTopic = project.topic;
@@ -4472,21 +4503,20 @@ function loadCoopProject({ replaceDraft = false } = {}) {
         // A refresh must not silently rebase an existing draft onto a newer
         // server value; the old baseline is still needed to detect a stale save.
         if (savedProjectTopic === null) savedProjectTopic = project.topic;
-        if (project.topic !== savedProjectTopic) projectNeedsReconcile = true;
-        showMessage(projectMessage, "โหลดข้อมูลล่าสุดแล้ว ร่างของคุณยังอยู่ หากต้องการแทนร่างให้เลือกโหลดหัวข้อล่าสุด", "info");
+        projectNeedsReconcile = project.topic !== savedProjectTopic;
+        showMessage(projectMessage, projectNeedsReconcile ? "หัวข้อที่บันทึกไว้เปลี่ยนแล้ว ร่างเดิมยังอยู่" : "ตรวจสอบหัวข้อแล้ว ร่างของคุณยังอยู่", "info");
+        if (projectNeedsReconcile) reloadProjectTopicAfterConflict(context, project.topic);
       }
       isProjectLoaded = true;
       return true;
     } catch (error) {
       if (projectSessionError(error, context) || sequence !== projectLoadSequence) return false;
-      loadFailed = true;
       showMessage(projectMessage, `${projectErrorMessage(error)} ร่างหัวข้อยังคงอยู่`, "error");
       return false;
     } finally {
       if (projectSessionLive(context) && sequence === projectLoadSequence) {
         projectLoadPromise = null;
         projectMessage?.setAttribute("aria-busy", "false");
-        if (retryProjectBtn) retryProjectBtn.hidden = !loadFailed && !projectNeedsReconcile;
         syncProjectControls();
       }
     }
@@ -4495,14 +4525,6 @@ function loadCoopProject({ replaceDraft = false } = {}) {
   return projectLoadPromise;
 }
 
-function reloadProjectTopic() {
-  const context = projectContext();
-  if (!context || isProjectSaving || projectLoadPromise) return;
-  const reload = () => acceptProjectResponse(context) ? loadCoopProject({ replaceDraft: true }) : false;
-  if (hasUnsavedProjectTopic() || projectNeedsReconcile) {
-    showConfirmModal({ title: "โหลดหัวข้อล่าสุด?", message: "ร่างที่ยังไม่บันทึกจะถูกแทนที่ด้วยข้อมูลล่าสุด กรุณาเก็บข้อความที่ต้องการไว้ก่อน", confirmLabel: "แทนร่างและโหลดล่าสุด", onConfirm: reload });
-  } else reload();
-}
 
 function applyProjectAdvisorSnapshot(result) {
   if (!["none", "pending", "confirmed", "rejected"].includes(result?.advisor_request?.status)) return false;
@@ -4510,7 +4532,10 @@ function applyProjectAdvisorSnapshot(result) {
   confirmedProjectAdvisor = result.confirmed_advisor || null;
   projectAdvisorLifecycle = null;
   if (confirmedProjectAdvisor || projectAdvisorRequest.status === "confirmed" ||
-    (projectAdvisorRequest.status === "pending" && projectAdvisorRequest.teacher?.id === unsentProjectAdvisorId)) unsentProjectAdvisorId = null;
+    (projectAdvisorRequest.status === "pending" && projectAdvisorRequest.teacher?.id === unsentProjectAdvisorId)) {
+    unsentProjectAdvisorId = null;
+    unsentProjectAdvisorName = "";
+  }
   hasAdvisorSnapshot = true;
   isAdvisorLoaded = true;
   advisorLoadState = "loaded";
@@ -4525,28 +4550,46 @@ function loadProjectAdvisorRequest({ afterMutation = false } = {}) {
   isAdvisorLoaded = false;
   isAdvisorDirectoryLoaded = false;
   advisorLoadState = "loading";
-  if (retryProjectAdvisorBtn) retryProjectAdvisorBtn.hidden = true;
+  if (projectAdvisorHelp) projectAdvisorHelp.textContent = "กำลังตรวจสอบคำขอและรายชื่ออาจารย์";
   renderProjectAdvisor();
   advisorLoadPromise = (async () => {
     try {
       const options = { sessionToken: context.token };
-      const [request, directory] = await Promise.allSettled([getMyProjectAdvisorRequest(options), getProjectAdvisorTeachers(options)]);
+      const read = fn => readWithRecovery(() => fn(options), () => acceptProjectResponse(context));
+      const [request, directory] = await Promise.allSettled([read(getMyProjectAdvisorRequest), read(getProjectAdvisorTeachers)]);
       if (!acceptProjectResponse(context)) return false;
       for (const result of [request, directory]) if (result.status === "rejected" && projectSessionError(result.reason, context)) return false;
       const errors = [];
+      let selectionWasForAnotherRequest = false;
       if (request.status === "fulfilled") {
-        if (!applyProjectAdvisorSnapshot(request.value)) { advisorLoadState = "unknown"; errors.push("ไม่รู้จักสถานะที่ได้รับ กรุณาลองโหลดใหม่"); }
+        const previous = projectAdvisorRequest;
+        const previousDraft = unsentProjectAdvisorName;
+        if (!applyProjectAdvisorSnapshot(request.value)) { advisorLoadState = "unknown"; errors.push("ข้อมูลสถานะคำขอไม่ตรงกับรูปแบบที่ระบบรองรับ"); }
+        else if (previousDraft && (previous.id !== projectAdvisorRequest.id
+          || (previous.status === "pending" && projectAdvisorRequest.status !== "pending"))) {
+          selectionWasForAnotherRequest = true;
+          supersededAdvisorDraftName = previousDraft;
+          unsentProjectAdvisorId = null;
+          unsentProjectAdvisorName = "";
+        }
       } else {
-        advisorLoadState = hasAdvisorSnapshot ? "stale" : "error";
-        errors.push(projectErrorMessage(request.reason));
+        advisorLoadState = hasAdvisorSnapshot ? "stale" : request.reason?.status === 503 ? "unavailable" : "error";
+        errors.push(`สถานะคำขอ: ${projectErrorMessage(request.reason)}`);
       }
-      if (directory.status === "fulfilled" && Array.isArray(directory.value?.teachers)) {
+      if (directory.status === "fulfilled" && directory.value?.success === true && Array.isArray(directory.value.teachers)) {
         projectAdvisorTeachers = directory.value.teachers;
         isAdvisorDirectoryLoaded = true;
-      } else errors.push(directory.status === "rejected" ? projectErrorMessage(directory.reason) : "โหลดรายชื่ออาจารย์ไม่สำเร็จ");
+      } else {
+        projectAdvisorTeachers = [];
+        errors.push(directory.status === "rejected" ? `รายชื่ออาจารย์: ${projectErrorMessage(directory.reason)}` : "รูปแบบข้อมูลรายชื่ออาจารย์ไม่ถูกต้อง");
+      }
       if (isAdvisorLoaded && projectAdvisorRequest.status === "confirmed" && projectAdvisorRequest.id) {
         try {
-          const row = await getMyProjectAdvisorLifecycle(projectAdvisorRequest.id, options);
+          if (!confirmedProjectAdvisor || projectAdvisorRequest.teacher?.id !== confirmedProjectAdvisor.id) {
+            throw Object.assign(new Error("Advisor state changed"), { status: 409 });
+          }
+          const requestId = projectAdvisorRequest.id;
+          const row = await read(opts => getMyProjectAdvisorLifecycle(requestId, opts));
           if (!acceptProjectResponse(context)) return false;
           if (row.id !== projectAdvisorRequest.id || row.assignment_type !== "project_advisor" || row.status !== "confirmed" ||
             row.requested_advisor_teacher_id !== confirmedProjectAdvisor?.id || !Number.isSafeInteger(row.version) || row.version < 1) {
@@ -4555,17 +4598,22 @@ function loadProjectAdvisorRequest({ afterMutation = false } = {}) {
           projectAdvisorLifecycle = row;
         } catch (error) {
           if (projectSessionError(error, context)) return false;
-          advisorLoadState = "stale";
-          errors.push(projectErrorMessage(error));
+          if (error.status === 409 || error.status === 404) advisorLoadState = "stale";
+          errors.push(`การยืนยันที่ปรึกษา: ${projectErrorMessage(error)}`);
         }
       }
+      if (isAdvisorLoaded && !confirmedProjectAdvisor && projectAdvisorRequest.status !== "confirmed" && projectAdvisorExpectedPending(projectAdvisorRequest) === undefined) {
+        errors.push("ยังตรวจสอบรุ่นคำขออาจารย์ไม่ได้ กรุณาโหลดข้อมูลล่าสุดก่อนส่ง");
+      }
+      if (!errors.length && isAdvisorLoaded && isAdvisorDirectoryLoaded && advisorSelectionNeedsReload) {
+        advisorSelectionNeedsReload = false;
+        if (!selectionWasForAnotherRequest) showMessage(projectAdvisorMessage, "โหลดสถานะล่าสุดแล้ว กรุณาตรวจสอบก่อนเลือกหรือส่งคำขออีกครั้ง", "info");
+      }
+      if (selectionWasForAnotherRequest) showMessage(projectAdvisorMessage, "รายการคำขอเปลี่ยนแล้ว จึงไม่ย้ายตัวเลือกเดิมไปใช้ กรุณาตรวจสอบข้อมูลล่าสุดและเลือกใหม่เมื่อพร้อม", "info");
       if (projectAdvisorHelp) projectAdvisorHelp.textContent = errors.length ? errors.join(" • ") : advisorCanConfirm()
         ? "ตรวจสอบชื่ออาจารย์ก่อนกดยืนยัน การยืนยันไม่เปลี่ยนตัวอาจารย์ที่ปรึกษา"
-        : "การยืนยันที่ปรึกษาแยกจากการบันทึกหัวข้อโครงการ ผลตรวจเอกสาร และสถานะสอบ";
-      if (retryProjectAdvisorBtn) {
-        retryProjectAdvisorBtn.hidden = !errors.length && !["pending", "confirmed"].includes(projectAdvisorRequest.status);
-        retryProjectAdvisorBtn.textContent = errors.length ? "ลองโหลดข้อมูลอาจารย์อีกครั้ง" : "โหลดสถานะอาจารย์ล่าสุด";
-      }
+        : !confirmedProjectAdvisor && !projectAdvisorTeachers.length ? "ไม่พบอาจารย์ที่พร้อมรับคำขอในขณะนี้"
+          : "การยืนยันที่ปรึกษาแยกจากการบันทึกหัวข้อโครงการ ผลตรวจเอกสาร และสถานะสอบ";
       return !errors.length && isAdvisorLoaded && isAdvisorDirectoryLoaded;
     } finally {
       if (projectSessionLive(context)) {
@@ -4581,24 +4629,45 @@ function loadProjectAdvisorRequest({ afterMutation = false } = {}) {
 
 async function requestProjectAdvisor(teacherId) {
   const context = projectContext();
-  if (!context || advisorLoadPromise || advisorMutationUncertain || isAdvisorRequestSaving || !isAdvisorLoaded || !isAdvisorDirectoryLoaded || confirmedProjectAdvisor || projectAdvisorRequest.status === "confirmed") return;
-  if (!teacherId || !projectAdvisorTeachers.some(teacher => teacher.id === teacherId)) { renderProjectAdvisor(); return; }
+  if (!context || advisorLoadPromise || advisorMutationUncertain || advisorSelectionNeedsReload || isAdvisorRequestSaving || !isAdvisorLoaded || !isAdvisorDirectoryLoaded || confirmedProjectAdvisor || projectAdvisorRequest.status === "confirmed") return;
+  const selectedTeacher = projectAdvisorTeachers.find(teacher => teacher.id === teacherId);
+  if (!selectedTeacher) { renderProjectAdvisor(); return; }
+  const displayedRequest = projectAdvisorRequest;
   unsentProjectAdvisorId = teacherId;
+  unsentProjectAdvisorName = formatTeacherName(selectedTeacher);
   isAdvisorRequestSaving = true;
-  projectAdvisor.disabled = true;
-  if (resendProjectAdvisorBtn) resendProjectAdvisorBtn.disabled = true;
-  clearMessage(projectAdvisorMessage);
+  renderProjectAdvisor();
+  showMessage(projectAdvisorMessage, `กำลังส่งคำขอถึง ${unsentProjectAdvisorName}…`, "info");
   try {
-    const saved = await requestMyProjectAdvisor(teacherId, { sessionToken: context.token });
+    const saved = await requestMyProjectAdvisor(teacherId, displayedRequest, { sessionToken: context.token });
     if (!acceptProjectResponse(context)) return;
-    if (!applyProjectAdvisorSnapshot(saved)) throw Object.assign(new Error("Unknown advisor response"), { status: 503 });
+    const row = saved?.advisor_request;
+    if (!row || row.teacher?.id !== teacherId || !["pending", "confirmed"].includes(row.status)
+      || !row.id || !Number.isSafeInteger(row.version) || row.version < 1 || !applyProjectAdvisorSnapshot(saved)) {
+      throw Object.assign(new Error("Unknown advisor response"), { status: 503 });
+    }
+    supersededAdvisorDraftName = "";
     renderProjectAdvisor();
     showMessage(projectAdvisorMessage, "ส่งคำขออาจารย์ที่ปรึกษาแล้ว", "success");
     showToast("ส่งคำขออาจารย์ที่ปรึกษาแล้ว", "success");
     const refreshed = await loadProjectAdvisorRequest({ afterMutation: true });
-    if (acceptProjectResponse(context) && !refreshed) showMessage(projectAdvisorMessage, "ส่งคำขอสำเร็จ แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณากดลองโหลดอีกครั้ง", "info");
+    if (acceptProjectResponse(context) && !refreshed) showMessage(projectAdvisorMessage, "ส่งคำขอสำเร็จ แต่ยังตรวจสอบสถานะล่าสุดไม่ได้ ระบบจะตรวจอีกครั้งเมื่อกลับมาเปิดหน้าโครงการ", "info");
   } catch (error) {
     if (projectSessionError(error, context)) return;
+    if (['ADVISOR_SCHEMA_NOT_READY', 'ADVISOR_POLICY_SCHEMA_REQUIRED', 'WEEK5_ACTIVATION_REQUIRED'].includes(error.data?.code)) {
+      showMessage(projectAdvisorMessage, projectErrorMessage(error), 'error');
+      return;
+    }
+    if (error.status === 400 || error.status === 409) {
+      advisorSelectionNeedsReload = true;
+      if (error.status === 409) { advisorLoadState = "stale"; isAdvisorLoaded = false; }
+      const message = error.status === 400 ? "ข้อมูลคำขออาจารย์ไม่ถูกต้อง" : error.data?.code === "ADVISOR_CONFIRMED"
+        ? projectErrorMessage(error) : "สถานะคำขออาจารย์เปลี่ยนจากที่แสดงอยู่";
+      showMessage(projectAdvisorMessage, `${message} เก็บตัวเลือกไว้สำหรับคำขอเดิมและกำลังตรวจสอบสถานะล่าสุด`, "error");
+      const refreshed = await loadProjectAdvisorRequest({ afterMutation: true });
+      if (acceptProjectResponse(context) && !refreshed) showMessage(projectAdvisorMessage, `${message} ยังตรวจสอบสถานะล่าสุดไม่ได้ ระบบจะตรวจอีกครั้งเมื่อกลับมาเปิดหน้าโครงการ`, "error");
+      return;
+    }
     advisorMutationUncertain = error.data?.code === "ADVISOR_COMMIT_UNCERTAIN" || !error.status || error.status >= 500;
     showMessage(projectAdvisorMessage, advisorMutationUncertain ? "ยังยืนยันผลส่งคำขอไม่ได้ กำลังโหลดสถานะล่าสุด กรุณาตรวจสอบก่อนส่งอีกครั้ง" : projectErrorMessage(error), "error");
     // Read to reconcile; never retry the mutation automatically.
@@ -4648,7 +4717,9 @@ confirmProjectAdvisorBtn?.addEventListener("click", () => {
         showMessage(projectAdvisorMessage, "ยืนยันอาจารย์ที่ปรึกษาโครงการแล้ว", "success");
       } catch (error) {
         if (projectSessionError(error, context)) return;
-        const message = projectErrorMessage(error);
+        const message = error.status === 409
+          ? "สถานะคำขอเปลี่ยนจากที่แสดงอยู่ กรุณาตรวจสอบสถานะล่าสุดก่อนยืนยันอีกครั้ง"
+          : projectErrorMessage(error);
         showMessage(projectAdvisorMessage, `${message} ระบบกำลังตรวจสอบสถานะล่าสุด`, "error");
         await loadProjectAdvisorRequest({ afterMutation: true });
         if (!acceptProjectResponse(context)) return;
@@ -4671,7 +4742,7 @@ confirmProjectAdvisorBtn?.addEventListener("click", () => {
 
 async function saveCoopProjectTopic() {
   const context = projectContext();
-  if (!context || isProjectSaving || projectLoadPromise || !isProjectLoaded || projectNeedsReconcile || savedProjectTopic === null) return;
+  if (!context || isProjectSaving || projectLoadPromise || !isProjectLoaded || !canEditProjectTopic || projectNeedsReconcile || savedProjectTopic === null) return;
   const topic = projectTitle?.value.trim() || "";
   if (!topic || [...topic].length > 500) {
     showMessage(projectMessage, "กรุณากรอกหัวข้อโครงการไม่เกิน 500 ตัวอักษร", "error");
@@ -4688,29 +4759,43 @@ async function saveCoopProjectTopic() {
     if (saved.topic !== savedProjectTopic) { topicExams?.invalidateResult(); void finalExam?.load(); }
     savedProjectTopic = latestProjectTopic = saved.topic;
     projectNeedsReconcile = false;
-    if (retryProjectBtn) retryProjectBtn.hidden = true;
     showMessage(projectMessage, "บันทึกหัวข้อโครงการสำเร็จ", "success");
     showToast("บันทึกหัวข้อโครงการสำเร็จ", "success");
+    document.dispatchEvent(new CustomEvent('student-project:changed'));
   } catch (error) {
     if (projectSessionError(error, context)) return;
     projectNeedsReconcile = error.status === 409 || !error.status || error.status >= 500;
     if (projectNeedsReconcile) { topicExams?.invalidateResult(); void finalExam?.load(); }
-    showMessage(projectMessage, projectNeedsReconcile ? `${projectErrorMessage(error)} ร่างยังอยู่ กรุณาโหลดหัวข้อล่าสุดก่อนลองบันทึกอีกครั้ง` : projectErrorMessage(error), "error");
-    if (retryProjectBtn) retryProjectBtn.hidden = false;
-    if (error.status === 409) reloadProjectTopicAfterConflict(context);
+    showMessage(projectMessage, projectNeedsReconcile ? `${projectErrorMessage(error)} ระบบจะตรวจสถานะให้โดยไม่บันทึกซ้ำ` : projectErrorMessage(error), "error");
   } finally {
     if (projectSessionLive(context)) {
       isProjectSaving = false;
       setButtonLoading(saveProjectBtn, false);
       syncProjectControls();
+      if (projectNeedsReconcile && acceptProjectResponse(context)) void loadCoopProject();
     }
   }
 }
-function reloadProjectTopicAfterConflict(context) {
-  showConfirmModal({ title: "หัวข้อโครงการเปลี่ยนแล้ว", message: "ร่างของคุณยังคงอยู่ ต้องการแทนร่างด้วยหัวข้อล่าสุดหรือไม่? ยกเลิกเพื่อเก็บร่างไว้ก่อน", confirmLabel: "แทนร่างและโหลดล่าสุด", onConfirm: () => acceptProjectResponse(context) && loadCoopProject({ replaceDraft: true }) });
+function reloadProjectTopicAfterConflict(context, displayedTopic) {
+  if (!document.getElementById('panel-coop')?.classList.contains('active') || !projectTitle) return;
+  const draft = projectTitle.value;
+  showConfirmModal({ title: "หัวข้อโครงการเปลี่ยนแล้ว", message: `หัวข้อที่บันทึกไว้: ${displayedTopic || 'ยังไม่ได้ระบุ'} · ยกเลิกเพื่อเก็บร่างไว้`, confirmLabel: "ใช้หัวข้อที่บันทึกไว้", onConfirm: () => {
+    if (!acceptProjectResponse(context) || latestProjectTopic !== displayedTopic || projectTitle.value !== draft) return;
+    projectTitle.value = savedProjectTopic = displayedTopic;
+    projectNeedsReconcile = false;
+    clearMessage(projectMessage);
+    syncProjectControls();
+  } });
 }
 projectTitle?.addEventListener("input", () => { if (!projectNeedsReconcile) clearMessage(projectMessage); syncProjectControls(); });
 saveProjectBtn?.addEventListener("click", saveCoopProjectTopic);
+document.addEventListener('student-project:membership-changed', () => {
+  canEditProjectTopic = false;
+  ++projectLoadSequence;
+  projectLoadPromise = null;
+  syncProjectControls();
+  void loadCoopProject();
+});
 
 function renderCurrentProjectFile(container, file) {
   if (!container) return;
@@ -4742,10 +4827,9 @@ function loadCoopProjectFiles({ afterMutation = false } = {}) {
   if (projectFilesLoadPromise) return projectFilesLoadPromise;
   const context = projectContext();
   if (!context || (isProjectUploading && !afterMutation)) return Promise.resolve(false);
-  if (retryProjectFilesBtn) retryProjectFilesBtn.hidden = true;
   projectFilesLoadPromise = (async () => {
     try {
-      const result = await getMyCoopProjectFiles({ sessionToken: context.token });
+      const result = await readWithRecovery(() => getMyCoopProjectFiles({ sessionToken: context.token }), () => acceptProjectResponse(context));
       if (!acceptProjectResponse(context)) return false;
       if (!Array.isArray(result?.files)) throw new Error("Invalid project file response");
       renderCurrentProjectFile(projectBookCurrent, result.files.find(file => file.file_type === "coop_project_book"));
@@ -4759,7 +4843,6 @@ function loadCoopProjectFiles({ afterMutation = false } = {}) {
       for (const container of [projectBookCurrent, posterCurrent]) {
         if (container && container.dataset.hasFile !== "true") container.textContent = "โหลดรายการไฟล์ไม่สำเร็จ";
       }
-      if (retryProjectFilesBtn) retryProjectFilesBtn.hidden = false;
       return false;
     } finally {
       if (projectSessionLive(context)) { projectFilesLoadPromise = null; syncProjectControls(); }
@@ -4769,9 +4852,6 @@ function loadCoopProjectFiles({ afterMutation = false } = {}) {
   return projectFilesLoadPromise;
 }
 
-retryProjectBtn?.addEventListener("click", reloadProjectTopic);
-retryProjectAdvisorBtn?.addEventListener("click", () => loadProjectAdvisorRequest());
-retryProjectFilesBtn?.addEventListener("click", () => loadCoopProjectFiles());
 
 function validateProjectUpload(file, category) {
   const types = category === "project-book" ? { "application/pdf": ["pdf"] } : { "application/pdf": ["pdf"], "image/png": ["png"], "image/jpeg": ["jpg", "jpeg"] };
@@ -4882,28 +4962,60 @@ const mentorFormEmail = document.getElementById("mentorFormEmail");
 const mentorFormFirstName = document.getElementById("mentorFormFirstName");
 const mentorFormLastName = document.getElementById("mentorFormLastName");
 const mentorFormPosition = document.getElementById("mentorFormPosition");
+const mentorFormReadback = document.getElementById("mentorFormReadback");
+const mentorFormRetry = document.getElementById("mentorFormRetry");
+const mentorHeading = document.getElementById("studentWorkMentorHeading");
+const mentorSaveOutcome = document.getElementById("mentorSaveOutcome");
+const mentorVerificationAnnouncement = document.getElementById("mentorVerificationAnnouncement");
+const mentorPanel = mentorModal.querySelector(".mentor-modal");
 
 let currentMentor = null;
 let mentorLoading = false;
 let mentorSubmitting = false;
 let mentorDeleting = false;
 let mentorResending = false;
-let mentorFormMode = "create";
+let mentorEditor = null;
+let closeMentorDiscardConfirmation = null;
+let mentorSaveResult = null;
 let mentorLoadController = null;
 let mentorLoadError = false;
+let mentorSnapshot = null;
+let closeMentorResendConfirmation = null;
+let mentorResendNeedsReload = false;
 const mentorStatusSync = createMentorStatusSync({
   refresh: () => loadMentor({ quiet: true }),
   isPending: () => currentMentor?.status === "pending",
-  isBusy: () => mentorLoading || mentorSubmitting || mentorDeleting || mentorResending || mentorModal?.classList.contains("open"),
+  isBusy: () => mentorLoading || mentorSubmitting || mentorDeleting || mentorResending || Boolean(closeMentorResendConfirmation) || mentorModal?.classList.contains("open"),
   window, document,
 });
 
+function mentorSessionLive(token) {
+  return Boolean(token) && token === getStudentToken() && !studentLogoutInProgress && !studentLogoutCompleted;
+}
+
+function hasMentorRevision(mentor) {
+  return typeof mentor?.id === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(mentor.id)
+    && typeof mentor.profile_version === "string" && /^[a-f0-9]{64}$/.test(mentor.profile_version);
+}
+
+function getDisplayedMentorForResend() {
+  const snapshot = mentorSnapshot;
+  const mentor = snapshot?.record;
+  if (!mentorSessionLive(snapshot?.token) || !mentor || mentor !== currentMentor || mentorLoadError
+    || mentor.status !== "pending" || mentor.verified_at !== null
+    || typeof mentor.id !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(mentor.id)
+    || typeof mentor.profile_version !== "string" || !/^[a-f0-9]{64}$/.test(mentor.profile_version)
+    || typeof mentor.email !== "string" || !mentor.email.trim()) return null;
+  return { token: snapshot.token, id: mentor.id, profile_version: mentor.profile_version, email: mentor.email };
+}
+
 function renderMentor() {
-  const hasMentor = Boolean(currentMentor);
+  const hasLatest = mentorSessionLive(mentorSnapshot?.token) && !mentorLoadError;
+  const hasMentor = hasLatest && Boolean(currentMentor);
   document.getElementById("mentorDetails").hidden = !hasMentor;
-  document.getElementById("mentorEmpty").hidden = hasMentor || mentorLoading || mentorLoadError;
-  document.getElementById("mentorRetry").hidden = !mentorLoadError;
-  document.getElementById("mentorRetry").disabled = mentorLoading;
+  document.getElementById("mentorEmpty").hidden = !hasLatest || hasMentor || mentorLoading;
+  const resendSnapshot = getDisplayedMentorForResend();
+  const reloadRequired = mentorResendNeedsReload || (currentMentor?.status === "pending" && !resendSnapshot);
   document.getElementById("mentorSyncNote").hidden = !hasMentor || currentMentor.status !== "pending";
   setText(mentorEmail, currentMentor?.email || "-");
   setText(mentorFirstName, currentMentor?.first_name || "-");
@@ -4912,8 +5024,8 @@ function renderMentor() {
 
   const isPending = currentMentor?.status === "pending";
   const isVerified = currentMentor?.status === "verified";
-  const shouldShowPendingActions = Boolean(currentMentor) && isPending;
-  const isBusy = mentorLoading || mentorSubmitting || mentorDeleting || mentorResending;
+  const shouldShowPendingActions = hasMentor && isPending;
+  const isBusy = mentorLoading || mentorSubmitting || mentorDeleting || mentorResending || Boolean(closeMentorResendConfirmation);
 
   if (mentorVerificationStatusItem) {
     mentorVerificationStatusItem.hidden = !currentMentor;
@@ -4947,13 +5059,13 @@ function renderMentor() {
   if (mentorVerificationHint) {
     mentorVerificationHint.hidden = !shouldShowPendingActions;
     mentorVerificationHint.textContent = shouldShowPendingActions
-      ? "รอพี่เลี้ยงยืนยันผ่านอีเมล ระบบจะตรวจสอบสถานะให้อัตโนมัติ"
+      ? reloadRequired ? "กรุณาโหลดข้อมูลพี่เลี้ยงล่าสุดก่อนส่งลิงก์ใหม่" : "รอพี่เลี้ยงยืนยันผ่านอีเมล ระบบจะตรวจสอบสถานะให้อัตโนมัติ"
       : "";
   }
 
   if (btnResendMentorVerification) {
     btnResendMentorVerification.hidden = !shouldShowPendingActions;
-    btnResendMentorVerification.disabled = isBusy;
+    btnResendMentorVerification.disabled = isBusy || reloadRequired || Boolean(mentorModal?.classList.contains("open"));
   }
 
   if (mentorResendButtonLabel) {
@@ -4963,23 +5075,31 @@ function renderMentor() {
   }
 
   if (btnAddMentor) {
-    btnAddMentor.hidden = hasMentor;
-    btnAddMentor.disabled = isBusy || Boolean(currentMentor);
+    btnAddMentor.hidden = !hasLatest || hasMentor;
+    btnAddMentor.disabled = isBusy || !hasLatest || hasMentor;
   }
 
   if (btnEditMentor) {
     btnEditMentor.hidden = !hasMentor;
-    btnEditMentor.disabled = isBusy || !currentMentor;
+    btnEditMentor.disabled = isBusy || !hasMentor;
   }
 
   if (btnDeleteMentor) {
     btnDeleteMentor.hidden = !hasMentor;
-    btnDeleteMentor.disabled = isBusy || !currentMentor;
+    btnDeleteMentor.disabled = isBusy || !hasMentor;
   }
   mentorStatusSync.update();
 }
 
 function getMentorErrorMessage(error, action) {
+  const codes = {
+    STUDENT_SESSION_CHANGED: "สถานะเข้าสู่ระบบเปลี่ยนแล้ว กรุณาเข้าสู่ระบบใหม่",
+    MENTOR_REVIEW_REQUIRED: "กรุณาโหลดและตรวจสอบข้อมูลพี่เลี้ยงล่าสุดก่อนดำเนินการอีกครั้ง",
+    MENTOR_HISTORY_EXISTS: "ลบข้อมูลพี่เลี้ยงไม่ได้ เนื่องจากมีประวัติการฝึกงานหรือนัดนิเทศ",
+    MENTOR_CHANGED: "ข้อมูลพี่เลี้ยงเปลี่ยนจากที่แสดงอยู่ กรุณาโหลดและตรวจสอบข้อมูลล่าสุดก่อนดำเนินการอีกครั้ง",
+    MENTOR_NOT_PENDING: "พี่เลี้ยงไม่ได้อยู่ในสถานะรอยืนยันแล้ว กรุณาโหลดและตรวจสอบสถานะล่าสุด",
+  };
+  if (codes[error?.data?.code]) return codes[error.data.code];
   if (!error?.status) {
     return "ไม่สามารถเชื่อมต่อระบบได้ กรุณาลองใหม่อีกครั้ง";
   }
@@ -4988,7 +5108,7 @@ function getMentorErrorMessage(error, action) {
     400: "ข้อมูลพี่เลี้ยงไม่ถูกต้อง กรุณาตรวจสอบและลองใหม่อีกครั้ง",
     401: "การเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่",
     404: "ไม่พบข้อมูลพี่เลี้ยง กรุณารีเฟรชข้อมูลแล้วลองใหม่อีกครั้ง",
-    409: "มีข้อมูลพี่เลี้ยงอยู่แล้ว กรุณารีเฟรชข้อมูล",
+    409: "ข้อมูลพี่เลี้ยงอาจเปลี่ยนจากที่แสดงอยู่หรือขัดกับข้อมูลในระบบ กรุณาโหลดและตรวจสอบข้อมูลล่าสุดก่อนดำเนินการอีกครั้ง",
     422: "ข้อมูลพี่เลี้ยงไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง",
     500: `ไม่สามารถ${action}ข้อมูลพี่เลี้ยงได้ กรุณาลองใหม่อีกครั้ง`,
   };
@@ -4996,62 +5116,145 @@ function getMentorErrorMessage(error, action) {
   return messages[error.status] || `ไม่สามารถ${action}ข้อมูลพี่เลี้ยงได้ กรุณาลองใหม่อีกครั้ง`;
 }
 
-async function loadMentor({ quiet = false } = {}) {
-  if (mentorLoading || mentorSubmitting || mentorDeleting || mentorResending) {
+function renderMentorSaveOutcome() {
+  const result = mentorSaveResult;
+  setText(mentorSaveOutcome, !result ? "" : [result.message,
+    result.deliveryFailed ? "แต่ส่งอีเมลยืนยันไม่สำเร็จ" : "",
+    result.refreshFailed ? "โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณาลองโหลดข้อมูลอีกครั้ง ไม่ต้องบันทึกซ้ำ" : "",
+  ].filter(Boolean).join(" · "));
+}
+
+async function loadMentor({ quiet = false, sessionToken = getStudentToken(), afterResend = false, editor = null } = {}) {
+  if (!mentorSessionLive(sessionToken) || mentorLoading || mentorSubmitting || mentorDeleting
+    || mentorEditor !== editor
+    || (!afterResend && (mentorResending || closeMentorResendConfirmation))) {
     return false;
   }
 
   mentorLoading = true;
   const controller = new AbortController();
   mentorLoadController = controller;
+  const isCurrentLoad = () => mentorLoadController === controller && !controller.signal.aborted && mentorSessionLive(sessionToken);
   renderMentor();
   if (!quiet) showMessage(mentorMessage, "กำลังโหลดข้อมูลพี่เลี้ยง...", "loading");
 
   try {
-    const result = await getMyMentor({ signal: controller.signal });
-    if (controller.signal.aborted) return false;
-    currentMentor = result?.data || null;
+    const result = await getStudentMentorSnapshot({ signal: controller.signal, sessionToken });
+    if (!isCurrentLoad()) return false;
+    if (result?.success !== true || (result.data !== null && !hasMentorRevision(result.data))) throw Object.assign(new Error("Invalid mentor snapshot"), { status: 503 });
+    const previous = mentorSnapshot?.token === sessionToken ? mentorSnapshot.record : null;
+    currentMentor = result.data;
+    mentorSnapshot = { token: sessionToken, record: currentMentor };
     mentorLoadError = false;
+    if (!quiet || afterResend) mentorResendNeedsReload = false;
     renderMentor();
 
-    if (currentMentor) {
-      clearMessage(mentorMessage);
-    } else {
+    if (previous?.id !== currentMentor?.id || currentMentor?.status !== "verified") setText(mentorVerificationAnnouncement, "");
+    else if (previous?.status === "pending") setText(mentorVerificationAnnouncement, "พี่เลี้ยงยืนยันข้อมูลแล้ว");
+    if (mentorSaveResult?.refreshFailed) {
+      mentorSaveResult.refreshFailed = false;
+      renderMentorSaveOutcome();
+    }
+    if (!quiet && currentMentor) clearMessage(mentorMessage);
+    else if (!quiet && !currentMentor) {
       showMessage(mentorMessage, "ยังไม่มีข้อมูลพี่เลี้ยง กรุณาเพิ่มข้อมูลเพื่อดำเนินการต่อ", "info");
     }
 
     return true;
   } catch (error) {
-    if (controller.signal.aborted) return false;
+    if (!isCurrentLoad()) return false;
+    if (error.status === 401 && clearAuthentication({ expectedToken: sessionToken })) { redirectToLogin(); return false; }
     mentorLoadError = true;
     renderMentor();
-    showMessage(mentorMessage, getMentorErrorMessage(error, "โหลด"), "error");
+    if (!afterResend) showMessage(mentorMessage, "โหลดข้อมูลพี่เลี้ยงล่าสุดไม่สำเร็จ กรุณาลองโหลดอีกครั้ง", "error");
     return false;
   } finally {
-    mentorLoadController = null;
-    mentorLoading = false;
+    if (mentorLoadController === controller) {
+      mentorLoadController = null;
+      mentorLoading = false;
+      if (mentorSessionLive(sessionToken)) renderMentor();
+    }
+  }
+}
+
+function syncMentorForm() {
+  const busy = mentorSubmitting || mentorLoading;
+  for (const control of mentorForm.querySelectorAll("input, button")) control.disabled = busy;
+  closeMentorModalBtn.disabled = busy;
+  saveMentorBtn.disabled = busy || Boolean(mentorEditor?.needsReload);
+  mentorFormRetry.hidden = !mentorEditor?.needsReload || mentorEditor.replaced;
+  setText(saveMentorBtn.querySelector("span"), mentorSubmitting ? "กำลังบันทึก..." : "บันทึกข้อมูล");
+}
+
+function canFocusMentorControl(element) {
+  return element?.isConnected && !element.disabled && !element.closest("[hidden]") && element.getClientRects().length > 0;
+}
+
+const mentorDialog = mountContentModal({
+  overlay: mentorModal, panel: mentorPanel, initialFocus: mentorFormEmail,
+  returnFocus: () => {
+    if (!mentorSessionLive(mentorEditor?.token)) return null;
+    return [mentorEditor.opener, btnEditMentor, btnAddMentor, mentorHeading].find(canFocusMentorControl);
+  },
+  canClose: () => {
+    const editor = mentorEditor;
+    if (!editor || editor.forceClose) return true;
+    if (mentorSubmitting || mentorLoading || closeMentorDiscardConfirmation) return false;
+    if (editor.initialDraft === JSON.stringify(getMentorFormData())) return true;
+    const previousFocus = document.activeElement;
+    let discard = false;
+    closeMentorDiscardConfirmation = showConfirmModal({
+      className: "mentor-discard-confirm",
+      title: "ทิ้งข้อมูลที่ยังไม่ได้บันทึก?",
+      message: "การแก้ไขในฟอร์มนี้จะหายไปหากปิดโดยไม่บันทึก",
+      cancelLabel: "กลับไปแก้ไข", confirmLabel: "ทิ้งร่าง", variant: "warning",
+      parentModal: mentorDialog, returnFocus: () => null,
+      onConfirm: () => { discard = true; },
+      onClose: () => {
+        closeMentorDiscardConfirmation = null;
+        // The shared helper resumes the parent after this callback returns.
+        queueMicrotask(() => {
+          if (mentorEditor !== editor || !mentorSessionLive(editor.token)) return;
+          if (discard) { editor.forceClose = true; mentorDialog.close(); }
+          else (mentorPanel.contains(previousFocus) && canFocusMentorControl(previousFocus) ? previousFocus : mentorFormEmail).focus();
+        });
+      },
+    });
+    document.querySelector(".mentor-discard-confirm:not(.is-leaving) .app-confirm-modal__cancel")?.focus();
+    return false;
+  },
+  onClose: () => {
+    mentorModal.classList.remove("open");
+    mentorEditor = null;
+    mentorForm.reset();
+    clearMentorFieldError();
+    clearMessage(mentorFormMessage);
+    setText(mentorFormReadback, "");
+    syncMentorForm();
     renderMentor();
-  }
+  },
+});
+
+function clearMentorWorkspace() {
+  mentorStatusSync.setActive(false);
+  mentorLoadController?.abort();
+  mentorLoadController = null;
+  mentorLoading = mentorLoadError = mentorSubmitting = mentorDeleting = mentorResending = false;
+  mentorSnapshot = currentMentor = mentorSaveResult = null;
+  mentorResendNeedsReload = false;
+  closeMentorDiscardConfirmation?.();
+  if (mentorEditor) { mentorEditor.forceClose = true; mentorDialog.close(); }
+  closeMentorResendConfirmation?.();
+  clearMessage(mentorMessage);
+  setText(mentorVerificationAnnouncement, "");
+  renderMentorSaveOutcome();
+  renderMentor();
 }
 
-function setMentorFormSubmitting(isSubmitting) {
-  const controls = mentorForm?.querySelectorAll("input, button");
-  controls?.forEach((element) => {
-    element.disabled = isSubmitting;
-  });
-
-  const label = saveMentorBtn?.querySelector("span");
-  if (label) {
-    label.textContent = isSubmitting ? "กำลังบันทึก..." : "บันทึกข้อมูล";
-  }
-}
-
-function openMentorModal(mode) {
-  if (mentorLoading || mentorSubmitting || mentorDeleting || mentorResending || (mode === "edit" && !currentMentor)) {
-    return;
-  }
-
-  mentorFormMode = mode;
+function openMentorModal(mode, opener) {
+  const token = mentorSnapshot?.token;
+  if (!mentorSessionLive(token) || mentorLoadError || mentorLoading || mentorSubmitting || mentorDeleting || mentorResending
+    || closeMentorResendConfirmation || mentorEditor || ((mode === "edit") !== Boolean(currentMentor))) return;
   const isEdit = mode === "edit";
   const mentor = currentMentor || {};
 
@@ -5063,22 +5266,11 @@ function openMentorModal(mode) {
   mentorFormFirstName.value = isEdit ? mentor.first_name || "" : "";
   mentorFormLastName.value = isEdit ? mentor.last_name || "" : "";
   mentorFormPosition.value = isEdit ? mentor.position || "" : "";
-  clearMessage(mentorFormMessage);
-  setMentorFormSubmitting(false);
-  mentorModal?.classList.add("open");
-  mentorModal?.setAttribute("aria-hidden", "false");
-  document.body.style.overflow = "hidden";
-  mentorFormEmail?.focus();
-}
-
-function closeMentorModal() {
-  if (mentorLoading || mentorSubmitting || mentorDeleting || mentorResending) {
-    return;
-  }
-
-  mentorModal?.classList.remove("open");
-  mentorModal?.setAttribute("aria-hidden", "true");
-  document.body.style.overflow = "";
+  mentorEditor = { token, opener, mode, id: currentMentor?.id ?? null, profile_version: mentor.profile_version, initialDraft: JSON.stringify(getMentorFormData()) };
+  syncMentorForm();
+  mentorModal.classList.add("open");
+  mentorDialog.open();
+  renderMentor();
 }
 
 function getMentorFormData() {
@@ -5091,70 +5283,131 @@ function getMentorFormData() {
 }
 
 function validateMentorForm(data) {
-  if (!data.email || !data.first_name || !data.last_name || !data.position) {
-    return "กรุณากรอกข้อมูลพี่เลี้ยงให้ครบถ้วน";
-  }
-
+  if (!data.email) return [mentorFormEmail, "กรุณากรอกอีเมลพี่เลี้ยง"];
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
-    return "กรุณากรอกอีเมลให้ถูกต้อง";
+    return [mentorFormEmail, "กรุณากรอกอีเมลให้ถูกต้อง"];
   }
-
+  if (!data.first_name) return [mentorFormFirstName, "กรุณากรอกชื่อพี่เลี้ยง"];
+  if (!data.last_name) return [mentorFormLastName, "กรุณากรอกนามสกุลพี่เลี้ยง"];
+  if (!data.position) return [mentorFormPosition, "กรุณากรอกตำแหน่งพี่เลี้ยง"];
   return null;
+}
+
+function clearMentorFieldError() {
+  const invalid = mentorForm.querySelector('[aria-invalid="true"]');
+  if (!invalid) return;
+  invalid.removeAttribute("aria-invalid");
+  if (invalid === mentorFormEmail) invalid.setAttribute("aria-describedby", "mentorFormEmailHelp");
+  else invalid.removeAttribute("aria-describedby");
+}
+
+async function reloadMentorEditor() {
+  const editor = mentorEditor;
+  if (!editor?.needsReload || editor.replaced || !mentorSessionLive(editor.token) || mentorLoading || mentorSubmitting) return;
+  clearMessage(mentorFormMessage);
+  setText(mentorFormReadback, "กำลังโหลดข้อมูลพี่เลี้ยงล่าสุด…");
+  mentorFormReadback.focus();
+  const read = loadMentor({ sessionToken: editor.token, editor });
+  syncMentorForm();
+  const loaded = await read;
+  if (mentorEditor !== editor || !mentorSessionLive(editor.token)) return;
+  if (!loaded) {
+    setText(mentorFormReadback, "โหลดข้อมูลล่าสุดไม่สำเร็จ ร่างยังอยู่ กรุณาลองโหลดอีกครั้ง");
+  } else if ((currentMentor?.id ?? null) !== editor.id) {
+    editor.replaced = true;
+    setText(mentorFormReadback, "รายการพี่เลี้ยงเปลี่ยนไปแล้ว ไม่สามารถส่งร่างนี้กับรายการอื่นได้ กรุณาปิดฟอร์มเพื่อตรวจสอบรายการล่าสุด ร่างจะไม่ถูกย้ายไปฟอร์มใหม่");
+  } else {
+    editor.needsReload = false;
+    // Only the explicit same-record readback may advance the reviewed revision.
+    // Keep the user's draft in the form and show persisted values separately.
+    editor.profile_version = currentMentor?.profile_version;
+    const latest = currentMentor
+      ? `ข้อมูลที่บันทึกไว้ล่าสุด: ชื่อ ${currentMentor.first_name} ${currentMentor.last_name} · ตำแหน่ง ${currentMentor.position} · อีเมล ${currentMentor.email} · สถานะ ${currentMentor.status === "verified" ? "ยืนยันแล้ว" : "รอยืนยัน"}`
+      : "ยังไม่มีรายการพี่เลี้ยงที่บันทึกไว้";
+    setText(mentorFormReadback, `${latest} กรุณาเปรียบเทียบกับร่างก่อนกดบันทึกอีกครั้ง`);
+  }
+  syncMentorForm();
 }
 
 async function submitMentorForm(event) {
   event.preventDefault();
-  if (mentorLoading || mentorSubmitting || mentorDeleting || mentorResending) {
-    return;
-  }
+  const editor = mentorEditor;
+  if (!mentorSessionLive(editor?.token) || editor.needsReload || closeMentorDiscardConfirmation
+    || mentorLoadError || mentorLoading || mentorSubmitting || mentorDeleting || mentorResending
+    || mentorSnapshot?.token !== editor.token || (currentMentor?.id ?? null) !== editor.id) return;
 
   const data = getMentorFormData();
   const validationError = validateMentorForm(data);
+  clearMentorFieldError();
   if (validationError) {
-    showMessage(mentorFormMessage, validationError, "error");
+    const [field, message] = validationError;
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", field === mentorFormEmail ? "mentorFormEmailHelp mentorFormMessage" : "mentorFormMessage");
+    showMessage(mentorFormMessage, message, "error");
+    field.focus();
     return;
   }
 
   mentorSubmitting = true;
-  setMentorFormSubmitting(true);
+  mentorSaveResult = null;
+  renderMentorSaveOutcome();
+  mentorPanel.focus();
+  syncMentorForm();
   renderMentor();
-  clearMessage(mentorFormMessage);
-  showMessage(mentorMessage, "กำลังบันทึกข้อมูลพี่เลี้ยง...", "loading");
+  showMessage(mentorFormMessage, "กำลังบันทึกข้อมูลพี่เลี้ยง...", "loading");
 
+  const isEdit = editor.mode === "edit";
+  let saved;
   try {
-    const saved = mentorFormMode === "edit" ? await updateMyMentor(data) : await createMentor(data);
-    currentMentor = saved.data.mentor;
-    mentorLoadError = false;
-
-    mentorSubmitting = false;
-    closeMentorModal();
-    const wasLoaded = await loadMentor();
-    const deliveryFailed = saved.data.verification_email_sent === false;
-    const message = deliveryFailed
-      ? "บันทึกข้อมูลพี่เลี้ยงแล้ว แต่ส่งอีเมลยืนยันไม่สำเร็จ กรุณาส่งลิงก์ใหม่"
-      : mentorFormMode === "edit" ? "แก้ไขข้อมูลพี่เลี้ยงสำเร็จ" : "บันทึกข้อมูลพี่เลี้ยงสำเร็จ";
-    if (wasLoaded) {
-      showMessage(mentorMessage, message, deliveryFailed ? "error" : "success");
-    }
-    if (wasLoaded || deliveryFailed) {
-      showToast(message, deliveryFailed ? "error" : "success");
-    }
+    const options = { sessionToken: editor.token };
+    saved = await (isEdit ? updateStudentMentor(data, editor, options) : createStudentMentor(data, options));
+    if (saved?.success !== true) throw Object.assign(new Error("Unknown mentor save outcome"), { status: 503 });
   } catch (error) {
-    showMessage(
-      mentorFormMessage,
-      getMentorErrorMessage(error, mentorFormMode === "edit" ? "แก้ไข" : "บันทึก"),
-      "error"
-    );
-    showMessage(mentorMessage, getMentorErrorMessage(error, mentorFormMode === "edit" ? "แก้ไข" : "บันทึก"), "error");
-  } finally {
+    if (mentorEditor !== editor || !mentorSessionLive(editor.token)) return;
     mentorSubmitting = false;
-    setMentorFormSubmitting(false);
+    if (error.status === 401 && clearAuthentication({ expectedToken: editor.token })) { redirectToLogin(); return; }
+    const uncertain = !error.status || error.status >= 500;
+    editor.needsReload = uncertain || [404, 409].includes(error.status) || error.data?.code === "MENTOR_REVIEW_REQUIRED";
+    if (editor.needsReload) {
+      mentorLoadError = true;
+      setText(mentorFormReadback, "ร่างยังอยู่ในฟอร์มนี้ กรุณาโหลดแล้วตรวจสอบข้อมูลล่าสุดก่อนบันทึกอีกครั้ง");
+    }
+    showMessage(mentorFormMessage, uncertain ? "ยังยืนยันผลบันทึกไม่ได้" : getMentorErrorMessage(error, isEdit ? "แก้ไข" : "บันทึก"), "error");
+    syncMentorForm();
     renderMentor();
+    (editor.needsReload ? mentorFormRetry : saveMentorBtn).focus();
+    return;
+  }
+
+  if (mentorEditor !== editor || !mentorSessionLive(editor.token)) return;
+  mentorSubmitting = false;
+  mentorSaveResult = {
+    message: saved.data?.unchanged === true ? "ข้อมูลพี่เลี้ยงไม่เปลี่ยนแปลง"
+      : isEdit ? "บันทึกการแก้ไขข้อมูลพี่เลี้ยงแล้ว" : "บันทึกข้อมูลพี่เลี้ยงแล้ว",
+    deliveryFailed: saved.data?.verification_email_sent === false,
+  };
+  // A committed response is not the latest GET snapshot.
+  currentMentor = mentorSnapshot = null;
+  mentorLoadError = true;
+  setText(mentorVerificationAnnouncement, "");
+  renderMentor();
+  editor.forceClose = true;
+  mentorDialog.close();
+  renderMentorSaveOutcome();
+  const outcome = mentorSaveResult;
+  const loaded = await loadMentor({ sessionToken: editor.token });
+  if (mentorSessionLive(editor.token) && mentorSaveResult === outcome && !loaded) {
+    outcome.refreshFailed = true;
+    renderMentorSaveOutcome();
   }
 }
 
-async function deleteMentorAfterConfirmation() {
-  if (!currentMentor || mentorLoading || mentorDeleting || mentorSubmitting || mentorResending) {
+async function deleteMentorAfterConfirmation(displayed) {
+  const { token } = displayed;
+  if (!mentorSessionLive(token) || mentorEditor || mentorDeleting || mentorSubmitting || mentorResending) return;
+  if (mentorLoading || mentorLoadError || mentorSnapshot?.record?.id !== displayed.record.id
+    || mentorSnapshot?.record?.profile_version !== displayed.record.profile_version) {
+    showMessage(mentorMessage, "ข้อมูลพี่เลี้ยงเปลี่ยนจากที่แสดงอยู่ กรุณาตรวจสอบข้อมูลล่าสุดก่อนลบอีกครั้ง", "error");
     return;
   }
 
@@ -5163,41 +5416,55 @@ async function deleteMentorAfterConfirmation() {
   showMessage(mentorMessage, "กำลังลบข้อมูลพี่เลี้ยง...", "loading");
 
   try {
-    await deleteMyMentor();
+    await deleteStudentMentor(displayed.record, { sessionToken: token });
+    if (!mentorSessionLive(token)) return;
     currentMentor = null;
+    mentorSnapshot = { token, record: null };
+    mentorSaveResult = null;
+    renderMentorSaveOutcome();
+    setText(mentorVerificationAnnouncement, "");
     renderMentor();
     showMessage(mentorMessage, "ลบข้อมูลพี่เลี้ยงสำเร็จ", "success");
     showToast("ลบข้อมูลพี่เลี้ยงสำเร็จ", "success");
   } catch (error) {
+    if (!mentorSessionLive(token)) return;
+    if (error.status === 401 && clearAuthentication({ expectedToken: token })) { redirectToLogin(); return; }
+    if ((!error.status || error.status >= 500 || [404, 409].includes(error.status) || error.data?.code === "MENTOR_REVIEW_REQUIRED")
+      && error.data?.code !== "MENTOR_HISTORY_EXISTS") mentorLoadError = true;
     showMessage(mentorMessage, getMentorErrorMessage(error, "ลบ"), "error");
   } finally {
-    mentorDeleting = false;
-    renderMentor();
+    if (mentorSessionLive(token)) {
+      mentorDeleting = false;
+      renderMentor();
+    }
   }
 }
 
 function removeMentor() {
-  if (!currentMentor || mentorLoading || mentorDeleting || mentorSubmitting || mentorResending) {
-    return;
-  }
+  const displayed = mentorSnapshot;
+  if (!displayed?.record || !mentorSessionLive(displayed.token) || mentorLoadError || mentorEditor
+    || mentorLoading || mentorDeleting || mentorSubmitting || mentorResending || closeMentorResendConfirmation) return;
 
   showConfirmModal({
     title: "ลบข้อมูลพี่เลี้ยง",
     message: "คุณต้องการลบข้อมูลพี่เลี้ยงใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้",
     confirmLabel: "ลบข้อมูล",
     loadingLabel: "กำลังลบ...",
-    onConfirm: deleteMentorAfterConfirmation,
+    returnFocus: () => mentorSessionLive(displayed.token) ? btnDeleteMentor : null,
+    fallbackFocus: () => mentorSessionLive(displayed.token) ? mentorHeading : null,
+    onConfirm: () => deleteMentorAfterConfirmation(displayed),
   });
 }
 
-async function resendMentorVerificationAfterConfirmation() {
-  if (
-    currentMentor?.status !== "pending" ||
-    mentorLoading ||
-    mentorResending ||
-    mentorSubmitting ||
-    mentorDeleting
-  ) {
+async function resendMentorVerificationAfterConfirmation(displayed) {
+  const { token } = displayed;
+  if (!mentorSessionLive(token) || mentorResending || mentorSubmitting || mentorDeleting || mentorModal?.classList.contains("open")) return;
+  const current = getDisplayedMentorForResend();
+  if (mentorLoading || mentorResendNeedsReload || !current || current.token !== token || current.id !== displayed.id
+    || current.profile_version !== displayed.profile_version || current.email !== displayed.email) {
+    mentorResendNeedsReload = true;
+    showMessage(mentorMessage, "ข้อมูลหรือสถานะพี่เลี้ยงเปลี่ยนแล้ว กรุณาโหลดข้อมูลล่าสุดก่อนส่งลิงก์ใหม่", "error");
+    renderMentor();
     return;
   }
 
@@ -5206,70 +5473,75 @@ async function resendMentorVerificationAfterConfirmation() {
   showMessage(mentorMessage, "กำลังส่งอีเมลยืนยัน...", "loading");
 
   try {
-    const result = await updateMyMentor({
-      email: currentMentor.email,
-      first_name: currentMentor.first_name,
-      last_name: currentMentor.last_name,
-      position: currentMentor.position,
-    });
-    const verificationEmailSent = result?.data?.verification_email_sent;
-    currentMentor = result.data.mentor;
-
-    mentorResending = false;
-    const wasLoaded = await loadMentor();
-    if (!wasLoaded) {
-      return;
+    const result = await resendStudentMentorVerification(displayed, { sessionToken: token });
+    if (!mentorSessionLive(token)) return;
+    const data = result?.data;
+    if (result?.success !== true || typeof data?.verification_email_sent !== "boolean"
+      || data.mentor?.id !== displayed.id || data.mentor.profile_version !== displayed.profile_version
+      || data.mentor.email !== displayed.email || data.mentor.status !== "pending" || data.mentor.verified_at !== null) {
+      throw Object.assign(new Error("Unknown mentor delivery response"), { status: 503 });
     }
-
-    showMessage(
-      mentorMessage,
-      verificationEmailSent === false
-        ? "บันทึกข้อมูลแล้ว แต่ไม่สามารถส่งอีเมลยืนยันได้ กรุณาลองใหม่อีกครั้ง"
-        : "ส่งอีเมลยืนยันอีกครั้งเรียบร้อยแล้ว",
-      verificationEmailSent === false ? "error" : "success"
-    );
-    if (verificationEmailSent !== false) {
-      showToast("ส่งอีเมลยืนยันอีกครั้งเรียบร้อยแล้ว", "success");
-    }
+    // This response describes the delivery attempt, not the latest persisted profile.
+    const wasLoaded = await loadMentor({ quiet: true, sessionToken: token, afterResend: true });
+    if (!mentorSessionLive(token)) return;
+    mentorResendNeedsReload = !wasLoaded;
+    const delivery = data.verification_email_sent ? "ส่งอีเมลยืนยันอีกครั้งแล้ว"
+      : "ส่งอีเมลยืนยันไม่สำเร็จ ข้อมูลพี่เลี้ยงไม่ได้ถูกแก้ไข";
+    const message = wasLoaded ? delivery : `${delivery} แต่โหลดสถานะล่าสุดไม่สำเร็จ กรุณาลองโหลดข้อมูลอีกครั้ง`;
+    const type = !data.verification_email_sent ? "error" : wasLoaded ? "success" : "warning";
+    showMessage(mentorMessage, message, type === "warning" ? "info" : type);
+    showToast(message, type);
   } catch (error) {
-    showMessage(mentorMessage, getMentorErrorMessage(error, "ส่งอีเมลยืนยัน"), "error");
+    if (!mentorSessionLive(token) || error.data?.code === "STUDENT_SESSION_CHANGED") return;
+    mentorResendNeedsReload = true;
+    const code = error.data?.code;
+    if (error.status === 409) mentorLoadError = true;
+    const message = code === "MENTOR_NOT_PENDING" || code === "MENTOR_CHANGED" || error.status === 409 ? getMentorErrorMessage(error, "ส่งลิงก์ให้")
+      : error.status === 400 || error.status === 404 ? "ข้อมูลพี่เลี้ยงไม่พร้อมสำหรับส่งลิงก์ กรุณาโหลดข้อมูลล่าสุด"
+      : error.status === 401 ? "การเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่"
+      : "ยังยืนยันผลการส่งอีเมลไม่ได้ กรุณาโหลดข้อมูลล่าสุดและตรวจสอบก่อนลองอีกครั้ง";
+    showMessage(mentorMessage, message, "error");
   } finally {
     mentorResending = false;
-    renderMentor();
+    if (mentorSessionLive(token)) renderMentor();
   }
 }
 
 function resendMentorVerification() {
-  if (
-    currentMentor?.status !== "pending" ||
-    mentorLoading ||
-    mentorResending ||
-    mentorSubmitting ||
-    mentorDeleting
-  ) {
-    return;
-  }
-
-  showConfirmModal({
+  const displayed = getDisplayedMentorForResend();
+  if (!displayed || mentorResendNeedsReload || closeMentorResendConfirmation || mentorLoading || mentorResending
+    || mentorSubmitting || mentorDeleting || mentorModal?.classList.contains("open")) return;
+  closeMentorResendConfirmation = showConfirmModal({
     title: "ส่งอีเมลยืนยันอีกครั้ง",
-    message: "ต้องการส่งอีเมลยืนยันไปยังพี่เลี้ยงอีกครั้งหรือไม่?",
+    message: `ส่งลิงก์ยืนยันไปยังอีเมลที่บันทึกไว้ ${displayed.email} โดยไม่แก้ไขข้อมูลพี่เลี้ยง?`,
     confirmLabel: "ส่งอีเมล",
     loadingLabel: "กำลังส่ง...",
-    onConfirm: resendMentorVerificationAfterConfirmation,
+    returnFocus: () => {
+      if (!mentorSessionLive(displayed.token)) return null;
+      const isVisible = element => canFocusMentorControl(element) && !element.closest('[inert], [aria-hidden="true"]')
+        && window.getComputedStyle(element).visibility === "visible";
+      // The shared helper calls this after removing the confirmation. Do not steal focus from another modal.
+      if ([...document.querySelectorAll('[aria-modal="true"]')].some(dialog => !dialog.closest(".is-leaving") && isVisible(dialog))) return null;
+      return [btnResendMentorVerification, mentorHeading].find(isVisible);
+    },
+    onClose: () => { closeMentorResendConfirmation = null; if (mentorSessionLive(displayed.token)) renderMentor(); },
+    onConfirm: () => resendMentorVerificationAfterConfirmation(displayed),
   });
+  renderMentor();
 }
 
-btnAddMentor?.addEventListener("click", () => openMentorModal("create"));
-document.getElementById("mentorRetry").addEventListener("click", () => loadMentor());
-btnEditMentor?.addEventListener("click", () => openMentorModal("edit"));
+btnAddMentor?.addEventListener("click", event => openMentorModal("create", event.currentTarget));
+btnEditMentor?.addEventListener("click", event => openMentorModal("edit", event.currentTarget));
 btnDeleteMentor?.addEventListener("click", removeMentor);
 btnResendMentorVerification?.addEventListener("click", resendMentorVerification);
 mentorForm?.addEventListener("submit", submitMentorForm);
-closeMentorModalBtn?.addEventListener("click", closeMentorModal);
-cancelMentorModalBtn?.addEventListener("click", closeMentorModal);
-mentorModal?.addEventListener("click", (event) => {
-  if (event.target === mentorModal) {
-    closeMentorModal();
+mentorFormRetry.addEventListener("click", reloadMentorEditor);
+closeMentorModalBtn?.addEventListener("click", mentorDialog.close);
+cancelMentorModalBtn?.addEventListener("click", mentorDialog.close);
+mentorForm.addEventListener("input", event => {
+  if (event.target.getAttribute("aria-invalid") === "true") {
+    clearMentorFieldError();
+    clearMessage(mentorFormMessage);
   }
 });
 
@@ -5371,14 +5643,21 @@ function openRequestedJobSearch(authenticated) {
 document.addEventListener(
   "DOMContentLoaded",
   () => {
-    renderMentor();
     subscribeStudentSession(handleStudentSessionChange);
     checkAuthentication().then(openRequestedJobSearch);
+    void loadStudentSection('ข้อมูลพี่เลี้ยง', getStudentToken(), renderMentor, mentorMessage);
   }
 );
 
 // Browser history may restore the existing document without DOMContentLoaded.
 window.addEventListener('pagehide', clearPlacementWorkspaces);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && studentAuthenticationReadFailed) {
+    void checkAuthentication().then(openRequestedJobSearch);
+    return;
+  }
+  if (document.visibilityState === 'visible' && !closeAdvisorConfirmation && document.getElementById('panel-coop')?.classList.contains('active')) loadProjectAdvisorRequest();
+});
 window.addEventListener("pageshow", event => { if (event.persisted) checkAuthentication().then(result => {
   openRequestedJobSearch(result);
   if (result === true) {

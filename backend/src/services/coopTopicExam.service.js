@@ -5,8 +5,11 @@ const { createTopicDocumentStorage } = require('./coopTopicDocumentStorage');
 const policy = require('./coopTopicExam.policy');
 const results = require('./coopTopicResult.service');
 const { assertAccountAccess } = require('./adminAccountAccess.service');
+const { assertSoloProjectOperation } = require('./studentProjectPartner.service');
 const { ADMIN_LOCK } = require('./superAdmin.service');
 const { lockExamScheduling, assertNoExamConflict, locationKey } = require('./coopExamConflict.service');
+const { authorizeActor } = require('./unifiedAuth.service');
+const assignment = require('./coopAdvisorAssignmentPolicy');
 const studentFields = ['id','student_id','first_name','last_name','major','coop_advisor_teacher_id'];
 const teacherFields = ['id','academic_title','first_name','last_name'];
 function topicDocumentName(value) {
@@ -21,7 +24,7 @@ function topicDocumentName(value) {
 }
 function createCoopTopicExamService(models, { storage = createTopicDocumentStorage() } = {}) {
   const { sequelize, Student, Teacher, CoopProject, CoopTopicDocument: Document, CoopTopicExam: Exam, CoopTopicExamCommitteeMember: Member, CoopTopicExamHistory: History } = models;
-  async function tx(work, managerContext, teacherSession) {
+  async function tx(work, managerContext, teacherSession, studentSession) {
     const transaction = await sequelize.transaction({ isolationLevel: Transaction.ISOLATION_LEVELS.READ_COMMITTED });
     let committing = false;
     try {
@@ -29,7 +32,7 @@ function createCoopTopicExamService(models, { storage = createTopicDocumentStora
       await sequelize.query("SET LOCAL statement_timeout = '15s'", { transaction });
       // Match status/permission/logout/membership writers (including creation
       // of a previously absent account-control row): ADMIN before CO-09 locks.
-      if (managerContext !== undefined || teacherSession) await sequelize.query(ADMIN_LOCK, { transaction });
+      if (managerContext !== undefined || teacherSession || studentSession) await sequelize.query(ADMIN_LOCK, { transaction });
       // One common lock for scheduling/review/upload prevents cross-student room /
       // teacher phantoms across concurrent requests and application instances.
       await lockExamScheduling(sequelize, transaction);
@@ -37,9 +40,11 @@ function createCoopTopicExamService(models, { storage = createTopicDocumentStora
       const result = await work(transaction, actor);
       if (managerContext !== undefined) policy.assertManagerSession(managerContext);
       if (teacherSession) assertTeacherSession(teacherSession);
+      if (studentSession) assertStudentSession(studentSession);
       committing = true; await transaction.commit(); return result;
     } catch (error) {
       if (!transaction.finished) await transaction.rollback().catch(() => {});
+      if (committing && studentSession) r.fail('ยังยืนยันผลการยื่นสอบไม่ได้ กรุณาโหลดสถานะการยื่นล่าสุดก่อนดำเนินการอีกครั้ง', 503, 'CO09_SUBMISSION_COMMIT_UNCERTAIN');
       if (committing) r.fail('ผลบันทึกยังไม่แน่ชัด กรุณาโหลดข้อมูลล่าสุดก่อนลองใหม่ ไฟล์ถูกเก็บไว้เพื่อตรวจสอบ', 503, 'CO09_COMMIT_UNCERTAIN');
       throw error;
     }
@@ -55,6 +60,76 @@ function createCoopTopicExamService(models, { storage = createTopicDocumentStora
     review_reason: row.review_reason, reviewed_at: row.reviewed_at,
     file: row.storage_path ? { original_name: topicDocumentName(row.original_name), file_size: Number(row.file_size), mime_type: row.mime_type, uploaded_at: row.uploaded_at } : null,
   } : { version: 0, document_url: '', review_status: 'missing', review_reason: '', reviewed_at: null, file: null };
+  const submissionDTO = ({ classification, evidence }) => ({
+    classification, locked: classification !== 'NOT_SUBMITTED',
+    submitted_at: evidence?.source === 'official_submit' ? evidence.recorded_at : null,
+  });
+  function assertStudentSession(claims) {
+    if (claims?.actor_type !== 'student' || claims.role !== 'student' || typeof claims.student_id !== 'string') r.fail('ต้องใช้บัญชีนักศึกษาเจ้าของรายการ', 403, 'CO09_FORBIDDEN');
+    uuid(claims.id);
+    if (!Number.isFinite(claims.iat) || !Number.isFinite(claims.exp) || claims.exp <= Date.now() / 1000) r.fail('Session หมดอายุ กรุณาเข้าสู่ระบบใหม่', 401, 'CO09_SESSION_REQUIRED');
+  }
+  async function submissionInputs(student, transaction) {
+    const project = await CoopProject.findOne({ where: { student_id: student.id }, attributes: ['id', 'topic'], transaction });
+    const document = await Document.findOne({ where: { student_id: student.id }, transaction });
+    const advisor = student.coop_advisor_teacher_id === student.supervisor_teacher_id && student.coop_advisor_teacher_id
+      ? await models.CoopProjectAdvisorRequest.findOne({ where: { student_id: student.id, assignment_type: 'project_advisor',
+        status: 'confirmed', requested_advisor_teacher_id: student.coop_advisor_teacher_id }, transaction }) : null;
+    return { project, document, advisor };
+  }
+  async function submissionStatus(studentId) {
+    return sequelize.transaction({ isolationLevel: Transaction.ISOLATION_LEVELS.REPEATABLE_READ, readOnly: true }, async transaction => {
+      const student = await Student.findOne({ where: { id: studentId, track: 'co_op' }, attributes: ['id','coop_advisor_teacher_id','supervisor_teacher_id'], transaction });
+      if (!student) r.fail('ไม่พบนักศึกษาสหกิจศึกษาในขอบเขต', 404, 'CO09_NOT_FOUND');
+      const state = await assignment.submissionState(models, studentId, transaction);
+      if (state.classification !== 'NOT_SUBMITTED') return submissionDTO(state);
+      const { project, document, advisor } = await submissionInputs(student, transaction);
+      return { ...submissionDTO(state), version: document?.version ?? 0, project,
+        has_document: !!(document?.storage_path || document?.document_url),
+        advisor_request: advisor ? { id: advisor.id, version: advisor.version, teacher_id: advisor.requested_advisor_teacher_id } : null };
+    });
+  }
+  async function submit(claims, body, header) {
+    assertStudentSession(claims);
+    r.object(body, ['expected_project_id', 'expected_topic', 'expected_advisor_request_id', 'expected_advisor_version']);
+    uuid(body.expected_project_id); uuid(body.expected_advisor_request_id);
+    if (typeof body.expected_topic !== 'string' || !body.expected_topic.trim() || body.expected_topic.length > 500
+      || !Number.isSafeInteger(body.expected_advisor_version) || body.expected_advisor_version < 1) r.fail('ข้อมูลอ้างอิงการยื่นสอบไม่ถูกต้อง');
+    return tx(async transaction => {
+      const student = await Student.findOne({ where: { id: claims.id, track: 'co_op' },
+        attributes: ['id','track','status','student_id','coop_advisor_teacher_id','supervisor_teacher_id'], transaction, lock: transaction.LOCK.UPDATE });
+      if (!student || student.student_id !== claims.student_id) r.fail('ไม่พบนักศึกษาสหกิจศึกษาในขอบเขต', 404, 'CO09_NOT_FOUND');
+      authorizeActor(student, 'student');
+      assertStudentSession(claims);
+      await assertAccountAccess(models, 'student', student.id, { transaction, issuedAt: claims.iat });
+      await assertSoloProjectOperation(models, student.id, transaction);
+      const { classification } = await assignment.submissionState(models, student.id, transaction);
+      if (classification === 'SUBMITTED') assignment.fail('ADVISOR_SUBMISSION_LOCKED');
+      if (classification !== 'NOT_SUBMITTED') assignment.fail('ADVISOR_SUBMISSION_UNKNOWN');
+      assignment.assertPair(student);
+      // Document, topic and advisor writers all serialize on Student. Snapshot
+      // the specific reviewed inputs without mutating document review state.
+      const { project, document, advisor } = await submissionInputs(student, transaction);
+      r.revision(header, document?.version ?? 0);
+      if (!document || !(document.storage_path || document.document_url)) r.fail('กรุณาบันทึกเอกสารสอบหัวข้อก่อนยื่นสอบ', 409, 'CO09_DOCUMENT_REQUIRED');
+      if (!project?.topic?.trim()) r.fail('กรุณาบันทึกหัวข้อโครงการก่อนยื่นสอบ', 409, 'CO09_TOPIC_REQUIRED');
+      if (!advisor?.confirmed_at) r.fail('ต้องมีหลักฐานการยืนยันอาจารย์ที่ปรึกษาโครงงานก่อนยื่นสอบ', 409, 'CO09_CONFIRMED_ADVISOR_REQUIRED');
+      if (project.id !== body.expected_project_id || project.topic !== body.expected_topic || advisor.id !== body.expected_advisor_request_id
+        || advisor.version !== body.expected_advisor_version) r.fail('หัวข้อหรือข้อมูลอาจารย์เปลี่ยนแล้ว กรุณาโหลดและตรวจสอบข้อมูลล่าสุด', 409, 'CO09_REVISION_CONFLICT');
+      const teacher = await Teacher.findOne({ where: { id: advisor.requested_advisor_teacher_id, status: 'active' }, attributes: ['id'], transaction, lock: transaction.LOCK.SHARE });
+      if (!teacher) r.fail('อาจารย์ที่ปรึกษาไม่พร้อม กรุณาติดต่อผู้ดูแลระบบ', 409, 'CO09_CONFIRMED_ADVISOR_REQUIRED');
+      await assertAccountAccess(models, 'teacher', teacher.id, { transaction });
+      const evidence = await models.CoopTopicSubmissionEvidence.create({ student_id: student.id, classification: 'SUBMITTED', source: 'official_submit', recorded_at: new Date(),
+        snapshot: { actor: { id: student.id, role: 'student' }, project_id: project.id, topic: project.topic,
+          document_id: document.id, document_version: document.version, advisor_request_id: advisor.id, advisor_request_version: advisor.version,
+          advisor_teacher_id: teacher.id, supervisor_teacher_id: student.supervisor_teacher_id,
+          advisor_confirmed_at: advisor.confirmed_at, confirmed_by_teacher_id: advisor.confirmed_by_teacher_id,
+          confirmed_by_admin_id: advisor.confirmed_by_admin_id, student_confirmed_at: advisor.student_confirmed_at,
+          student_confirmed_by_admin_id: advisor.student_confirmed_by_admin_id } }, { transaction });
+      await assertAccountAccess(models, 'student', student.id, { transaction, issuedAt: claims.iat });
+      return submissionDTO({ classification: 'SUBMITTED', evidence });
+    }, undefined, undefined, claims);
+  }
   async function examDTO(row, transaction, history = false) {
     if (!row) return { version: 0, status: 'unscheduled', committee: [] };
     const members = await Member.findAll({ where: { exam_id: row.id }, include: [{ model: Teacher, as: 'teacher', attributes: teacherFields }], order: [['display_order','ASC']], transaction });
@@ -115,6 +190,7 @@ function createCoopTopicExamService(models, { storage = createTopicDocumentStora
     policy.assertManagerSession(managerContext);
     return tx(async (transaction, actor) => {
       await owner(studentId, transaction, true);
+      await assertSoloProjectOperation(models, studentId, transaction);
       let row = await Exam.findOne({ where: { student_id: studentId }, transaction, lock: transaction.LOCK.UPDATE });
       const previousVersion = row?.version || 0;
       r.revision(header, previousVersion);
@@ -177,6 +253,13 @@ function createCoopTopicExamService(models, { storage = createTopicDocumentStora
       const teacher = await Teacher.findOne({ where: { id: claims.id, status: 'active' }, attributes: ['id', 'is_department_head'], transaction, lock: transaction.LOCK.SHARE });
       if (!teacher || (claims.role === 'department_head' && !teacher.is_department_head)) r.fail('ไม่มีสิทธิ์ยืนยันผลสอบ', 403, 'CO09_FORBIDDEN');
       await assertAccountAccess(models, 'teacher', teacher.id, { transaction, issuedAt: claims.iat });
+      try { await assertSoloProjectOperation(models, found.student_id, transaction); }
+      catch (error) {
+        // The persisted committee is resolved by confirmResult below. Do not
+        // disclose membership to a teacher before committee authorization.
+        if (error.code === 'PARTNER_POLICY_PENDING') r.fail('ไม่มีสิทธิ์ยืนยันผลสอบ', 403, 'CO09_FORBIDDEN');
+        throw error;
+      }
       const project = await CoopProject.findOne({ where: { student_id: found.student_id }, transaction, lock: transaction.LOCK.UPDATE });
       if (!project || project.id !== exam.project_id) r.fail('ไม่พบโครงการปัจจุบันของรอบสอบ', 409, 'CO09_TOPIC_INVALIDATED');
       return results.confirmResult(models, { exam, project, teacherId: teacher.id, expected, decision: body.decision, header }, transaction);
@@ -188,6 +271,7 @@ function createCoopTopicExamService(models, { storage = createTopicDocumentStora
     const expected = expectedResult(body), reason = r.text(body.reason, 2000, true);
     return tx(async (transaction, actor) => {
       await owner(studentId, transaction, true);
+      await assertSoloProjectOperation(models, studentId, transaction);
       const exam = await Exam.findOne({ where: { student_id: studentId }, transaction, lock: transaction.LOCK.UPDATE });
       if (!exam) r.fail('ไม่พบรอบสอบ', 404, 'CO09_NOT_FOUND');
       r.revision(header, exam.version);
@@ -245,7 +329,7 @@ function createCoopTopicExamService(models, { storage = createTopicDocumentStora
     if (!row?.storage_path) r.fail('ไม่พบไฟล์ CO-09', 404);
     return { buffer: await storage.read(studentId, row.storage_path), name: topicDocumentName(row.original_name) };
   }
-  return { detail, list, directory, teacherSchedule, saveDocument, review, saveSchedule, confirmResult, openResultRevision,
+  return { detail, list, directory, teacherSchedule, saveDocument, submissionStatus, submit, review, saveSchedule, confirmResult, openResultRevision,
     scheduleRetake: (id, body, header, context) => scheduleReplacement(id, body, header, context, 'retake'),
     scheduleNewTopic: (id, body, header, context) => scheduleReplacement(id, body, header, context, 'new-topic'), file };
 }
